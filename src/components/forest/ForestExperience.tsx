@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { PERSON } from "@/lib/facts";
+import { progressAt, sectionVh } from "@/forest/layout";
 
 type Phase = "off" | "loading" | "on";
 
@@ -77,22 +78,19 @@ export function ForestExperience() {
         gsap.ticker.lagSmoothing(0);
       }
 
+      // Captions: one paused timeline per part, driven by the same global progress as the stage.
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+      const ch1 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+      const drive = (g: number) => {
+        stage.setProgress(g);
+        tl.progress(Math.min(1, Math.max(0, g)));
+        ch1.progress(Math.min(1, Math.max(0, g - 1)));
+      };
       const trigger = ScrollTrigger.create({
         trigger: section.current,
         start: "top top",
         end: "bottom bottom",
-        onUpdate: (s) => stage.setProgress(s.progress),
-      });
-
-      // Captions on the same scroll. Positions are fractions of the opening (0..1).
-      const tl = gsap.timeline({
-        defaults: { ease: "power2.out" },
-        scrollTrigger: {
-          trigger: section.current,
-          start: "top top",
-          end: "bottom bottom",
-          scrub: 0.8,
-        },
+        onUpdate: (s) => drive(progressAt(s.progress * (s.end - s.start), window.innerHeight)),
       });
       const q = (s: string) => section.current!.querySelectorAll(s);
       tl.set({}, {}, 1)
@@ -118,23 +116,36 @@ export function ForestExperience() {
           0.86,
         );
 
-      (window as unknown as { __forestCaptions: unknown }).__forestCaptions = tl;
+      // 01 · the canopy: the title leaves, the chapter's lines arrive one by one, then leave.
+      const c = (sel: string) => section.current!.querySelectorAll(sel);
+      ch1
+        .set({}, {}, 1)
+        .to(c(".op-titlewrap"), { autoAlpha: 0, y: -30, duration: 0.12 }, 0.02)
+        .fromTo(c(".ch-01 .ch-kicker, .ch-01 .ch-title"), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.08, stagger: 0.03 }, 0.58)
+        .fromTo(c(".ch-01 .ch-line"), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.05 }, 0.66)
+        .fromTo(c(".ch-01 .ch-tag"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.62)
+        .to(c(".ch-01"), { autoAlpha: 0, duration: 0.05 }, 0.96);
+
+      const w = window as unknown as { __forestCaptions: unknown; __forestDrive: unknown };
+      w.__forestCaptions = tl;
+      w.__forestDrive = drive;
       if (pinned) {
         const p = Number(pinned);
-        stage.snap(p);
         trigger.disable();
-        tl.scrollTrigger?.disable();
-        tl.progress(p);
+        drive(p);
+        stage.snap(p);
       } else {
-        stage.snap(trigger.progress);
+        const g = progressAt(trigger.progress * (trigger.end - trigger.start), window.innerHeight);
+        drive(g);
+        stage.snap(g);
       }
       stage.start();
       setPhase("on");
 
       cleanup = () => {
         trigger.kill();
-        tl.scrollTrigger?.kill();
         tl.kill();
+        ch1.kill();
         if (lenis) {
           gsap.ticker.remove(tick);
           lenis.destroy();
@@ -155,7 +166,13 @@ export function ForestExperience() {
   }, []);
 
   return (
-    <section ref={section} className="opening" data-phase={phase} aria-hidden="true">
+    <section
+      ref={section}
+      className="opening"
+      data-phase={phase}
+      aria-hidden="true"
+      style={{ height: `${sectionVh()}vh` }}
+    >
       <div className="op-sticky">
         <canvas ref={canvas} className="op-canvas" />
         <div className={`op-loader ${phase === "on" ? "is-done" : ""}`}>
@@ -183,6 +200,21 @@ export function ForestExperience() {
             {PERSON.name} · aspiring machine learning engineer · {PERSON.city} · looking for{" "}
             {PERSON.seeking}
           </p>
+        </div>
+        <div className="ch ch-01">
+          <p className="ch-kicker">01 · The canopy</p>
+          <h2 className="ch-title">Where it starts</h2>
+          <p className="ch-line">
+            On the coast of <b>Mangaluru</b>, a boy grew up around keyboards.
+          </p>
+          <p className="ch-line">His father was a typist. Keys were normal from a young age.</p>
+          <p className="ch-line">
+            He loved <b>maths</b>. So he followed it.
+          </p>
+          <p className="ch-line">
+            The road led to <b>{PERSON.city}</b>.
+          </p>
+          <p className="ch-tag">Blue morpho butterflies, 40 m up in the kapok's crown</p>
         </div>
       </div>
     </section>
