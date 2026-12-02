@@ -81,10 +81,12 @@ export function ForestExperience() {
       // Captions: one paused timeline per part, driven by the same global progress as the stage.
       const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const ch1 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+      const ch2 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const drive = (g: number) => {
         stage.setProgress(g);
         tl.progress(Math.min(1, Math.max(0, g)));
         ch1.progress(Math.min(1, Math.max(0, g - 1)));
+        ch2.progress(Math.min(1, Math.max(0, g - 2)));
       };
       const trigger = ScrollTrigger.create({
         trigger: section.current,
@@ -126,6 +128,14 @@ export function ForestExperience() {
         .fromTo(c(".ch-01 .ch-tag"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.62)
         .to(c(".ch-01"), { autoAlpha: 0, duration: 0.05 }, 0.96);
 
+      // 02 · the understory.
+      ch2
+        .set({}, {}, 1)
+        .fromTo(c(".ch-02 .ch-kicker, .ch-02 .ch-title"), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.08, stagger: 0.03 }, 0.62)
+        .fromTo(c(".ch-02 .ch-line"), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.05 }, 0.7)
+        .fromTo(c(".ch-02 .ch-tag"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.66)
+        .to(c(".ch-02"), { autoAlpha: 0, duration: 0.05 }, 0.96);
+
       const w = window as unknown as { __forestCaptions: unknown; __forestDrive: unknown };
       w.__forestCaptions = tl;
       w.__forestDrive = drive;
@@ -146,6 +156,7 @@ export function ForestExperience() {
         trigger.kill();
         tl.kill();
         ch1.kill();
+        ch2.kill();
         if (lenis) {
           gsap.ticker.remove(tick);
           lenis.destroy();
@@ -215,6 +226,21 @@ export function ForestExperience() {
             The road led to <b>{PERSON.city}</b>.
           </p>
           <p className="ch-tag">Blue morpho butterflies, 40 m up in the kapok's crown</p>
+        </div>
+        <div className="ch ch-02">
+          <p className="ch-kicker">02 · The understory</p>
+          <h2 className="ch-title">The night shift</h2>
+          <p className="ch-line">
+            <b>10 PM.</b> The city sleeps. He doesn't.
+          </p>
+          <p className="ch-line">He likes music, but not while he works.</p>
+          <p className="ch-line">
+            {PERSON.degree}, {PERSON.university}.
+          </p>
+          <p className="ch-line">
+            GPA <b>{PERSON.gpa}</b>.
+          </p>
+          <p className="ch-tag">An emerald tree boa, resting on a branch 9 m up</p>
         </div>
       </div>
     </section>
