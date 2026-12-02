@@ -104,8 +104,11 @@ describe("the v3 forest homepage is honest (CONTENT.md §1)", () => {
       const src = fs.readFileSync(file, "utf8");
       const text = [...src.matchAll(/>([^<>{}]+)</g)].map((m) => m[1]).join(" ");
       const numbers = text.match(/\d+(?:[.,]\d+)?/g) ?? [];
-      // Only "10 PM" (assistant-context: night owl, ~10 pm) is written out by hand; the rest come from facts.ts.
-      expect(numbers.filter((n) => n !== "10")).toEqual([]);
+      // Allowed by hand: "10" (10 PM: assistant-context, night owl ~10 pm), chapter labels "01".."10",
+      // and "40" (the canopy caption: the camera is ~44 m up a 62 m kapok; real kapok crowns sit at 40–60 m).
+      // Every fact about him comes from facts.ts / projects.ts through {…} expressions.
+      const allowed = new Set(["10", "40", ...Array.from({ length: 10 }, (_, i) => String(i + 1).padStart(2, "0"))]);
+      expect(numbers.filter((n) => !allowed.has(n))).toEqual([]);
     }
   });
 
