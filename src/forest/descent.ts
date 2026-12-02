@@ -11,14 +11,21 @@ import * as THREE from "three";
 import { clamp01, lerp, rng } from "./physics";
 import type { Lens } from "./optics";
 import type { Load, Tier } from "./opening";
-import { buildBoa, buildBranch } from "./boa";
+import { bodyPath, buildBranch } from "./boa";
+import { buildSnake } from "./snake";
 
 export { CHAPTERS } from "./layout";
 
 const smoothEase = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 
 type Hinge = { name: string; side: 1 | -1; hinge: THREE.Vector3; axis: THREE.Vector3 };
-type Wing = { node: THREE.Object3D; base: THREE.Matrix4; side: 1 | -1; hinge: THREE.Vector3; axis: THREE.Vector3 };
+type Wing = {
+  node: THREE.Object3D;
+  base: THREE.Matrix4;
+  side: 1 | -1;
+  hinge: THREE.Vector3;
+  axis: THREE.Vector3;
+};
 type Morpho = {
   root: THREE.Group;
   wings: Wing[];
@@ -66,7 +73,12 @@ function findHinges(src: THREE.Object3D): Hinge[] {
           b = q;
         }
       }
-    out.push({ name: o.name, side, hinge: a.clone().add(b).multiplyScalar(0.5), axis: b.clone().sub(a).normalize() });
+    out.push({
+      name: o.name,
+      side,
+      hinge: a.clone().add(b).multiplyScalar(0.5),
+      axis: b.clone().sub(a).normalize(),
+    });
   });
   return out;
 }
@@ -90,8 +102,10 @@ export async function buildDescent(
   const canopyDrift = new THREE.Vector3(treeSpot.x - 22, 44.6, treeSpot.z + 38);
   const flyZone = canopyEye.clone().lerp(canopyLook, 0.12);
 
+  // Everything of chapters 01–02 loads with the opening, so it is all in the scene from the first frame.
+  const pending: Promise<unknown>[] = [];
   const morphos: Morpho[] = [];
-  load
+  const morphoReady = load
     .gltf("/3d/forest/morpho.glb")
     .then((g) => {
       const src = g.scene;
@@ -120,7 +134,10 @@ export async function buildDescent(
       const box = new THREE.Box3().setFromObject(src);
       const span = box.max.x - box.min.x;
       const center = box.getCenter(new THREE.Vector3());
-      const count = lite ? 5 : 9;
+      // Canopy flyers, plus a few that patrol low over the clearing (morphos fly along forest gaps
+      // and paths): they are there from the very first view of the giant, and the camera rises past them.
+      const low = lite ? 3 : 5;
+      const count = (lite ? 5 : 9) + low;
       for (let i = 0; i < count; i++) {
         const c = src.clone(true);
         const wings: Wing[] = [];
@@ -129,7 +146,13 @@ export async function buildDescent(
           if (!h) return;
           o.updateMatrix();
           o.matrixAutoUpdate = false;
-          wings.push({ node: o, base: o.matrix.clone(), side: h.side, hinge: h.hinge, axis: h.axis });
+          wings.push({
+            node: o,
+            base: o.matrix.clone(),
+            side: h.side,
+            hinge: h.hinge,
+            axis: h.axis,
+          });
         });
         c.position.sub(center);
         const holder = new THREE.Group();
@@ -138,20 +161,33 @@ export async function buildDescent(
         holder.scale.setScalar((0.13 + rand() * 0.06) / span);
         scene.add(holder);
         const near = i < 2; // two fly close to the lens
+        const isLow = i >= count - low;
         morphos.push({
           root: holder,
           wings,
           phase: rand() * 10,
           seed: rand() * 100,
-          center: near
-            ? canopyEye.clone().lerp(canopyLook, i === 0 ? 0.06 : 0.1).add(new THREE.Vector3(i === 0 ? -0.5 : 0.8, -0.3 + i * 0.4, 0))
-            : flyZone.clone().add(new THREE.Vector3((rand() - 0.5) * 7, (rand() - 0.5) * 3, (rand() - 0.5) * 5)),
-          radius: near ? 0.45 : 1 + rand() * 2.2,
+          center: isLow
+            ? new THREE.Vector3(
+                stand.x + (rand() - 0.5) * 10,
+                2 + rand() * 6,
+                stand.z - 8 - rand() * 30,
+              )
+            : near
+            ? canopyEye
+                .clone()
+                .lerp(canopyLook, i === 0 ? 0.06 : 0.1)
+                .add(new THREE.Vector3(i === 0 ? -0.5 : 0.8, -0.3 + i * 0.4, 0))
+            : flyZone
+                .clone()
+                .add(new THREE.Vector3((rand() - 0.5) * 7, (rand() - 0.5) * 3, (rand() - 0.5) * 5)),
+          radius: isLow ? 1.5 + rand() * 2 : near ? 0.45 : 1 + rand() * 2.2,
           speed: 0.6 + rand() * 0.5,
         });
       }
     })
     .catch((e) => console.warn("morpho failed to load", e));
+  pending.push(morphoReady);
 
   // ── 02 · the understory ───────────────────────────────────────────────────────
   // A tall jungle tree under the kapok's crown (bare trunk, crown high above); 9 m up, a branch
@@ -162,27 +198,65 @@ export async function buildDescent(
   const branchGroup = new THREE.Group();
   branchGroup.rotation.y = branchYaw;
   const thickEnd = new THREE.Vector3(-3.2 * 0.55, -0.12, 0).applyEuler(branchGroup.rotation);
-  branchGroup.position.copy(boaSite).add(new THREE.Vector3(0, 9, 0)).sub(thickEnd);
+  branchGroup.position
+    .copy(boaSite)
+    .add(new THREE.Vector3(0, 9, 0))
+    .sub(thickEnd);
   branchGroup.updateMatrixWorld(true);
   // A little above the branch, so the head resting on top of the coils is in view.
   const boaEye = new THREE.Vector3(0.28, 0.62, 0.9).applyMatrix4(branchGroup.matrixWorld);
   const boaLook = new THREE.Vector3(0.0, 0.1, 0.05).applyMatrix4(branchGroup.matrixWorld);
-  let boa: ReturnType<typeof buildBoa> | null = null;
-  Promise.all([
+  let boa: ReturnType<typeof buildSnake> | null = null;
+  const understory = Promise.all([
     load.texture("/3d/forest/bark_diff.webp", true),
     load.texture("/3d/forest/bark_nor.webp"),
     load.texture("/3d/forest/bark_rough.webp"),
     load.gltf("/3d/forest/jungle_tree.glb"),
+    load.gltf("/3d/forest/snake.glb"),
   ])
-    .then(([map, normalMap, roughnessMap, host]) => {
+    .then(([map, normalMap, roughnessMap, host, snakeG]) => {
       const branch = buildBranch({ map, normalMap, roughnessMap });
       branch.mesh.castShadow = branch.mesh.receiveShadow = true;
       branchGroup.add(branch.mesh);
-      boa = buildBoa(0.07);
-      branchGroup.add(boa.group);
+      // The boa's coil over the branch (radius ≈ 4.7 cm where it rests): three saddle loops, the body
+      // ≈ 4.5 cm thick (the scan's girth at this length), so the coils lie against each other and the bark.
+      const coil = bodyPath(0.047, 0.023, 3);
+      const frames: THREE.Vector3[] = [];
+      {
+        const n = 400;
+        const T2 = new THREE.Vector3();
+        const P2 = new THREE.Vector3();
+        const N2 = new THREE.Vector3(0, 1, 0);
+        const out = new THREE.Vector3();
+        for (let i = 0; i <= n; i++) {
+          const u = i / n;
+          coil.getPointAt(u, P2);
+          coil.getTangentAt(u, T2);
+          out.set(0, P2.y, P2.z);
+          if (out.lengthSq() < 1e-6) out.set(0, 1, 0);
+          out.normalize();
+          if (u > 0.93) out.lerp(new THREE.Vector3(0, 1, 0), Math.min(1, (u - 0.93) / 0.04)).normalize();
+          out.addScaledVector(T2, -T2.dot(out));
+          if (i === 0) N2.copy(out).normalize();
+          else {
+            N2.addScaledVector(T2, -T2.dot(N2)).normalize();
+            if (out.lengthSq() > 1e-4) N2.lerp(out.normalize(), 0.12).addScaledVector(T2, -T2.dot(N2)).normalize();
+          }
+          frames.push(N2.clone());
+        }
+      }
+      boa = buildSnake(snakeG, {
+        curve: coil,
+        upAt: (u, o) => o.copy(frames[Math.round(Math.min(1, Math.max(0, u)) * (frames.length - 1))]),
+      });
+      branchGroup.add(boa.object);
       scene.add(branchGroup);
-      // Epiphytes: in a rainforest every branch carries ferns and moss; ivy hangs from above.
-      Promise.all([load.gltf("/3d/forest/fern_02.glb"), load.gltf("/3d/forest/moss_01.glb"), load.gltf("/3d/forest/ivy_vine.glb")])
+      // Epiphytes: in a rainforest every branch carries ferns and moss, and ivy hangs from it.
+      const epiphytes = Promise.all([
+        load.gltf("/3d/forest/fern_02.glb"),
+        load.gltf("/3d/forest/moss_01.glb"),
+        load.gltf("/3d/forest/ivy_vine.glb"),
+      ])
         .then(([fern, moss, ivy]) => {
           const pick = (g: { scene: THREE.Object3D }, i: number) => {
             g.scene.updateMatrixWorld(true);
@@ -209,12 +283,12 @@ export async function buildDescent(
             });
             return o;
           };
-          const along = (x: number) => branch.curve.getPointAt(Math.min(1, Math.max(0, (x + 1.76) / 3.2)));
+          const along = (x: number) =>
+            branch.curve.getPointAt(Math.min(1, Math.max(0, (x + 1.76) / 3.2)));
+          // Only the larger ferns: the small ones read as black shards against the bright sky.
           for (const [x, k, s2, yaw] of [
-            [-1.25, 0, 0.55, 0.4],
-            [-0.75, 1, 0.42, 2.1],
-            [0.65, 2, 0.5, 4.0],
-            [1.05, 3, 0.36, 1.2],
+            [0.65, 0, 0.55, 4.0],
+            [1.15, 1, 0.45, 1.2],
           ] as const) {
             const f = pick(fern, k);
             const p2 = along(x);
@@ -231,18 +305,22 @@ export async function buildDescent(
             m.rotation.y = i * 1.3;
             branchGroup.add(m);
           }
-          // Real ivy leaves are 5–10 cm: the 1 m model is used at 1.1–1.5 m, hanging well behind the branch.
-          for (const [x, z, len] of [
-            [-1.1, -1.7, 1.4],
-            [1.5, -2.1, 1.2],
-            [-2.6, -1.2, 1.5],
-            [0.4, -2.6, 1.1],
+          // Ivy grows from the branch itself and hangs from it (real leaves 5–10 cm: the 1 m model
+          // is used at about that size), so nothing floats.
+          for (const [x, len, yaw] of [
+            [-1.35, 1.1, 0.3],
+            [-0.55, 0.8, 2.4],
+            [0.75, 1.0, 4.1],
+            [1.25, 0.7, 1.2],
           ] as const) {
             const v = pick(ivy, 0);
             const b2 = new THREE.Box3().setFromObject(v);
             const k2 = len / (b2.max.y - b2.min.y);
             v.scale.setScalar(k2);
-            v.position.set(x, 0.9 - len - b2.min.y * k2, z);
+            v.rotation.y = yaw;
+            const p2 = along(x);
+            // Its top sits on the branch's flank, just under the bark surface.
+            v.position.set(p2.x, p2.y + 0.03 - (b2.max.y - b2.min.y) * k2, p2.z + 0.04);
             branchGroup.add(v);
           }
         })
@@ -266,12 +344,13 @@ export async function buildDescent(
       f.position.set(boaSite.x - c.x * s, -b.min.y * s - 0.3, boaSite.z - c.z * s);
       f.rotation.y = 1.1;
       scene.add(f);
+      return epiphytes;
     })
     .catch((e) => console.warn("understory failed to load", e));
+  pending.push(understory);
 
   const sun = scene.children.find((o) => (o as THREE.DirectionalLight).isDirectionalLight) as
-    | THREE.DirectionalLight
-    | undefined;
+    THREE.DirectionalLight | undefined;
   const sunBase = sun?.intensity ?? 3;
   const envBase = scene.environmentIntensity;
 
@@ -304,13 +383,18 @@ export async function buildDescent(
     const dz = to.z - from.z;
     return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(to.y - from.y, Math.hypot(dx, dz)) };
   };
-  const blendYaw = (a: number, b: number, t: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
+  const blendYaw = (a: number, b: number, t: number) =>
+    a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
   // The canopy view at the end of chapter 01 (where chapter 02 starts).
   const canopyEnd = stand.clone().lerp(canopyEye, 1).lerp(canopyDrift, 0.6);
   const canopyEndAng = anglesTo(canopyEnd, canopyLook);
 
+  // Debug: ?view=boa puts the camera right at the boa's head.
+  const debugBoa = typeof location !== "undefined" && /view=boa/.test(location.search);
+
   /** Returns false while the opening still owns the camera (g ≤ 1). */
   function update(g: number, time: number, lens: Lens) {
+    animate(time);
     if (g <= 1) {
       if (sun) sun.intensity = sunBase;
       scene.environmentIntensity = envBase;
@@ -321,13 +405,20 @@ export async function buildDescent(
       // 01: one straight rise into the crown, then a slow drift along the canopy edge.
       const rise = smoothEase(clamp01(u / 0.6));
       const drift = smoothEase(clamp01((u - 0.55) / 0.45));
-      camPos.copy(stand).lerp(canopyEye, rise).lerp(canopyDrift, drift * 0.6);
+      camPos
+        .copy(stand)
+        .lerp(canopyEye, rise)
+        .lerp(canopyDrift, drift * 0.6);
       const end = anglesTo(camPos, canopyLook);
       const turn = smoothEase(clamp01((u - 0.15) / 0.55));
       camera.rotation.set(lerp(pitch0, end.pitch, turn), blendYaw(yaw0, end.yaw, turn), 0, "YXZ");
       camera.fov = lerp(44, 40, rise);
       const f = smoothEase(clamp01((u - 0.4) / 0.3));
-      lens.focus = lerp(camPos.distanceTo(treeSpot), Math.max(2.5, camPos.distanceTo(flyZone) * 0.8), f);
+      lens.focus = lerp(
+        camPos.distanceTo(treeSpot),
+        Math.max(2.5, camPos.distanceTo(flyZone) * 0.8),
+        f,
+      );
       lens.fNumber = lerp(9, 4, f);
       if (sun) sun.intensity = sunBase;
       scene.environmentIntensity = envBase;
@@ -338,7 +429,12 @@ export async function buildDescent(
       camPos.copy(canopyEnd).lerp(boaEye, go);
       const end = anglesTo(boaEye, boaLook);
       const turn = smoothEase(clamp01((u - 0.05) / 0.6));
-      camera.rotation.set(lerp(canopyEndAng.pitch, end.pitch, turn), blendYaw(canopyEndAng.yaw, end.yaw, turn), 0, "YXZ");
+      camera.rotation.set(
+        lerp(canopyEndAng.pitch, end.pitch, turn),
+        blendYaw(canopyEndAng.yaw, end.yaw, turn),
+        0,
+        "YXZ",
+      );
       camera.fov = lerp(40, 34, go);
       const f = smoothEase(clamp01((u - 0.45) / 0.2));
       lens.focus = lerp(Math.max(3, camPos.distanceTo(boaLook)), camPos.distanceTo(boaLook), f);
@@ -351,9 +447,25 @@ export async function buildDescent(
     camPos.x += Math.sin(time * 0.5) * (g > 2.5 ? 0.002 : 0.02);
     camPos.y += Math.sin(time * 0.7 + 1) * (g > 2.5 ? 0.0015 : 0.015);
     camera.position.copy(camPos);
+    if (debugBoa) {
+      const headAt = new THREE.Vector3();
+      boa?.object.updateMatrixWorld(true);
+      boa?.head.getWorldPosition(headAt);
+      camera.position.copy(headAt).add(new THREE.Vector3(0.02, 0.07, 0.11));
+      camera.lookAt(headAt);
+      camera.fov = 30;
+      lens.fNumber = 1e4;
+    }
     camera.updateProjectionMatrix();
-    boa?.update(time);
+    return true;
+  }
 
+  /** The creatures live all the time, whether or not the camera is with them. */
+  let lastT = 0;
+  function animate(time: number) {
+    const dt = Math.min(0.05, Math.max(0, time - lastT));
+    lastT = time;
+    boa?.update(dt, time);
     for (const m of morphos) {
       const t = time + m.phase;
       flightAt(m, t, pos);
@@ -376,5 +488,5 @@ export async function buildDescent(
     return true;
   }
 
-  return { update };
+  return { update, ready: Promise.all(pending) };
 }
