@@ -15,6 +15,7 @@ import { buildBranch } from "./boa";
 import { buildViper, restingCoil } from "./viper";
 import { buildAnts } from "./ants";
 import { buildChorus } from "./chorus";
+import { buildHummingbird } from "./humming";
 
 export { CHAPTERS } from "./layout";
 
@@ -351,6 +352,18 @@ export async function buildDescent(
       })
       .catch((e) => console.warn("chorus failed to load", e)),
   );
+  // ── 05 · the flower ───────────────────────────────────────────────────────────
+  const flowerAt = chorusCenter.clone().add(new THREE.Vector3(1.3, 0, -0.7));
+  let bird: ReturnType<typeof buildHummingbird> | null = null;
+  let chapter5 = 0;
+  pending.push(
+    load
+      .gltf("/3d/forest/hummingbird.glb")
+      .then((g) => {
+        bird = buildHummingbird(scene, g, flowerAt);
+      })
+      .catch((e) => console.warn("hummingbird failed to load", e)),
+  );
   const strayInfo = { x: 0, y: 0, visible: false };
   let chapter3 = 0;
   let inCh3 = false;
@@ -427,6 +440,29 @@ export async function buildDescent(
     lens.fNumber = lerp(2.8, 3.5, go);
     if (sun) sun.intensity = sunBase * 0.3;
     scene.environmentIntensity = envBase * 0.65;
+  }
+
+  /** 05 · one straight move from the chorus to the flower, side-on to the hummingbird. */
+  function shot5(u: number, lens: Lens) {
+    shot4(1, scratchLens);
+    const p0 = camPos.clone();
+    const pitch0 = camera.rotation.x;
+    const yaw0b = camera.rotation.y;
+    const narrow = camera.aspect < 0.8;
+    const mouth = bird ? bird.mouth : flowerAt.clone().setY(0.95);
+    const hover = bird ? bird.hoverAt : mouth;
+    const look = mouth.clone().lerp(hover, 0.5);
+    const eye = look.clone().add(new THREE.Vector3(narrow ? 0.62 : 0.46, 0.04, narrow ? 0.42 : 0.3));
+    const go = smoothEase(clamp01(u / 0.35));
+    camPos.copy(p0).lerp(eye, go);
+    const a1 = anglesTo(eye, look);
+    camera.rotation.set(lerp(pitch0, a1.pitch, go), blendYaw(yaw0b, a1.yaw, go), 0, "YXZ");
+    camera.fov = lerp(36, 30, go);
+    lens.focus = lerp(scratchLens.focus, camPos.distanceTo(look), smoothEase(clamp01((u - 0.15) / 0.2)));
+    lens.fNumber = lerp(9, 4, go);
+    chapter5 = u;
+    if (sun) sun.intensity = sunBase * 0.4;
+    scene.environmentIntensity = envBase * 0.7;
   }
 
   /** 04 · one straight move from the ant to the chorus of tree frogs. */
@@ -516,9 +552,12 @@ export async function buildDescent(
     } else if (g <= 4) {
       chapter3 = clamp01(g - 3);
       shot3(chapter3, lens);
-    } else {
+    } else if (g <= 5) {
       chapter3 = 1;
       shot4(clamp01(g - 4), lens);
+    } else {
+      chapter3 = 1;
+      shot5(clamp01(g - 5), lens);
     }
     const still = g > 3.4 ? 0.0004 : g > 2.5 ? 0.002 : 0.02;
     camPos.x += Math.sin(time * 0.5) * still;
@@ -545,6 +584,7 @@ export async function buildDescent(
     boa?.update(dt, time);
     ants?.update(time, chapter3);
     chorus?.update(dt, time, chapter4);
+    bird?.update(time, chapter5);
     for (const m of morphos) {
       const t = time + m.phase;
       flightAt(m, t, pos);
