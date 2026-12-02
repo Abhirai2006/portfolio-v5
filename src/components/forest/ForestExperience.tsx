@@ -34,6 +34,9 @@ const RECALL = CHURN?.metrics.find((m) => /recall/i.test(m.label))?.value;
 const MUSE = getProject("muse-students-voice");
 const VERIFIED = MUSE?.metrics.find((m) => /verified/i.test(m.label));
 const EXPOSED = MUSE?.metrics.find((m) => /exposed/i.test(m.label));
+const ROBIO = getProject("ro-bio");
+const REACH = ROBIO?.metrics.find((m) => /reach/i.test(m.label));
+const TESTS = ROBIO?.metrics.find((m) => /tests/i.test(m.label));
 
 export function ForestExperience() {
   const section = useRef<HTMLElement>(null);
@@ -101,6 +104,7 @@ export function ForestExperience() {
       const ch2 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const ch3 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const ch4 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+      const ch5 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const drive = (g: number) => {
         stage.setProgress(g);
         tl.progress(Math.min(1, Math.max(0, g)));
@@ -108,6 +112,7 @@ export function ForestExperience() {
         ch2.progress(Math.min(1, Math.max(0, g - 2)));
         ch3.progress(Math.min(1, Math.max(0, g - 3)));
         ch4.progress(Math.min(1, Math.max(0, g - 4)));
+        ch5.progress(Math.min(1, Math.max(0, g - 5)));
       };
       const trigger = ScrollTrigger.create({
         trigger: section.current,
@@ -170,7 +175,15 @@ export function ForestExperience() {
         .set({}, {}, 1)
         .fromTo(c(".ch-04 .ch-kicker, .ch-04 .ch-title"), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.08, stagger: 0.03 }, 0.34)
         .fromTo(c(".ch-04 .ch-line"), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.08 }, 0.42)
-        .fromTo(c(".ch-04 .ch-tag, .ch-04 .ch-link"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.7);
+        .fromTo(c(".ch-04 .ch-tag, .ch-04 .ch-link"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.7)
+        .to(c(".ch-04"), { autoAlpha: 0, duration: 0.05 }, 0.96);
+
+      // 05 · the flower.
+      ch5
+        .set({}, {}, 1)
+        .fromTo(c(".ch-05 .ch-kicker, .ch-05 .ch-title"), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.08, stagger: 0.03 }, 0.3)
+        .fromTo(c(".ch-05 .ch-line"), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.08 }, 0.38)
+        .fromTo(c(".ch-05 .ch-tag, .ch-05 .ch-link"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.62);
 
       const w = window as unknown as { __forestCaptions: unknown; __forestDrive: unknown };
       w.__forestCaptions = tl;
@@ -195,6 +208,7 @@ export function ForestExperience() {
         ch2.kill();
         ch3.kill();
         ch4.kill();
+        ch5.kill();
         if (lenis) {
           gsap.ticker.remove(tick);
           lenis.destroy();
@@ -306,6 +320,24 @@ export function ForestExperience() {
           </p>
           <p className="ch-tag">Tree frogs calling, one after another</p>
           <a className="ch-link" href="/projects/muse-students-voice" tabIndex={-1}>
+            Read the case study →
+          </a>
+        </div>
+        <div className="ch ch-05">
+          <p className="ch-kicker">05 · The flower</p>
+          <h2 className="ch-title">Sense, decide, act</h2>
+          <p className="ch-line">
+            <b>{ROBIO?.title}.</b> {ROBIO?.hook}
+          </p>
+          <p className="ch-line">
+            Its arm reaches on a <b>{REACH?.value}</b> curve, a smooth start and a smooth stop: the way a
+            hummingbird comes in to a flower.
+          </p>
+          <p className="ch-line">
+            <b>{TESTS?.value}</b> {TESTS?.label}.
+          </p>
+          <p className="ch-tag">A hummingbird feeding at a flower</p>
+          <a className="ch-link" href="/projects/ro-bio" tabIndex={-1}>
             Read the case study →
           </a>
         </div>
