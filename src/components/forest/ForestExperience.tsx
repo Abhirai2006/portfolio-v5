@@ -240,7 +240,7 @@ export function ForestExperience() {
           <p className="ch-line">
             GPA <b>{PERSON.gpa}</b>.
           </p>
-          <p className="ch-tag">An emerald tree boa, resting on a branch 9 m up</p>
+          <p className="ch-tag">A pit viper, resting on a branch 9 m up</p>
         </div>
       </div>
     </section>
