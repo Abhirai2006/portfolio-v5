@@ -87,6 +87,7 @@ export class ForestStage {
       this.update = (p, dt, t) => {
         const lens = o.update(Math.min(p, 1), dt, t);
         descent.update(p, t, lens);
+        o.info.stray = descent.stray();
         return lens;
       };
       pmrem.dispose();
