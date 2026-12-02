@@ -31,6 +31,9 @@ function pickTier(): "high" | "lite" | "static" {
 const CHURN = getProject("customer-churn-intelligence-system");
 const HELD_OUT_AUC = QUICK_FACTS.join(" ").match(/([\d.]+) ROC-AUC on held-out data/)?.[1];
 const RECALL = CHURN?.metrics.find((m) => /recall/i.test(m.label))?.value;
+const MUSE = getProject("muse-students-voice");
+const VERIFIED = MUSE?.metrics.find((m) => /verified/i.test(m.label));
+const EXPOSED = MUSE?.metrics.find((m) => /exposed/i.test(m.label));
 
 export function ForestExperience() {
   const section = useRef<HTMLElement>(null);
@@ -97,12 +100,14 @@ export function ForestExperience() {
       const ch1 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const ch2 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const ch3 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+      const ch4 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const drive = (g: number) => {
         stage.setProgress(g);
         tl.progress(Math.min(1, Math.max(0, g)));
         ch1.progress(Math.min(1, Math.max(0, g - 1)));
         ch2.progress(Math.min(1, Math.max(0, g - 2)));
         ch3.progress(Math.min(1, Math.max(0, g - 3)));
+        ch4.progress(Math.min(1, Math.max(0, g - 4)));
       };
       const trigger = ScrollTrigger.create({
         trigger: section.current,
@@ -157,7 +162,15 @@ export function ForestExperience() {
         .set({}, {}, 1)
         .fromTo(c(".ch-03 .ch-kicker, .ch-03 .ch-title"), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.08, stagger: 0.03 }, 0.42)
         .fromTo(c(".ch-03 .ch-line"), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.05 }, 0.5)
-        .fromTo(c(".ch-03 .ch-tag, .ch-03 .ch-link"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.66);
+        .fromTo(c(".ch-03 .ch-tag, .ch-03 .ch-link"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.66)
+        .to(c(".ch-03"), { autoAlpha: 0, duration: 0.05 }, 0.96);
+
+      // 04 · the chorus.
+      ch4
+        .set({}, {}, 1)
+        .fromTo(c(".ch-04 .ch-kicker, .ch-04 .ch-title"), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.08, stagger: 0.03 }, 0.34)
+        .fromTo(c(".ch-04 .ch-line"), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.08 }, 0.42)
+        .fromTo(c(".ch-04 .ch-tag, .ch-04 .ch-link"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.7);
 
       const w = window as unknown as { __forestCaptions: unknown; __forestDrive: unknown };
       w.__forestCaptions = tl;
@@ -181,6 +194,7 @@ export function ForestExperience() {
         ch1.kill();
         ch2.kill();
         ch3.kill();
+        ch4.kill();
         if (lenis) {
           gsap.ticker.remove(tick);
           lenis.destroy();
@@ -278,6 +292,20 @@ export function ForestExperience() {
           </p>
           <p className="ch-tag">Leaf-cutter ants carrying leaves home</p>
           <a className="ch-link" href="/projects/customer-churn-intelligence-system" tabIndex={-1}>
+            Read the case study →
+          </a>
+        </div>
+        <div className="ch ch-04">
+          <p className="ch-kicker">04 · The chorus</p>
+          <h2 className="ch-title">One voice, then many</h2>
+          <p className="ch-line">
+            <b>{MUSE?.title}.</b> {MUSE?.hook}
+          </p>
+          <p className="ch-line">
+            <b>{VERIFIED?.value}</b> {VERIFIED?.label}. <b>{EXPOSED?.value}</b> {EXPOSED?.label}.
+          </p>
+          <p className="ch-tag">Tree frogs calling, one after another</p>
+          <a className="ch-link" href="/projects/muse-students-voice" tabIndex={-1}>
             Read the case study →
           </a>
         </div>
