@@ -14,6 +14,7 @@ import type { Load, Tier } from "./opening";
 import { buildBranch } from "./boa";
 import { buildViper, restingCoil } from "./viper";
 import { buildAnts } from "./ants";
+import { buildChorus } from "./chorus";
 
 export { CHAPTERS } from "./layout";
 
@@ -338,8 +339,21 @@ export async function buildDescent(
       })
       .catch((e) => console.warn("ants failed to load", e)),
   );
+  // ── 04 · the chorus ───────────────────────────────────────────────────────────
+  // Broad leaves round a wet hollow a little further on; tree frogs sit on them and call.
+  const chorusCenter = trailCenter.clone().add(new THREE.Vector3(1.5, 0, -0.9));
+  let chorus: ReturnType<typeof buildChorus> | null = null;
+  let chapter4 = 0;
+  pending.push(
+    Promise.all([load.gltf("/3d/forest/tree_frog.glb"), load.gltf("/3d/forest/calathea_orbifolia_01.glb")])
+      .then(([frog, cal]) => {
+        chorus = buildChorus(scene, frog, cal, { center: chorusCenter, count: lite ? 5 : 8 });
+      })
+      .catch((e) => console.warn("chorus failed to load", e)),
+  );
   const strayInfo = { x: 0, y: 0, visible: false };
   let chapter3 = 0;
+  let inCh3 = false;
   const projectTmp = new THREE.Vector3();
 
   const sun = scene.children.find((o) => (o as THREE.DirectionalLight).isDirectionalLight) as
@@ -385,9 +399,68 @@ export async function buildDescent(
   // Debug: ?view=boa puts the camera right at the boa's head.
   const debugBoa = typeof location !== "undefined" && /view=boa/.test(location.search);
 
+  /** 03 · the camera of chapter 03 at progress u (also where chapter 04 starts). */
+  function shot3(u: number, lens: Lens) {
+    // 03: one straight line down from the viper to ant height, beside the trail.
+    const narrow = camera.aspect < 0.8;
+    const from = narrow ? boaEyeNarrow : boaEye;
+    const fromLook = narrow ? boaLookNarrow : boaLook;
+    const col = ants?.column ?? trailCenter;
+    const eye = col.clone().add(new THREE.Vector3(0.05, narrow ? 0.16 : 0.12, narrow ? 0.42 : 0.32));
+    const go = smoothEase(clamp01(u / 0.4));
+    camPos.copy(from).lerp(eye, go);
+    const a0 = anglesTo(from, fromLook);
+    // The lens drifts with the ant that leaves, keeping it in frame.
+    const follow = smoothEase(clamp01((u - 0.5) / 0.3));
+    const look = col.clone().add(new THREE.Vector3(0, 0.01, 0.02));
+    if (ants) look.lerp(ants.strayPos, follow * 0.85);
+    // …and moves in on it (still one straight line: towards the ant).
+    if (ants) camPos.lerp(ants.strayPos.clone().add(new THREE.Vector3(0, 0.05, 0.1)), follow * 0.45);
+    const a1 = anglesTo(eye, look);
+    const turn = smoothEase(clamp01(u / 0.42));
+    camera.rotation.set(lerp(a0.pitch, a1.pitch, turn), blendYaw(a0.yaw, a1.yaw, turn), 0, "YXZ");
+    camera.fov = lerp(34, 32, go);
+    // Focus: on the column, then it follows the one ant that leaves.
+    const strayD = ants ? camPos.distanceTo(ants.strayPos) : 0.3;
+    const colD = camPos.distanceTo(col);
+    lens.focus = lerp(lerp(camPos.distanceTo(fromLook), colD, smoothEase(clamp01((u - 0.25) / 0.2))), strayD, smoothEase(clamp01((u - 0.5) / 0.15)));
+    lens.fNumber = lerp(2.8, 3.5, go);
+    if (sun) sun.intensity = sunBase * 0.3;
+    scene.environmentIntensity = envBase * 0.65;
+  }
+
+  /** 04 · one straight move from the ant to the chorus of tree frogs. */
+  const shot3End = { pos: new THREE.Vector3(), pitch: 0, yaw: 0, fov: 32 };
+  const scratchLens: Lens = { focus: 1, fNumber: 4 };
+  function shot4(u: number, lens: Lens) {
+    shot3(1, scratchLens);
+    shot3End.pos.copy(camPos);
+    shot3End.pitch = camera.rotation.x;
+    shot3End.yaw = camera.rotation.y;
+    const narrow = camera.aspect < 0.8;
+    // Above and in front of the hollow, looking down at the calling frogs.
+    // Desktop: the frogs sit right of the text (look a little left of them); phone: centred above it.
+    const eye = chorusCenter.clone().add(new THREE.Vector3(narrow ? 0.04 : -0.3, narrow ? 0.72 : 0.56, narrow ? 1.05 : 0.7));
+    const look = chorusCenter.clone().add(new THREE.Vector3(narrow ? 0 : -0.34, narrow ? 0.12 : 0.2, -0.12));
+    const go = smoothEase(clamp01(u / 0.4));
+    camPos.copy(shot3End.pos).lerp(eye, go);
+    const a1 = anglesTo(eye, look);
+    camera.rotation.set(lerp(shot3End.pitch, a1.pitch, go), blendYaw(shot3End.yaw, a1.yaw, go), 0, "YXZ");
+    camera.fov = lerp(32, 36, go);
+    // Focus: the first frog that calls, then the aperture closes as the others join, until all are sharp.
+    const first = chorus ? chorus.firstPos : look;
+    lens.focus = lerp(scratchLens.focus, camPos.distanceTo(first), smoothEase(clamp01((u - 0.2) / 0.2)));
+    lens.focus = lerp(lens.focus, camPos.distanceTo(look), smoothEase(clamp01((u - 0.55) / 0.25)));
+    lens.fNumber = lerp(2.8, 9, smoothEase(clamp01((u - 0.5) / 0.35)));
+    chapter4 = u;
+    if (sun) sun.intensity = sunBase * 0.32;
+    scene.environmentIntensity = envBase * 0.65;
+  }
+
   /** Returns false while the opening still owns the camera (g ≤ 1). */
   function update(g: number, time: number, lens: Lens) {
     animate(time);
+    inCh3 = g > 3 && g <= 4;
     if (g <= 1) {
       if (sun) sun.intensity = sunBase;
       scene.environmentIntensity = envBase;
@@ -440,35 +513,12 @@ export async function buildDescent(
       const under = smoothEase(clamp01((u - 0.2) / 0.4));
       if (sun) sun.intensity = lerp(sunBase, sunBase * 0.35, under);
       scene.environmentIntensity = lerp(envBase, envBase * 0.7, under);
+    } else if (g <= 4) {
+      chapter3 = clamp01(g - 3);
+      shot3(chapter3, lens);
     } else {
-      const u = clamp01(g - 3);
-      chapter3 = u;
-      // 03: one straight line down from the viper to ant height, beside the trail.
-      const narrow = camera.aspect < 0.8;
-      const from = narrow ? boaEyeNarrow : boaEye;
-      const fromLook = narrow ? boaLookNarrow : boaLook;
-      const col = ants?.column ?? trailCenter;
-      const eye = col.clone().add(new THREE.Vector3(0.05, narrow ? 0.16 : 0.12, narrow ? 0.42 : 0.32));
-      const go = smoothEase(clamp01(u / 0.4));
-      camPos.copy(from).lerp(eye, go);
-      const a0 = anglesTo(from, fromLook);
-      // The lens drifts with the ant that leaves, keeping it in frame.
-      const follow = smoothEase(clamp01((u - 0.5) / 0.3));
-      const look = col.clone().add(new THREE.Vector3(0, 0.01, 0.02));
-      if (ants) look.lerp(ants.strayPos, follow * 0.85);
-      // …and moves in on it (still one straight line: towards the ant).
-      if (ants) camPos.lerp(ants.strayPos.clone().add(new THREE.Vector3(0, 0.05, 0.1)), follow * 0.45);
-      const a1 = anglesTo(eye, look);
-      const turn = smoothEase(clamp01(u / 0.42));
-      camera.rotation.set(lerp(a0.pitch, a1.pitch, turn), blendYaw(a0.yaw, a1.yaw, turn), 0, "YXZ");
-      camera.fov = lerp(34, 32, go);
-      // Focus: on the column, then it follows the one ant that leaves.
-      const strayD = ants ? camPos.distanceTo(ants.strayPos) : 0.3;
-      const colD = camPos.distanceTo(col);
-      lens.focus = lerp(lerp(camPos.distanceTo(fromLook), colD, smoothEase(clamp01((u - 0.25) / 0.2))), strayD, smoothEase(clamp01((u - 0.5) / 0.15)));
-      lens.fNumber = lerp(2.8, 3.5, go);
-      if (sun) sun.intensity = sunBase * 0.3;
-      scene.environmentIntensity = envBase * 0.65;
+      chapter3 = 1;
+      shot4(clamp01(g - 4), lens);
     }
     const still = g > 3.4 ? 0.0004 : g > 2.5 ? 0.002 : 0.02;
     camPos.x += Math.sin(time * 0.5) * still;
@@ -494,6 +544,7 @@ export async function buildDescent(
     lastT = time;
     boa?.update(dt, time);
     ants?.update(time, chapter3);
+    chorus?.update(dt, time, chapter4);
     for (const m of morphos) {
       const t = time + m.phase;
       flightAt(m, t, pos);
@@ -519,7 +570,7 @@ export async function buildDescent(
   /** Screen position of the ant that leaves (for its DOM label). */
   function stray() {
     strayInfo.visible = false;
-    if (!ants || chapter3 < 0.55) return strayInfo;
+    if (!ants || !inCh3 || chapter3 < 0.55) return strayInfo;
     projectTmp.copy(ants.strayPos).setY(0.006).project(camera);
     strayInfo.x = projectTmp.x * 0.5 + 0.5;
     strayInfo.y = 0.5 - projectTmp.y * 0.5;
