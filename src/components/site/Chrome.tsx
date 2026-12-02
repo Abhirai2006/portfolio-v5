@@ -98,6 +98,7 @@ const SCAN_CREDITS = [
   { what: "kapok tree", by: "Valery.Li", url: "https://sketchfab.com/3d-models/ceiba-pentandra-tree-9142b8f06e384f1c9554c9b10da79d2a" },
   { what: "blue morpho butterfly", by: "Qween", url: "https://sketchfab.com/3d-models/morpho-0f2f9980584749fda6875b8ef8617b98" },
   { what: "leaf-cutter ants", by: "pablocam360", url: "https://sketchfab.com/3d-models/ant-3d2c3ebb27f34bad80c2727421abf962" },
+  { what: "hummingbird", by: "gelmi.com.br", url: "https://sketchfab.com/3d-models/swallow-tailed-hummingbird-db761226ef2b41b5b6dbdae5a80e715b" },
   { what: "fig tree", by: "Valery.Li", url: "https://sketchfab.com/3d-models/chinese-banyan-ficus-microcarpa-2a0dbcdf8f5d48f5ad79987c7a8170ce" },
   { what: "mahogany tree", by: "Maskable", url: "https://sketchfab.com/3d-models/mahogany-tree-model-49c224f1a46f46b48462b5c0c13022df" },
   { what: "mango tree", by: "stealth86", url: "https://sketchfab.com/3d-models/mango-tree-4b186052228d43d8b3fbb63213677de8" },
