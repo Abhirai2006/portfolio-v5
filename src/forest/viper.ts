@@ -122,13 +122,18 @@ export function buildViper(
   const N = new THREE.Vector3();
   const target: THREE.Matrix4[] = [];
   const restDir = (i: number) =>
-    i < chain.length - 1 ? pos[Math.min(chain.length - 1, i + (i === 0 ? 3 : 1))].clone().sub(pos[i]) : pos[i].clone().sub(pos[i - 1]);
+    i < chain.length - 1
+      ? pos[Math.min(chain.length - 1, i + (i === 0 ? 3 : 1))].clone().sub(pos[i])
+      : pos[i].clone().sub(pos[i - 1]);
   for (let i = 0; i < chain.length; i++) {
     const u = Math.min(1, Math.max(0, 1 - ((snout + s[i]) * k) / L));
     pose.curve.getPointAt(u, P);
     pose.curve.getTangentAt(u, T);
     pose.upAt(u, N);
-    const rot = new THREE.Matrix4().multiplyMatrices(basis(T.clone().negate(), N), basis(restDir(i), UP).invert());
+    const rot = new THREE.Matrix4().multiplyMatrices(
+      basis(T.clone().negate(), N),
+      basis(restDir(i), UP).invert(),
+    );
     const m = new THREE.Matrix4().copy(bindM[i]).setPosition(0, 0, 0).premultiply(rot);
     m.setPosition(P.x / k, P.y / k, P.z / k);
     target.push(m);
@@ -136,13 +141,24 @@ export function buildViper(
   chain.forEach((b, i) => {
     const pi = chain.indexOf(b.parent as THREE.Bone);
     const parentW = pi >= 0 ? target[pi] : bind(b.parent!);
-    new THREE.Matrix4().copy(parentW).invert().multiply(target[i]).decompose(b.position, b.quaternion, b.scale);
+    new THREE.Matrix4()
+      .copy(parentW)
+      .invert()
+      .multiply(target[i])
+      .decompose(b.position, b.quaternion, b.scale);
   });
   const headRest = chain[0].quaternion.clone();
 
   // The forked tongue, at the snout, in snake space (the root's scale is uniform).
-  const toPosed = new THREE.Matrix4().multiplyMatrices(target[0], new THREE.Matrix4().copy(bindM[0]).invert());
-  const tip = pos[0].clone().addScaledVector(fwd, snout * 0.92).addScaledVector(UP, -snout * 0.08).applyMatrix4(toPosed);
+  const toPosed = new THREE.Matrix4().multiplyMatrices(
+    target[0],
+    new THREE.Matrix4().copy(bindM[0]).invert(),
+  );
+  const tip = pos[0]
+    .clone()
+    .addScaledVector(fwd, snout * 0.92)
+    .addScaledVector(UP, -snout * 0.08)
+    .applyMatrix4(toPosed);
   const dir = fwd.clone().transformDirection(toPosed);
   const upP = UP.clone().transformDirection(toPosed);
   const frame = new THREE.Quaternion().setFromRotationMatrix(
