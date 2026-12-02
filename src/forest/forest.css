@@ -364,3 +364,38 @@
     right: 16px;
   }
 }
+
+/* Chapter 03: the case-study link and the label on the ant that leaves. */
+.ch-link {
+  display: inline-block;
+  margin-top: 14px;
+  pointer-events: auto;
+  font: 500 13px/1 var(--ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--moss);
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 4px;
+}
+.stray-tag {
+  position: absolute;
+  left: var(--x, 50%);
+  top: var(--y, 50%);
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.stray-tag[data-on="1"] {
+  opacity: 1;
+}
+@media (max-width: 600px) {
+  /* The label sits above the ant, clear of the chapter text below. */
+  .stray-tag .op-frog-line {
+    top: -58px;
+  }
+  .stray-tag .op-frog-text {
+    top: -112px;
+  }
+}
