@@ -309,3 +309,58 @@
   font-size: clamp(26px, 4vw, 40px);
   margin: 8px 0 28px;
 }
+
+/* ---------------------------------------------------------------- chapters below the title */
+.ch {
+  position: absolute;
+  left: clamp(16px, 7vw, 120px);
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: 460px;
+  z-index: 2;
+  pointer-events: none;
+  color: #fffdf5;
+  text-shadow:
+    0 1px 14px rgb(0 18 8 / 0.75),
+    0 0 40px rgb(0 0 0 / 0.35);
+}
+.ch > * {
+  visibility: hidden;
+}
+.ch-kicker {
+  margin: 0 0 6px;
+  font: 500 12px/1 var(--ui);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--moss);
+}
+.ch-title {
+  margin: 0 0 18px;
+  font-family: var(--script-a);
+  font-weight: 400;
+  font-size: clamp(52px, 7vw, 96px);
+  line-height: 1;
+}
+.ch-line {
+  margin: 0 0 10px;
+  font: 400 clamp(16px, 1.5vw, 20px) / 1.5 var(--ui);
+}
+.ch-line b {
+  font-weight: 600;
+  color: #e6f4ff;
+}
+.ch-tag {
+  margin: 22px 0 0;
+  font: 500 11px/1.4 var(--ui);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.75);
+}
+@media (max-width: 600px) {
+  .ch {
+    top: auto;
+    bottom: 9vh;
+    transform: none;
+    right: 16px;
+  }
+}
