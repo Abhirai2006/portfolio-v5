@@ -8,6 +8,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { Optics } from "./optics";
 import { buildOpening, type FrameInfo, type Load, type Tier } from "./opening";
+import { buildDescent } from "./descent";
+import { TOTAL } from "./layout";
 
 export type StageOptions = {
   tier: Tier;
@@ -73,18 +75,27 @@ export class ForestStage {
     this.resize();
     window.addEventListener("resize", this.resize);
     const debugView = new URLSearchParams(location.search).get("view");
-    this.ready = buildOpening(this.scene, this.camera, load, opts.tier, debugView).then((o) => {
-      this.update = o.update;
+    this.ready = buildOpening(this.scene, this.camera, load, opts.tier, debugView).then(async (o) => {
       this.info = o.info;
+      const descent = await buildDescent(this.scene, this.camera, load, opts.tier, {
+        treeSpot: o.treeSpot,
+        stand: o.stand,
+      });
+      // The opening runs its physics all the way; past it, the descent takes the camera.
+      this.update = (p, dt, t) => {
+        const lens = o.update(Math.min(p, 1), dt, t);
+        descent.update(p, t, lens);
+        return lens;
+      };
       pmrem.dispose();
       // Compile every shader before the first visible frame (no hitch on the first scroll).
       this.renderer.compile(this.scene, this.camera);
     });
   }
 
-  /** Scroll progress through the opening, 0..1. */
+  /** Global scroll progress, 0..TOTAL (0..1 is the opening, then one unit per chapter). */
   setProgress(p: number) {
-    this.target = Math.min(1, Math.max(0, p));
+    this.target = Math.min(TOTAL, Math.max(0, p));
   }
 
   start() {
@@ -113,7 +124,7 @@ export class ForestStage {
 
   /** Jump straight to a progress value (no easing): used when the page loads mid-scroll. */
   snap(p: number) {
-    this.target = this.p = Math.min(1, Math.max(0, p));
+    this.target = this.p = Math.min(TOTAL, Math.max(0, p));
   }
 
   private resize = () => {
