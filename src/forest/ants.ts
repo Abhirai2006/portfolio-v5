@@ -89,7 +89,12 @@ export function buildAnts(
   // ── The trail ─────────────────────────────────────────────────────────────────
   const { center, length } = opts;
   const pts = [-0.5, -0.3, -0.1, 0.1, 0.3, 0.5].map(
-    (t, i) => new THREE.Vector3(center.x + t * length, 0.003, center.z + Math.sin(i * 1.3) * 0.08 + t * 0.1),
+    (t, i) =>
+      new THREE.Vector3(
+        center.x + t * length,
+        0.003,
+        center.z + Math.sin(i * 1.3) * 0.08 + t * 0.1,
+      ),
   );
   const trail = new THREE.CatmullRomCurve3(pts);
   const L = trail.getLength();
@@ -107,7 +112,14 @@ export function buildAnts(
       trail.getTangentAt(u, T);
       const nx = -T.z;
       const nz = T.x;
-      pos.push(P.x + nx * w * 0.5, 0.0025, P.z + nz * w * 0.5, P.x - nx * w * 0.5, 0.0025, P.z - nz * w * 0.5);
+      pos.push(
+        P.x + nx * w * 0.5,
+        0.0025,
+        P.z + nz * w * 0.5,
+        P.x - nx * w * 0.5,
+        0.0025,
+        P.z - nz * w * 0.5,
+      );
       uv.push((u * L) / 0.25, 0, (u * L) / 0.25, 1);
       if (i < segs) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     }
@@ -203,7 +215,11 @@ export function buildAnts(
 
   // Leaf pieces (one per laden ant) and minims riding on a few of them.
   const ladenCount = ants.filter((a) => a.laden).length;
-  const leafMat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.7, envMapIntensity: 0.5 });
+  const leafMat = new THREE.MeshStandardMaterial({
+    side: THREE.DoubleSide,
+    roughness: 0.7,
+    envMapIntensity: 0.5,
+  });
   const leafMesh = new THREE.InstancedMesh(leafPieceGeometry(), leafMat, ladenCount);
   leafMesh.castShadow = true;
   leafMesh.frustumCulled = false;
