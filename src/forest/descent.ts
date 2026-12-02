@@ -8,10 +8,10 @@
  * iridescence (chitin, n ≈ 1.56).
  */
 import * as THREE from "three";
-import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clamp01, lerp, rng } from "./physics";
 import type { Lens } from "./optics";
-import type { Tier } from "./opening";
+import type { Load, Tier } from "./opening";
+import { buildBoa, buildBranch } from "./boa";
 
 export { CHAPTERS } from "./layout";
 
@@ -74,7 +74,7 @@ function findHinges(src: THREE.Object3D): Hinge[] {
 export async function buildDescent(
   scene: THREE.Scene,
   camera: THREE.PerspectiveCamera,
-  load: { gltf: (url: string) => Promise<GLTF> },
+  load: Load,
   tier: Tier,
   ctx: { treeSpot: THREE.Vector3; stand: THREE.Vector3 },
 ) {
@@ -153,6 +153,128 @@ export async function buildDescent(
     })
     .catch((e) => console.warn("morpho failed to load", e));
 
+  // ── 02 · the understory ───────────────────────────────────────────────────────
+  // A tall jungle tree under the kapok's crown (bare trunk, crown high above); 9 m up, a branch
+  // reaches out into clear air, and an emerald tree boa lies coiled on it. Under the crown most of the sun is blocked: the light drops as the camera descends.
+  const boaSite = new THREE.Vector3(treeSpot.x + 22, 0, treeSpot.z - 4);
+  const branchDir = new THREE.Vector3(-1, 0, 0.7).normalize();
+  const branchYaw = Math.atan2(-branchDir.z, branchDir.x);
+  const branchGroup = new THREE.Group();
+  branchGroup.rotation.y = branchYaw;
+  const thickEnd = new THREE.Vector3(-3.2 * 0.55, -0.12, 0).applyEuler(branchGroup.rotation);
+  branchGroup.position.copy(boaSite).add(new THREE.Vector3(0, 9, 0)).sub(thickEnd);
+  branchGroup.updateMatrixWorld(true);
+  // A little above the branch, so the head resting on top of the coils is in view.
+  const boaEye = new THREE.Vector3(0.28, 0.62, 0.9).applyMatrix4(branchGroup.matrixWorld);
+  const boaLook = new THREE.Vector3(0.0, 0.1, 0.05).applyMatrix4(branchGroup.matrixWorld);
+  let boa: ReturnType<typeof buildBoa> | null = null;
+  Promise.all([
+    load.texture("/3d/forest/bark_diff.webp", true),
+    load.texture("/3d/forest/bark_nor.webp"),
+    load.texture("/3d/forest/bark_rough.webp"),
+    load.gltf("/3d/forest/jungle_tree.glb"),
+  ])
+    .then(([map, normalMap, roughnessMap, host]) => {
+      const branch = buildBranch({ map, normalMap, roughnessMap });
+      branch.mesh.castShadow = branch.mesh.receiveShadow = true;
+      branchGroup.add(branch.mesh);
+      boa = buildBoa(0.07);
+      branchGroup.add(boa.group);
+      scene.add(branchGroup);
+      // Epiphytes: in a rainforest every branch carries ferns and moss; ivy hangs from above.
+      Promise.all([load.gltf("/3d/forest/fern_02.glb"), load.gltf("/3d/forest/moss_01.glb"), load.gltf("/3d/forest/ivy_vine.glb")])
+        .then(([fern, moss, ivy]) => {
+          const pick = (g: { scene: THREE.Object3D }, i: number) => {
+            g.scene.updateMatrixWorld(true);
+            const kids = [...g.scene.children];
+            const src = kids[i % kids.length];
+            // Poly Haven files lay their variants out side by side: centre this one on its own footprint.
+            const bb = new THREE.Box3().setFromObject(src);
+            const cc = bb.getCenter(new THREE.Vector3());
+            const inner = src.clone(true);
+            inner.position.x -= cc.x;
+            inner.position.z -= cc.z;
+            inner.position.y -= bb.min.y;
+            const o = new THREE.Group();
+            o.add(inner);
+            o.traverse((m) => {
+              const mesh = m as THREE.Mesh;
+              if (!mesh.isMesh) return;
+              const mat = mesh.material as THREE.MeshStandardMaterial;
+              if (mat.map) {
+                mat.alphaTest = Math.max(mat.alphaTest, 0.3);
+                mat.transparent = false;
+                mat.side = THREE.DoubleSide;
+              }
+            });
+            return o;
+          };
+          const along = (x: number) => branch.curve.getPointAt(Math.min(1, Math.max(0, (x + 1.76) / 3.2)));
+          for (const [x, k, s2, yaw] of [
+            [-1.25, 0, 0.55, 0.4],
+            [-0.75, 1, 0.42, 2.1],
+            [0.65, 2, 0.5, 4.0],
+            [1.05, 3, 0.36, 1.2],
+          ] as const) {
+            const f = pick(fern, k);
+            const p2 = along(x);
+            f.position.set(p2.x, p2.y + 0.05, p2.z);
+            f.scale.setScalar(s2);
+            f.rotation.y = yaw;
+            branchGroup.add(f);
+          }
+          for (let i = 0; i < 7; i++) {
+            const m = pick(moss, i);
+            const p2 = along(-1.5 + i * 0.42);
+            m.position.set(p2.x, p2.y + 0.055, p2.z + (i % 2 ? 0.02 : -0.02));
+            m.scale.setScalar(1.4 + (i % 3) * 0.4);
+            m.rotation.y = i * 1.3;
+            branchGroup.add(m);
+          }
+          // Real ivy leaves are 5–10 cm: the 1 m model is used at 1.1–1.5 m, hanging well behind the branch.
+          for (const [x, z, len] of [
+            [-1.1, -1.7, 1.4],
+            [1.5, -2.1, 1.2],
+            [-2.6, -1.2, 1.5],
+            [0.4, -2.6, 1.1],
+          ] as const) {
+            const v = pick(ivy, 0);
+            const b2 = new THREE.Box3().setFromObject(v);
+            const k2 = len / (b2.max.y - b2.min.y);
+            v.scale.setScalar(k2);
+            v.position.set(x, 0.9 - len - b2.min.y * k2, z);
+            branchGroup.add(v);
+          }
+        })
+        .catch((e) => console.warn("epiphytes failed to load", e));
+      // The tree the branch grows from, its trunk standing at the branch's base.
+      const f = host.scene;
+      f.traverse((m) => {
+        const mesh = m as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const mat = mesh.material as THREE.MeshStandardMaterial;
+        if (mat.transparent) {
+          mat.alphaTest = 0.3;
+          mat.transparent = false;
+          mat.side = THREE.DoubleSide;
+        }
+      });
+      const b = new THREE.Box3().setFromObject(f);
+      const s = 26 / (b.max.y - b.min.y);
+      const c = b.getCenter(new THREE.Vector3());
+      f.scale.setScalar(s);
+      f.position.set(boaSite.x - c.x * s, -b.min.y * s - 0.3, boaSite.z - c.z * s);
+      f.rotation.y = 1.1;
+      scene.add(f);
+    })
+    .catch((e) => console.warn("understory failed to load", e));
+
+  const sun = scene.children.find((o) => (o as THREE.DirectionalLight).isDirectionalLight) as
+    | THREE.DirectionalLight
+    | undefined;
+  const sunBase = sun?.intensity ?? 3;
+  const envBase = scene.environmentIntensity;
+
   const pivotM = new THREE.Matrix4();
   const rotM = new THREE.Matrix4();
   const backM = new THREE.Matrix4();
@@ -176,33 +298,61 @@ export async function buildDescent(
   const yaw0 = Math.atan2(-(treeSpot.x - stand.x), -(treeSpot.z - stand.z));
   const pitch0 = Math.atan2(30 - stand.y, Math.hypot(treeSpot.x - stand.x, treeSpot.z - stand.z));
 
+  /** Plain heading/tilt angles from a position to a target (no roll, ever). */
+  const anglesTo = (from: THREE.Vector3, to: THREE.Vector3) => {
+    const dx = to.x - from.x;
+    const dz = to.z - from.z;
+    return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(to.y - from.y, Math.hypot(dx, dz)) };
+  };
+  const blendYaw = (a: number, b: number, t: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
+  // The canopy view at the end of chapter 01 (where chapter 02 starts).
+  const canopyEnd = stand.clone().lerp(canopyEye, 1).lerp(canopyDrift, 0.6);
+  const canopyEndAng = anglesTo(canopyEnd, canopyLook);
+
   /** Returns false while the opening still owns the camera (g ≤ 1). */
   function update(g: number, time: number, lens: Lens) {
-    if (g <= 1) return false;
-    const u = clamp01(g - 1);
-
-    // One straight rise into the crown, then a slow drift along the canopy edge.
-    const rise = smoothEase(clamp01(u / 0.6));
-    const drift = smoothEase(clamp01((u - 0.55) / 0.45));
-    camPos.copy(stand).lerp(canopyEye, rise).lerp(canopyDrift, drift * 0.6);
-    camPos.x += Math.sin(time * 0.5) * 0.02;
-    camPos.y += Math.sin(time * 0.7 + 1) * 0.015;
+    if (g <= 1) {
+      if (sun) sun.intensity = sunBase;
+      scene.environmentIntensity = envBase;
+      return false;
+    }
+    if (g <= 2) {
+      const u = clamp01(g - 1);
+      // 01: one straight rise into the crown, then a slow drift along the canopy edge.
+      const rise = smoothEase(clamp01(u / 0.6));
+      const drift = smoothEase(clamp01((u - 0.55) / 0.45));
+      camPos.copy(stand).lerp(canopyEye, rise).lerp(canopyDrift, drift * 0.6);
+      const end = anglesTo(camPos, canopyLook);
+      const turn = smoothEase(clamp01((u - 0.15) / 0.55));
+      camera.rotation.set(lerp(pitch0, end.pitch, turn), blendYaw(yaw0, end.yaw, turn), 0, "YXZ");
+      camera.fov = lerp(44, 40, rise);
+      const f = smoothEase(clamp01((u - 0.4) / 0.3));
+      lens.focus = lerp(camPos.distanceTo(treeSpot), Math.max(2.5, camPos.distanceTo(flyZone) * 0.8), f);
+      lens.fNumber = lerp(9, 4, f);
+      if (sun) sun.intensity = sunBase;
+      scene.environmentIntensity = envBase;
+    } else {
+      const u = clamp01(g - 2);
+      // 02: one straight line down from the canopy to the boa, then hold on it.
+      const go = smoothEase(clamp01(u / 0.62));
+      camPos.copy(canopyEnd).lerp(boaEye, go);
+      const end = anglesTo(boaEye, boaLook);
+      const turn = smoothEase(clamp01((u - 0.05) / 0.6));
+      camera.rotation.set(lerp(canopyEndAng.pitch, end.pitch, turn), blendYaw(canopyEndAng.yaw, end.yaw, turn), 0, "YXZ");
+      camera.fov = lerp(40, 34, go);
+      const f = smoothEase(clamp01((u - 0.45) / 0.2));
+      lens.focus = lerp(Math.max(3, camPos.distanceTo(boaLook)), camPos.distanceTo(boaLook), f);
+      lens.fNumber = lerp(5.6, 2.8, f);
+      // Below the crown: the canopy takes most of the direct sun.
+      const under = smoothEase(clamp01((u - 0.2) / 0.4));
+      if (sun) sun.intensity = lerp(sunBase, sunBase * 0.35, under);
+      scene.environmentIntensity = lerp(envBase, envBase * 0.7, under);
+    }
+    camPos.x += Math.sin(time * 0.5) * (g > 2.5 ? 0.002 : 0.02);
+    camPos.y += Math.sin(time * 0.7 + 1) * (g > 2.5 ? 0.0015 : 0.015);
     camera.position.copy(camPos);
-    // Heading and tilt turn smoothly from the giant to the canopy view (plain angles: no roll).
-    const ldx = canopyLook.x - camPos.x;
-    const ldz = canopyLook.z - camPos.z;
-    const yaw1 = Math.atan2(-ldx, -ldz);
-    const pitch1 = Math.atan2(canopyLook.y - camPos.y, Math.hypot(ldx, ldz));
-    const turn = smoothEase(clamp01((u - 0.15) / 0.55));
-    const dYaw = Math.atan2(Math.sin(yaw1 - yaw0), Math.cos(yaw1 - yaw0));
-    camera.rotation.set(lerp(pitch0, pitch1, turn), yaw0 + dYaw * turn, 0, "YXZ");
-    camera.fov = lerp(44, 40, rise);
     camera.updateProjectionMatrix();
-
-    // Focus: the giant → the butterflies in front of the crown.
-    const f = smoothEase(clamp01((u - 0.4) / 0.3));
-    lens.focus = lerp(camPos.distanceTo(treeSpot), Math.max(2.5, camPos.distanceTo(flyZone) * 0.8), f);
-    lens.fNumber = lerp(9, 4, f);
+    boa?.update(time);
 
     for (const m of morphos) {
       const t = time + m.phase;
