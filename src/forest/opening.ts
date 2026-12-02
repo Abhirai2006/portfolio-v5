@@ -1009,5 +1009,5 @@ export async function buildOpening(
     return lens;
   }
 
-  return { update, info, frog };
+  return { update, info, frog, treeSpot, stand: K.stand.clone() };
 }
