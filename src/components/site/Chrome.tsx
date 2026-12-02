@@ -167,7 +167,7 @@ export function Footer() {
               {i < SCAN_CREDITS.length - 1 ? "; " : ". "}
             </span>
           ))}
-          Plants, forest floor and sky from{" "}
+          Plants, bark, forest floor and sky from{" "}
           <a href="https://polyhaven.com/" rel="noopener" target="_blank">
             Poly Haven
           </a>{" "}
