@@ -81,6 +81,8 @@ export class ForestStage {
         treeSpot: o.treeSpot,
         stand: o.stand,
       });
+      // Chapters 01–02 load with the opening: nothing appears later out of nowhere.
+      await descent.ready;
       // The opening runs its physics all the way; past it, the descent takes the camera.
       this.update = (p, dt, t) => {
         const lens = o.update(Math.min(p, 1), dt, t);
