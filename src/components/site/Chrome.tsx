@@ -168,7 +168,7 @@ export function Footer() {
               {i < SCAN_CREDITS.length - 1 ? "; " : ". "}
             </span>
           ))}
-          Pit viper scan by{" "}
+          Pit viper and tree frog scans by{" "}
           <a href="https://sketchfab.com/3d-models/cc0-japanese-pit-viper-5ba0e26d08aa4228bcfee60d0c63cf6a" rel="noopener" target="_blank">
             ffish.asia / floraZia.com
           </a>{" "}
