@@ -11,8 +11,8 @@ import * as THREE from "three";
 import { clamp01, lerp, rng } from "./physics";
 import type { Lens } from "./optics";
 import type { Load, Tier } from "./opening";
-import { bodyPath, buildBranch } from "./boa";
-import { buildSnake } from "./snake";
+import { buildBranch } from "./boa";
+import { buildViper, restingCoil } from "./viper";
 
 export { CHAPTERS } from "./layout";
 
@@ -204,51 +204,25 @@ export async function buildDescent(
     .sub(thickEnd);
   branchGroup.updateMatrixWorld(true);
   // A little above the branch, so the head resting on top of the coils is in view.
-  const boaEye = new THREE.Vector3(0.28, 0.62, 0.9).applyMatrix4(branchGroup.matrixWorld);
-  const boaLook = new THREE.Vector3(0.0, 0.1, 0.05).applyMatrix4(branchGroup.matrixWorld);
-  let boa: ReturnType<typeof buildSnake> | null = null;
+  const boaEye = new THREE.Vector3(0.2, 0.5, 0.62).applyMatrix4(branchGroup.matrixWorld);
+  const boaLook = new THREE.Vector3(0.0, 0.17, 0.02).applyMatrix4(branchGroup.matrixWorld);
+  const boaEyeNarrow = new THREE.Vector3(0.3, 0.62, 0.85).applyMatrix4(branchGroup.matrixWorld);
+  const boaLookNarrow = new THREE.Vector3(0.07, 0.17, 0.04).applyMatrix4(branchGroup.matrixWorld);
+  let boa: ReturnType<typeof buildViper> | null = null;
   const understory = Promise.all([
     load.texture("/3d/forest/bark_diff.webp", true),
     load.texture("/3d/forest/bark_nor.webp"),
     load.texture("/3d/forest/bark_rough.webp"),
     load.gltf("/3d/forest/jungle_tree.glb"),
-    load.gltf("/3d/forest/snake.glb"),
+    load.gltf("/3d/forest/pit_viper.glb"),
   ])
     .then(([map, normalMap, roughnessMap, host, snakeG]) => {
       const branch = buildBranch({ map, normalMap, roughnessMap });
       branch.mesh.castShadow = branch.mesh.receiveShadow = true;
       branchGroup.add(branch.mesh);
-      // The boa's coil over the branch (radius ≈ 4.7 cm where it rests): three saddle loops, the body
-      // ≈ 4.5 cm thick (the scan's girth at this length), so the coils lie against each other and the bark.
-      const coil = bodyPath(0.047, 0.023, 3);
-      const frames: THREE.Vector3[] = [];
-      {
-        const n = 400;
-        const T2 = new THREE.Vector3();
-        const P2 = new THREE.Vector3();
-        const N2 = new THREE.Vector3(0, 1, 0);
-        const out = new THREE.Vector3();
-        for (let i = 0; i <= n; i++) {
-          const u = i / n;
-          coil.getPointAt(u, P2);
-          coil.getTangentAt(u, T2);
-          out.set(0, P2.y, P2.z);
-          if (out.lengthSq() < 1e-6) out.set(0, 1, 0);
-          out.normalize();
-          if (u > 0.93) out.lerp(new THREE.Vector3(0, 1, 0), Math.min(1, (u - 0.93) / 0.04)).normalize();
-          out.addScaledVector(T2, -T2.dot(out));
-          if (i === 0) N2.copy(out).normalize();
-          else {
-            N2.addScaledVector(T2, -T2.dot(N2)).normalize();
-            if (out.lengthSq() > 1e-4) N2.lerp(out.normalize(), 0.12).addScaledVector(T2, -T2.dot(N2)).normalize();
-          }
-          frames.push(N2.clone());
-        }
-      }
-      boa = buildSnake(snakeG, {
-        curve: coil,
-        upAt: (u, o) => o.copy(frames[Math.round(Math.min(1, Math.max(0, u)) * (frames.length - 1))]),
-      });
+      // A pit viper's resting coil on top of the limb (radius ≈ 14 cm where it rests): two flat turns,
+      // ~1.1 m of snake ~5 cm thick, spaced so the turns lie side by side, head resting on the coils.
+      boa = buildViper(snakeG, restingCoil(0.14, 0.0265, 0.115, 0.055, 2));
       branchGroup.add(boa.object);
       scene.add(branchGroup);
       // Epiphytes: in a rainforest every branch carries ferns and moss, and ivy hangs from it.
@@ -287,20 +261,22 @@ export async function buildDescent(
             branch.curve.getPointAt(Math.min(1, Math.max(0, (x + 1.76) / 3.2)));
           // Only the larger ferns: the small ones read as black shards against the bright sky.
           for (const [x, k, s2, yaw] of [
-            [0.65, 0, 0.55, 4.0],
-            [1.15, 1, 0.45, 1.2],
+            [0.75, 0, 0.55, 4.0],
+            [1.2, 1, 0.45, 1.2],
           ] as const) {
             const f = pick(fern, k);
             const p2 = along(x);
-            f.position.set(p2.x, p2.y + 0.05, p2.z);
+            f.position.set(p2.x, p2.y + branch.radiusAt((x + 1.76) / 3.2) * 0.92, p2.z);
             f.scale.setScalar(s2);
             f.rotation.y = yaw;
             branchGroup.add(f);
           }
           for (let i = 0; i < 7; i++) {
             const m = pick(moss, i);
-            const p2 = along(-1.5 + i * 0.42);
-            m.position.set(p2.x, p2.y + 0.055, p2.z + (i % 2 ? 0.02 : -0.02));
+            const xm = -1.5 + i * 0.42;
+            if (Math.abs(xm) < 0.22) continue; // not under the coil
+            const p2 = along(xm);
+            m.position.set(p2.x, p2.y + branch.radiusAt((-1.5 + i * 0.42 + 1.76) / 3.2) * 0.97, p2.z + (i % 2 ? 0.03 : -0.03));
             m.scale.setScalar(1.4 + (i % 3) * 0.4);
             m.rotation.y = i * 1.3;
             branchGroup.add(m);
@@ -320,7 +296,7 @@ export async function buildDescent(
             v.rotation.y = yaw;
             const p2 = along(x);
             // Its top sits on the branch's flank, just under the bark surface.
-            v.position.set(p2.x, p2.y + 0.03 - (b2.max.y - b2.min.y) * k2, p2.z + 0.04);
+            v.position.set(p2.x, p2.y + 0.03 - (b2.max.y - b2.min.y) * k2, p2.z + branch.radiusAt((x + 1.76) / 3.2) * 0.9);
             branchGroup.add(v);
           }
         })
@@ -426,8 +402,12 @@ export async function buildDescent(
       const u = clamp01(g - 2);
       // 02: one straight line down from the canopy to the boa, then hold on it.
       const go = smoothEase(clamp01(u / 0.62));
-      camPos.copy(canopyEnd).lerp(boaEye, go);
-      const end = anglesTo(boaEye, boaLook);
+      // On a narrow (portrait) screen the lens stands a little further back, centred on the head.
+      const narrow = camera.aspect < 0.8;
+      const eye = narrow ? boaEyeNarrow : boaEye;
+      const look = narrow ? boaLookNarrow : boaLook;
+      camPos.copy(canopyEnd).lerp(eye, go);
+      const end = anglesTo(eye, look);
       const turn = smoothEase(clamp01((u - 0.05) / 0.6));
       camera.rotation.set(
         lerp(canopyEndAng.pitch, end.pitch, turn),
@@ -437,7 +417,7 @@ export async function buildDescent(
       );
       camera.fov = lerp(40, 34, go);
       const f = smoothEase(clamp01((u - 0.45) / 0.2));
-      lens.focus = lerp(Math.max(3, camPos.distanceTo(boaLook)), camPos.distanceTo(boaLook), f);
+      lens.focus = lerp(Math.max(3, camPos.distanceTo(look)), camPos.distanceTo(look), f);
       lens.fNumber = lerp(5.6, 2.8, f);
       // Below the crown: the canopy takes most of the direct sun.
       const under = smoothEase(clamp01((u - 0.2) / 0.4));
@@ -451,7 +431,7 @@ export async function buildDescent(
       const headAt = new THREE.Vector3();
       boa?.object.updateMatrixWorld(true);
       boa?.head.getWorldPosition(headAt);
-      camera.position.copy(headAt).add(new THREE.Vector3(0.02, 0.07, 0.11));
+      camera.position.copy(headAt).add(new THREE.Vector3(-0.06, 0.035, 0.2));
       camera.lookAt(headAt);
       camera.fov = 30;
       lens.fNumber = 1e4;
