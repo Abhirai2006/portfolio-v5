@@ -35,6 +35,8 @@ export type FrameInfo = {
   /** Screen position (0..1) of the frog and of the tree, for DOM labels. */
   frog: { x: number; y: number; visible: boolean };
   tree: { x: number; y: number; visible: boolean };
+  /** Chapter 03: the ant that leaves the trail. */
+  stray?: { x: number; y: number; visible: boolean };
   /** The kapok loads after the opening starts. */
   treeLoaded: boolean;
 };
