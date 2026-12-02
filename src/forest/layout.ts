@@ -2,7 +2,7 @@
  * Scroll layout of the forest, shared by the page (no three.js here) and the stage.
  * Global progress g: 0..1 is the opening, then +1 per chapter.
  */
-export const CHAPTERS = 3;
+export const CHAPTERS = 4;
 export const TOTAL = 1 + CHAPTERS;
 /** Scroll distance of the opening and of each chapter, in viewport heights. */
 export const OPENING_VH = 4.6;
