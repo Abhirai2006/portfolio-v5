@@ -768,21 +768,26 @@ export async function buildOpening(
         .filter((t) => t.climbable)
         .sort((a, b) => Math.hypot(a.x, a.z + 3) - Math.hypot(b.x, b.z + 3))
         .slice(0, lite ? 6 : 14);
+      // Each strand hangs from a real branch: a ray cast straight up from below must hit the tree;
+      // the strand's top goes exactly there. Where nothing is overhead, no vine (nothing floats).
+      const up = new THREE.Raycaster();
+      const upDir = new THREE.Vector3(0, 1, 0);
       for (const t of near) {
-        const strands = 2 + Math.floor(rand() * 3);
-        for (let j = 0; j < strands; j++) {
-          const len = 2 + rand() * 3; // 2–5 m long
+        t.o.updateMatrixWorld(true);
+        const strands = 3 + Math.floor(rand() * 3);
+        for (let j = 0, tries = 0; j < strands && tries < 12; tries++) {
           const a2 = rand() * Math.PI * 2;
-          const reach = 0.6 + rand() * 1.6;
-          const top = t.h * (0.45 + rand() * 0.25);
-          const v = plantTree(
-            strand,
-            t.x + Math.cos(a2) * reach,
-            t.z + Math.sin(a2) * reach,
-            len,
-            a2,
-          );
-          v.position.y = Math.max(0.2, top - len);
+          const reach = 0.8 + rand() * t.h * 0.2;
+          const x = t.x + Math.cos(a2) * reach;
+          const z = t.z + Math.sin(a2) * reach;
+          up.set(new THREE.Vector3(x, 1.5, z), upDir);
+          up.far = t.h;
+          const hit = up.intersectObject(t.o, true)[0];
+          if (!hit || hit.point.y < 3) continue;
+          const len = Math.min(hit.point.y - 0.6, 1.2 + rand() * 2.4);
+          const v = plantTree(strand, x, z, len, a2);
+          v.position.y = hit.point.y + 0.05 - len;
+          j++;
         }
       }
     }
