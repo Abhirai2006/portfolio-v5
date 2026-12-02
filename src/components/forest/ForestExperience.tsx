@@ -6,7 +6,8 @@
  * Debug / screenshots: ?p=0.42 pins the opening at that progress; ?tier=lite|static forces a tier.
  */
 import { useEffect, useRef, useState } from "react";
-import { PERSON } from "@/lib/facts";
+import { PERSON, QUICK_FACTS } from "@/lib/facts";
+import { getProject } from "@/lib/projects";
 import { progressAt, sectionVh } from "@/forest/layout";
 
 type Phase = "off" | "loading" | "on";
@@ -26,10 +27,16 @@ function pickTier(): "high" | "lite" | "static" {
   return small || (nav.deviceMemory ?? 8) <= 4 ? "lite" : "high";
 }
 
+// Chapter 03's facts, read from the sources (no number is written here by hand).
+const CHURN = getProject("customer-churn-intelligence-system");
+const HELD_OUT_AUC = QUICK_FACTS.join(" ").match(/([\d.]+) ROC-AUC on held-out data/)?.[1];
+const RECALL = CHURN?.metrics.find((m) => /recall/i.test(m.label))?.value;
+
 export function ForestExperience() {
   const section = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const frogTag = useRef<HTMLDivElement>(null);
+  const strayTag = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>("off");
   const [loaded, setLoaded] = useState(0);
 
@@ -59,6 +66,13 @@ export function ForestExperience() {
         tier,
         onProgress: (f) => setLoaded(f),
         onFrame: (info) => {
+          const st = strayTag.current;
+          if (st) {
+            const v = info.stray?.visible ?? false;
+            st.style.setProperty("--x", `${((info.stray?.x ?? 0) * 100).toFixed(2)}%`);
+            st.style.setProperty("--y", `${((info.stray?.y ?? 0) * 100).toFixed(2)}%`);
+            st.dataset.on = v ? "1" : "0";
+          }
           const el = frogTag.current;
           if (!el) return;
           el.style.setProperty("--x", `${(info.frog.x * 100).toFixed(2)}%`);
@@ -82,11 +96,13 @@ export function ForestExperience() {
       const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const ch1 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const ch2 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+      const ch3 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const drive = (g: number) => {
         stage.setProgress(g);
         tl.progress(Math.min(1, Math.max(0, g)));
         ch1.progress(Math.min(1, Math.max(0, g - 1)));
         ch2.progress(Math.min(1, Math.max(0, g - 2)));
+        ch3.progress(Math.min(1, Math.max(0, g - 3)));
       };
       const trigger = ScrollTrigger.create({
         trigger: section.current,
@@ -136,6 +152,13 @@ export function ForestExperience() {
         .fromTo(c(".ch-02 .ch-tag"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.66)
         .to(c(".ch-02"), { autoAlpha: 0, duration: 0.05 }, 0.96);
 
+      // 03 · the forest floor.
+      ch3
+        .set({}, {}, 1)
+        .fromTo(c(".ch-03 .ch-kicker, .ch-03 .ch-title"), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.08, stagger: 0.03 }, 0.42)
+        .fromTo(c(".ch-03 .ch-line"), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.05 }, 0.5)
+        .fromTo(c(".ch-03 .ch-tag, .ch-03 .ch-link"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.66);
+
       const w = window as unknown as { __forestCaptions: unknown; __forestDrive: unknown };
       w.__forestCaptions = tl;
       w.__forestDrive = drive;
@@ -157,6 +180,7 @@ export function ForestExperience() {
         tl.kill();
         ch1.kill();
         ch2.kill();
+        ch3.kill();
         if (lenis) {
           gsap.ticker.remove(tick);
           lenis.destroy();
@@ -241,6 +265,28 @@ export function ForestExperience() {
             GPA <b>{PERSON.gpa}</b>.
           </p>
           <p className="ch-tag">A pit viper, resting on a branch 9 m up</p>
+        </div>
+        <div className="ch ch-03">
+          <p className="ch-kicker">03 · The forest floor</p>
+          <h2 className="ch-title">Who leaves the trail</h2>
+          <p className="ch-line">
+            <b>Bluemind Solutions.</b> His AI &amp; ML internship capstone:
+          </p>
+          <p className="ch-line">the {CHURN?.title}. It finds the customers who are about to leave, and why.</p>
+          <p className="ch-line">
+            <b>{HELD_OUT_AUC}</b> ROC-AUC on held-out data. <b>{RECALL}</b> of churners caught.
+          </p>
+          <p className="ch-tag">Leaf-cutter ants carrying leaves home</p>
+          <a className="ch-link" href="/projects/customer-churn-intelligence-system" tabIndex={-1}>
+            Read the case study →
+          </a>
+        </div>
+        <div ref={strayTag} className="stray-tag" data-on="0">
+          <span className="op-frog-line" />
+          <span className="op-frog-text">
+            <b>Leaving the trail</b>
+            <em>Atta, a leaf-cutter ant</em>
+          </span>
         </div>
       </div>
     </section>
