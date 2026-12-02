@@ -80,12 +80,17 @@ export function buildChorus(
   const clip = frogG.animations[0];
   for (let i = 0; i < count; i++) {
     // A loose arc facing the camera side (+Z), the first caller nearest the front.
-    const a = -Math.PI * 0.85 + (i / Math.max(1, count - 1)) * Math.PI * 0.7 + (rand() - 0.5) * 0.15;
+    const a =
+      -Math.PI * 0.85 + (i / Math.max(1, count - 1)) * Math.PI * 0.7 + (rand() - 0.5) * 0.15;
     const r = i === 0 ? 0.05 : 0.3 + rand() * 0.3;
     // The three big Calathea variants only (the small ones are seedlings).
     const plant = plants[Math.floor(rand() * Math.min(3, plants.length))].clone(true);
     // The arc lies behind the hollow (−Z), the first caller in front of it, nearest the camera.
-    plant.position.set(center.x + Math.cos(a) * r, 0, center.z + Math.sin(a) * r * 0.8 + (i === 0 ? 0.12 : 0));
+    plant.position.set(
+      center.x + Math.cos(a) * r,
+      0,
+      center.z + Math.sin(a) * r * 0.8 + (i === 0 ? 0.12 : 0),
+    );
     plant.scale.setScalar(0.85 + rand() * 0.3);
     plant.rotation.y = rand() * Math.PI * 2;
     scene.add(plant);
@@ -95,7 +100,10 @@ export function buildChorus(
     let best: THREE.Intersection | null = null;
     for (let gx = -4; gx <= 4; gx++)
       for (let gz = -4; gz <= 4; gz++) {
-        ray.set(new THREE.Vector3(plant.position.x + gx * 0.035, 2, plant.position.z + gz * 0.035), down);
+        ray.set(
+          new THREE.Vector3(plant.position.x + gx * 0.035, 2, plant.position.z + gz * 0.035),
+          down,
+        );
         const hit = ray.intersectObject(plant, true)[0];
         if (!hit || !hit.face || hit.point.y < 0.12) continue;
         const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
@@ -122,7 +130,8 @@ export function buildChorus(
     holder.scale.setScalar(k);
     holder.position.copy(perch);
     // Face the front of the hollow (+Z) with some variety; the head is −X.
-    holder.rotation.y = -Math.PI / 2 + (rand() - 0.5) * 0.9 + Math.atan2(perch.x - center.x, 1.2) * 0.6;
+    holder.rotation.y =
+      -Math.PI / 2 + (rand() - 0.5) * 0.9 + Math.atan2(perch.x - center.x, 1.2) * 0.6;
     frog.traverse((m) => {
       const mesh = m as THREE.Mesh;
       if (!mesh.isMesh) return;
