@@ -13,6 +13,7 @@ import type { Lens } from "./optics";
 import type { Load, Tier } from "./opening";
 import { buildBranch } from "./boa";
 import { buildViper, restingCoil } from "./viper";
+import { buildAnts } from "./ants";
 
 export { CHAPTERS } from "./layout";
 
@@ -325,6 +326,22 @@ export async function buildDescent(
     .catch((e) => console.warn("understory failed to load", e));
   pending.push(understory);
 
+  // ── 03 · the forest floor ─────────────────────────────────────────────────────
+  // A leaf-cutter trail crosses the litter beside the viper's tree; the lens comes down to ant height.
+  const trailCenter = boaSite.clone().add(new THREE.Vector3(-0.6, 0, 3.2));
+  let ants: ReturnType<typeof buildAnts> | null = null;
+  pending.push(
+    load
+      .gltf("/3d/forest/ant.glb")
+      .then((g) => {
+        ants = buildAnts(scene, g, { center: trailCenter, length: 2.4, count: lite ? 70 : 150 });
+      })
+      .catch((e) => console.warn("ants failed to load", e)),
+  );
+  const strayInfo = { x: 0, y: 0, visible: false };
+  let chapter3 = 0;
+  const projectTmp = new THREE.Vector3();
+
   const sun = scene.children.find((o) => (o as THREE.DirectionalLight).isDirectionalLight) as
     THREE.DirectionalLight | undefined;
   const sunBase = sun?.intensity ?? 3;
@@ -398,7 +415,7 @@ export async function buildDescent(
       lens.fNumber = lerp(9, 4, f);
       if (sun) sun.intensity = sunBase;
       scene.environmentIntensity = envBase;
-    } else {
+    } else if (g <= 3) {
       const u = clamp01(g - 2);
       // 02: one straight line down from the canopy to the boa, then hold on it.
       const go = smoothEase(clamp01(u / 0.62));
@@ -423,9 +440,39 @@ export async function buildDescent(
       const under = smoothEase(clamp01((u - 0.2) / 0.4));
       if (sun) sun.intensity = lerp(sunBase, sunBase * 0.35, under);
       scene.environmentIntensity = lerp(envBase, envBase * 0.7, under);
+    } else {
+      const u = clamp01(g - 3);
+      chapter3 = u;
+      // 03: one straight line down from the viper to ant height, beside the trail.
+      const narrow = camera.aspect < 0.8;
+      const from = narrow ? boaEyeNarrow : boaEye;
+      const fromLook = narrow ? boaLookNarrow : boaLook;
+      const col = ants?.column ?? trailCenter;
+      const eye = col.clone().add(new THREE.Vector3(0.05, narrow ? 0.16 : 0.12, narrow ? 0.42 : 0.32));
+      const go = smoothEase(clamp01(u / 0.4));
+      camPos.copy(from).lerp(eye, go);
+      const a0 = anglesTo(from, fromLook);
+      // The lens drifts with the ant that leaves, keeping it in frame.
+      const follow = smoothEase(clamp01((u - 0.5) / 0.3));
+      const look = col.clone().add(new THREE.Vector3(0, 0.01, 0.02));
+      if (ants) look.lerp(ants.strayPos, follow * 0.85);
+      // …and moves in on it (still one straight line: towards the ant).
+      if (ants) camPos.lerp(ants.strayPos.clone().add(new THREE.Vector3(0, 0.05, 0.1)), follow * 0.45);
+      const a1 = anglesTo(eye, look);
+      const turn = smoothEase(clamp01(u / 0.42));
+      camera.rotation.set(lerp(a0.pitch, a1.pitch, turn), blendYaw(a0.yaw, a1.yaw, turn), 0, "YXZ");
+      camera.fov = lerp(34, 32, go);
+      // Focus: on the column, then it follows the one ant that leaves.
+      const strayD = ants ? camPos.distanceTo(ants.strayPos) : 0.3;
+      const colD = camPos.distanceTo(col);
+      lens.focus = lerp(lerp(camPos.distanceTo(fromLook), colD, smoothEase(clamp01((u - 0.25) / 0.2))), strayD, smoothEase(clamp01((u - 0.5) / 0.15)));
+      lens.fNumber = lerp(2.8, 3.5, go);
+      if (sun) sun.intensity = sunBase * 0.3;
+      scene.environmentIntensity = envBase * 0.65;
     }
-    camPos.x += Math.sin(time * 0.5) * (g > 2.5 ? 0.002 : 0.02);
-    camPos.y += Math.sin(time * 0.7 + 1) * (g > 2.5 ? 0.0015 : 0.015);
+    const still = g > 3.4 ? 0.0004 : g > 2.5 ? 0.002 : 0.02;
+    camPos.x += Math.sin(time * 0.5) * still;
+    camPos.y += Math.sin(time * 0.7 + 1) * still * 0.75;
     camera.position.copy(camPos);
     if (debugBoa) {
       const headAt = new THREE.Vector3();
@@ -446,6 +493,7 @@ export async function buildDescent(
     const dt = Math.min(0.05, Math.max(0, time - lastT));
     lastT = time;
     boa?.update(dt, time);
+    ants?.update(time, chapter3);
     for (const m of morphos) {
       const t = time + m.phase;
       flightAt(m, t, pos);
@@ -468,5 +516,16 @@ export async function buildDescent(
     return true;
   }
 
-  return { update, ready: Promise.all(pending) };
+  /** Screen position of the ant that leaves (for its DOM label). */
+  function stray() {
+    strayInfo.visible = false;
+    if (!ants || chapter3 < 0.55) return strayInfo;
+    projectTmp.copy(ants.strayPos).setY(0.006).project(camera);
+    strayInfo.x = projectTmp.x * 0.5 + 0.5;
+    strayInfo.y = 0.5 - projectTmp.y * 0.5;
+    strayInfo.visible = projectTmp.z < 1 && Math.abs(projectTmp.x) < 1 && Math.abs(projectTmp.y) < 1;
+    return strayInfo;
+  }
+
+  return { update, stray, ready: Promise.all(pending) };
 }
