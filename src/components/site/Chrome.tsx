@@ -97,6 +97,7 @@ const SCAN_CREDITS = [
   { what: "blue poison-dart frog", by: "Thomas Flynn", url: "https://sketchfab.com/3d-models/dendrobates-azureus-smoothie-3d-upload-aca98957a62c404aa8a82bd6ec53805c" },
   { what: "kapok tree", by: "Valery.Li", url: "https://sketchfab.com/3d-models/ceiba-pentandra-tree-9142b8f06e384f1c9554c9b10da79d2a" },
   { what: "blue morpho butterfly", by: "Qween", url: "https://sketchfab.com/3d-models/morpho-0f2f9980584749fda6875b8ef8617b98" },
+  { what: "snake scan (the emerald tree boa)", by: "Animal Animator", url: "https://sketchfab.com/3d-models/black-mamba-rigged-snake-6-science-anims-7427c67d7c954cb3a05c0830a8de8da6" },
   { what: "fig tree", by: "Valery.Li", url: "https://sketchfab.com/3d-models/chinese-banyan-ficus-microcarpa-2a0dbcdf8f5d48f5ad79987c7a8170ce" },
   { what: "mahogany tree", by: "Maskable", url: "https://sketchfab.com/3d-models/mahogany-tree-model-49c224f1a46f46b48462b5c0c13022df" },
   { what: "mango tree", by: "stealth86", url: "https://sketchfab.com/3d-models/mango-tree-4b186052228d43d8b3fbb63213677de8" },
