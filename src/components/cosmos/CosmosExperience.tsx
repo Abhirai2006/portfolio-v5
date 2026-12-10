@@ -123,12 +123,7 @@ export function CosmosExperience() {
         .to(q(".cz-hint, .cz-sound-pill"), { autoAlpha: 0, y: -10, duration: 0.02 }, 0.004)
         .to(q(".cz-title"), { autoAlpha: 0, y: -24, filter: "blur(8px)", duration: 0.04 }, 0.03)
         .to(q(".cz-sub"), { autoAlpha: 0, y: -12, duration: 0.03 }, 0.028);
-      // Side notes (V35): one at a time, each while its stage is on screen.
-      const notes = q(".cz-note");
-      COSMIC_NOTES.forEach((n, i) => {
-        tl.fromTo(notes[i], { autoAlpha: 0, x: -14 }, { autoAlpha: 1, x: 0, duration: 0.02 }, n.from);
-        if (n.to < 1) tl.to(notes[i], { autoAlpha: 0, x: 8, duration: 0.015 }, n.to - 0.015);
-      });
+      // The notes are drawn in space by the stage (V40, words.ts); the list below stays as text.
       const drive = (c: number) => {
         stage.setProgress(c);
         tl.progress(c);
@@ -220,18 +215,23 @@ function HeadphonesIcon() {
   );
 }
 
+/** The waveform from his sketch: seven rounded bars, heights as drawn (CSS sways them while on). */
+const WAVE = [
+  [1.5, 4.2],
+  [5.5, 7.2],
+  [9.5, 4.7],
+  [13.5, 5.8],
+  [17.5, 9],
+  [21.5, 5.8],
+  [25.5, 4.6],
+] as const;
+
 function SpeakerIcon({ on }: { on: boolean }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
-      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" strokeLinejoin="round" />
-      {on ? (
-        <>
-          <path d="M15.5 9a4 4 0 0 1 0 6" strokeLinecap="round" />
-          <path d="M18 6.5a7.5 7.5 0 0 1 0 11" strokeLinecap="round" />
-        </>
-      ) : (
-        <path d="M16 9.5l5 5m0-5l-5 5" strokeLinecap="round" />
-      )}
+    <svg className="cz-wave" data-on={on ? "1" : "0"} width="22" height="20" viewBox="0 0 27 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
+      {WAVE.map(([x, h]) => (
+        <line key={x} x1={x} x2={x} y1={10 - h} y2={10 + h} />
+      ))}
     </svg>
   );
 }
