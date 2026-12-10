@@ -91,7 +91,12 @@ export async function buildDescent(
   camera: THREE.PerspectiveCamera,
   load: Load,
   tier: Tier,
-  ctx: { treeSpot: THREE.Vector3; stand: THREE.Vector3 },
+  ctx: {
+    treeSpot: THREE.Vector3;
+    stand: THREE.Vector3;
+    /** A prepared understory plant from the opening's pool (r in 0..1 picks which). */
+    understory: (r: number, shrub: boolean) => THREE.Object3D;
+  },
 ) {
   const rand = rng(77);
   const lite = tier === "lite";
@@ -177,13 +182,15 @@ export async function buildDescent(
                 stand.z - 8 - rand() * 30,
               )
             : near
-            ? canopyEye
-                .clone()
-                .lerp(canopyLook, i === 0 ? 0.06 : 0.1)
-                .add(new THREE.Vector3(i === 0 ? -0.5 : 0.8, -0.3 + i * 0.4, 0))
-            : flyZone
-                .clone()
-                .add(new THREE.Vector3((rand() - 0.5) * 7, (rand() - 0.5) * 3, (rand() - 0.5) * 5)),
+              ? canopyEye
+                  .clone()
+                  .lerp(canopyLook, i === 0 ? 0.06 : 0.1)
+                  .add(new THREE.Vector3(i === 0 ? -0.5 : 0.8, -0.3 + i * 0.4, 0))
+              : flyZone
+                  .clone()
+                  .add(
+                    new THREE.Vector3((rand() - 0.5) * 7, (rand() - 0.5) * 3, (rand() - 0.5) * 5),
+                  ),
           radius: isLow ? 1.5 + rand() * 2 : near ? 0.45 : 1 + rand() * 2.2,
           speed: 0.6 + rand() * 0.5,
         });
@@ -279,7 +286,11 @@ export async function buildDescent(
             const xm = -1.5 + i * 0.42;
             if (Math.abs(xm) < 0.22) continue; // not under the coil
             const p2 = along(xm);
-            m.position.set(p2.x, p2.y + branch.radiusAt((-1.5 + i * 0.42 + 1.76) / 3.2) * 0.97, p2.z + (i % 2 ? 0.03 : -0.03));
+            m.position.set(
+              p2.x,
+              p2.y + branch.radiusAt((-1.5 + i * 0.42 + 1.76) / 3.2) * 0.97,
+              p2.z + (i % 2 ? 0.03 : -0.03),
+            );
             m.scale.setScalar(1.4 + (i % 3) * 0.4);
             m.rotation.y = i * 1.3;
             branchGroup.add(m);
@@ -299,7 +310,11 @@ export async function buildDescent(
             v.rotation.y = yaw;
             const p2 = along(x);
             // Its top sits on the branch's flank, just under the bark surface.
-            v.position.set(p2.x, p2.y + 0.03 - (b2.max.y - b2.min.y) * k2, p2.z + branch.radiusAt((x + 1.76) / 3.2) * 0.9);
+            v.position.set(
+              p2.x,
+              p2.y + 0.03 - (b2.max.y - b2.min.y) * k2,
+              p2.z + branch.radiusAt((x + 1.76) / 3.2) * 0.9,
+            );
             branchGroup.add(v);
           }
         })
@@ -346,33 +361,64 @@ export async function buildDescent(
   let chorus: ReturnType<typeof buildChorus> | null = null;
   let chapter4 = 0;
   pending.push(
-    Promise.all([load.gltf("/3d/forest/tree_frog.glb"), load.gltf("/3d/forest/calathea_orbifolia_01.glb")])
+    Promise.all([
+      load.gltf("/3d/forest/tree_frog.glb"),
+      load.gltf("/3d/forest/calathea_orbifolia_01.glb"),
+    ])
       .then(([frog, cal]) => {
         chorus = buildChorus(scene, frog, cal, { center: chorusCenter, count: lite ? 5 : 8 });
       })
       .catch((e) => console.warn("chorus failed to load", e)),
   );
   // ── 05 · the flower ───────────────────────────────────────────────────────────
+  // A heliconia at the edge of a sunlit gap; the camera looks along view5, side-on to the bird.
   const flowerAt = chorusCenter.clone().add(new THREE.Vector3(1.3, 0, -0.7));
+  // (Turned ~27° off the line to the viper's tree, which stands 2.7 m behind: it falls just out of frame.)
+  const view5 = new THREE.Vector3(-0.44, 0, -0.9).normalize();
+  const face5 = new THREE.Vector3().crossVectors(view5, new THREE.Vector3(0, 1, 0)).normalize();
   let bird: ReturnType<typeof buildHummingbird> | null = null;
   let chapter5 = 0;
   pending.push(
-    load
-      .gltf("/3d/forest/hummingbird.glb")
-      .then((g) => {
-        bird = buildHummingbird(scene, g, flowerAt);
+    Promise.all([load.gltf("/3d/forest/hummingbird.glb"), load.gltf("/3d/forest/heliconia.glb")])
+      .then(([g, hel]) => {
+        const light = scene.children.find(
+          (o) => (o as THREE.DirectionalLight).isDirectionalLight,
+        ) as THREE.DirectionalLight | undefined;
+        const sunDir = light
+          ? light.position.clone().sub(light.target.position).normalize()
+          : new THREE.Vector3(0.3, 1, 0.2).normalize();
+        // Keep the camera's way in from the chorus (and the chorus itself) clear of the glade's plants.
+        const chorusEye = chorusCenter.clone().add(new THREE.Vector3(-0.3, 0, 0.7));
+        const chorusEyeNarrow = chorusCenter.clone().add(new THREE.Vector3(0.04, 0, 1.05));
+        const flowerEye = flowerAt.clone().addScaledVector(view5, -0.6);
+        bird = buildHummingbird(scene, g, hel, {
+          at: flowerAt,
+          view: view5,
+          sunDir,
+          keepClear: [
+            [chorusEye, flowerEye],
+            [chorusEyeNarrow, flowerEye],
+            [chorusCenter, chorusCenter],
+          ],
+          camera,
+          understory: ctx.understory,
+          lite,
+        });
       })
       .catch((e) => console.warn("hummingbird failed to load", e)),
   );
   const strayInfo = { x: 0, y: 0, visible: false };
   let chapter3 = 0;
   let inCh3 = false;
+  let inCh5 = false;
   const projectTmp = new THREE.Vector3();
 
   const sun = scene.children.find((o) => (o as THREE.DirectionalLight).isDirectionalLight) as
     THREE.DirectionalLight | undefined;
   const sunBase = sun?.intensity ?? 3;
   const envBase = scene.environmentIntensity;
+  const fog = scene.fog instanceof THREE.FogExp2 ? scene.fog : null;
+  const fogBase = fog?.density ?? 0;
 
   const pivotM = new THREE.Matrix4();
   const rotM = new THREE.Matrix4();
@@ -419,7 +465,9 @@ export async function buildDescent(
     const from = narrow ? boaEyeNarrow : boaEye;
     const fromLook = narrow ? boaLookNarrow : boaLook;
     const col = ants?.column ?? trailCenter;
-    const eye = col.clone().add(new THREE.Vector3(0.05, narrow ? 0.16 : 0.12, narrow ? 0.42 : 0.32));
+    const eye = col
+      .clone()
+      .add(new THREE.Vector3(0.05, narrow ? 0.16 : 0.12, narrow ? 0.42 : 0.32));
     const go = smoothEase(clamp01(u / 0.4));
     camPos.copy(from).lerp(eye, go);
     const a0 = anglesTo(from, fromLook);
@@ -428,7 +476,8 @@ export async function buildDescent(
     const look = col.clone().add(new THREE.Vector3(0, 0.01, 0.02));
     if (ants) look.lerp(ants.strayPos, follow * 0.85);
     // …and moves in on it (still one straight line: towards the ant).
-    if (ants) camPos.lerp(ants.strayPos.clone().add(new THREE.Vector3(0, 0.05, 0.1)), follow * 0.45);
+    if (ants)
+      camPos.lerp(ants.strayPos.clone().add(new THREE.Vector3(0, 0.05, 0.1)), follow * 0.45);
     const a1 = anglesTo(eye, look);
     const turn = smoothEase(clamp01(u / 0.42));
     camera.rotation.set(lerp(a0.pitch, a1.pitch, turn), blendYaw(a0.yaw, a1.yaw, turn), 0, "YXZ");
@@ -436,33 +485,51 @@ export async function buildDescent(
     // Focus: on the column, then it follows the one ant that leaves.
     const strayD = ants ? camPos.distanceTo(ants.strayPos) : 0.3;
     const colD = camPos.distanceTo(col);
-    lens.focus = lerp(lerp(camPos.distanceTo(fromLook), colD, smoothEase(clamp01((u - 0.25) / 0.2))), strayD, smoothEase(clamp01((u - 0.5) / 0.15)));
+    lens.focus = lerp(
+      lerp(camPos.distanceTo(fromLook), colD, smoothEase(clamp01((u - 0.25) / 0.2))),
+      strayD,
+      smoothEase(clamp01((u - 0.5) / 0.15)),
+    );
     lens.fNumber = lerp(2.8, 3.5, go);
     if (sun) sun.intensity = sunBase * 0.3;
     scene.environmentIntensity = envBase * 0.65;
   }
 
-  /** 05 · one straight move from the chorus to the flower, side-on to the hummingbird. */
+  /** 05 · one straight move from the chorus to the heliconia, side-on to the hummingbird. */
   function shot5(u: number, lens: Lens) {
     shot4(1, scratchLens);
     const p0 = camPos.clone();
     const pitch0 = camera.rotation.x;
     const yaw0b = camera.rotation.y;
     const narrow = camera.aspect < 0.8;
-    const mouth = bird ? bird.mouth : flowerAt.clone().setY(0.95);
-    const hover = bird ? bird.hoverAt : mouth;
-    const look = mouth.clone().lerp(hover, 0.5);
-    const eye = look.clone().add(new THREE.Vector3(narrow ? 0.62 : 0.46, 0.04, narrow ? 0.42 : 0.3));
+    const subject = bird ? bird.subject : flowerAt.clone().setY(0.8);
+    // Desktop: the bird and the bract sit right of the text; phone: centred, above the text.
+    const look = subject
+      .clone()
+      .addScaledVector(face5, narrow ? 0 : -0.06)
+      .add(new THREE.Vector3(0, narrow ? -0.06 : 0, 0));
+    const eye = look
+      .clone()
+      .addScaledVector(view5, narrow ? -0.66 : -0.5)
+      .add(new THREE.Vector3(0, 0.035, 0));
     const go = smoothEase(clamp01(u / 0.35));
     camPos.copy(p0).lerp(eye, go);
     const a1 = anglesTo(eye, look);
     camera.rotation.set(lerp(pitch0, a1.pitch, go), blendYaw(yaw0b, a1.yaw, go), 0, "YXZ");
     camera.fov = lerp(36, 30, go);
-    lens.focus = lerp(scratchLens.focus, camPos.distanceTo(look), smoothEase(clamp01((u - 0.15) / 0.2)));
-    lens.fNumber = lerp(9, 4, go);
+    lens.focus = lerp(
+      scratchLens.focus,
+      camPos.distanceTo(subject),
+      smoothEase(clamp01((u - 0.15) / 0.2)),
+    );
+    // Close up, a small aperture keeps the whole bird sharp; the glade behind melts into bokeh.
+    lens.fNumber = lerp(9, 8, go);
     chapter5 = u;
-    if (sun) sun.intensity = sunBase * 0.4;
-    scene.environmentIntensity = envBase * 0.7;
+    // Out of the shade into a sunlit gap: more direct sun, clearer air.
+    const glade = smoothEase(clamp01(u / 0.4));
+    if (sun) sun.intensity = sunBase * lerp(0.32, 0.95, glade);
+    scene.environmentIntensity = envBase * lerp(0.65, 0.85, glade);
+    if (fog) fog.density = fogBase * lerp(1, 0.2, glade);
   }
 
   /** 04 · one straight move from the ant to the chorus of tree frogs. */
@@ -476,16 +543,29 @@ export async function buildDescent(
     const narrow = camera.aspect < 0.8;
     // Above and in front of the hollow, looking down at the calling frogs.
     // Desktop: the frogs sit right of the text (look a little left of them); phone: centred above it.
-    const eye = chorusCenter.clone().add(new THREE.Vector3(narrow ? 0.04 : -0.3, narrow ? 0.72 : 0.56, narrow ? 1.05 : 0.7));
-    const look = chorusCenter.clone().add(new THREE.Vector3(narrow ? 0 : -0.34, narrow ? 0.12 : 0.2, -0.12));
+    const eye = chorusCenter
+      .clone()
+      .add(new THREE.Vector3(narrow ? 0.04 : -0.3, narrow ? 0.72 : 0.56, narrow ? 1.05 : 0.7));
+    const look = chorusCenter
+      .clone()
+      .add(new THREE.Vector3(narrow ? 0 : -0.34, narrow ? 0.12 : 0.2, -0.12));
     const go = smoothEase(clamp01(u / 0.4));
     camPos.copy(shot3End.pos).lerp(eye, go);
     const a1 = anglesTo(eye, look);
-    camera.rotation.set(lerp(shot3End.pitch, a1.pitch, go), blendYaw(shot3End.yaw, a1.yaw, go), 0, "YXZ");
+    camera.rotation.set(
+      lerp(shot3End.pitch, a1.pitch, go),
+      blendYaw(shot3End.yaw, a1.yaw, go),
+      0,
+      "YXZ",
+    );
     camera.fov = lerp(32, 36, go);
     // Focus: the first frog that calls, then the aperture closes as the others join, until all are sharp.
     const first = chorus ? chorus.firstPos : look;
-    lens.focus = lerp(scratchLens.focus, camPos.distanceTo(first), smoothEase(clamp01((u - 0.2) / 0.2)));
+    lens.focus = lerp(
+      scratchLens.focus,
+      camPos.distanceTo(first),
+      smoothEase(clamp01((u - 0.2) / 0.2)),
+    );
     lens.focus = lerp(lens.focus, camPos.distanceTo(look), smoothEase(clamp01((u - 0.55) / 0.25)));
     lens.fNumber = lerp(2.8, 9, smoothEase(clamp01((u - 0.5) / 0.35)));
     chapter4 = u;
@@ -493,10 +573,18 @@ export async function buildDescent(
     scene.environmentIntensity = envBase * 0.65;
   }
 
-  /** Returns false while the opening still owns the camera (g ≤ 1). */
   function update(g: number, time: number, lens: Lens) {
+    const own = placeCamera(g, time, lens);
+    // The creatures move after the camera is placed (some, like the glints, depend on where it is).
     animate(time);
+    return own;
+  }
+
+  /** Places the camera for progress g; returns false while the opening still owns it (g ≤ 1). */
+  function placeCamera(g: number, time: number, lens: Lens) {
     inCh3 = g > 3 && g <= 4;
+    inCh5 = g > 5;
+    if (fog) fog.density = fogBase;
     if (g <= 1) {
       if (sun) sun.intensity = sunBase;
       scene.environmentIntensity = envBase;
@@ -584,7 +672,7 @@ export async function buildDescent(
     boa?.update(dt, time);
     ants?.update(time, chapter3);
     chorus?.update(dt, time, chapter4);
-    bird?.update(time, chapter5);
+    bird?.update(dt, time, chapter5);
     for (const m of morphos) {
       const t = time + m.phase;
       flightAt(m, t, pos);
@@ -614,9 +702,13 @@ export async function buildDescent(
     projectTmp.copy(ants.strayPos).setY(0.006).project(camera);
     strayInfo.x = projectTmp.x * 0.5 + 0.5;
     strayInfo.y = 0.5 - projectTmp.y * 0.5;
-    strayInfo.visible = projectTmp.z < 1 && Math.abs(projectTmp.x) < 1 && Math.abs(projectTmp.y) < 1;
+    strayInfo.visible =
+      projectTmp.z < 1 && Math.abs(projectTmp.x) < 1 && Math.abs(projectTmp.y) < 1;
     return strayInfo;
   }
 
-  return { update, stray, ready: Promise.all(pending) };
+  /** How slowed down time is in chapter 05 (0 = real time, 1 = fully slowed), for its DOM tag. */
+  const slow = () => (inCh5 && bird ? bird.state.slow : 0);
+
+  return { update, stray, slow, ready: Promise.all(pending) };
 }
