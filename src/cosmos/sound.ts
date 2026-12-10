@@ -257,7 +257,7 @@ export class CosmosSound {
     p.setTargetAtTime(v, this.ctx.currentTime, tc);
   }
 
-  /** Called every frame with the eased scroll value c and the frame time. */
+  /** Called every frame with the eased journey value c (0..1 Big Bang, 1..2 galaxy) and the frame time. */
   update(c: number, dt: number) {
     if (this.muted || dt <= 0) return;
     const prev = this.lastC < 0 ? c : this.lastC;
@@ -302,7 +302,10 @@ export class CosmosSound {
 
     // Sparks: about one for each burst of ignitions passed through (more where more stars light).
     if (dc > 0) {
-      const rate = smooth(0.46, 0.5, c) * (1 - smooth(0.62, 0.68, c)) * 260; // sparks per unit of c
+      // …and again for the stars that stream past as we glide into our galaxy's disc (galaxy.ts).
+      const rate =
+        smooth(0.46, 0.5, c) * (1 - smooth(0.62, 0.68, c)) * 260 + // sparks per unit of c
+        smooth(1.78, 1.82, c) * (1 - smooth(1.93, 1.97, c)) * 120;
       this.sparkDebt += dc * rate;
       let n = 0;
       while (this.sparkDebt >= 1 && n < 3) {
