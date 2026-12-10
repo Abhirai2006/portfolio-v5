@@ -1,7 +1,7 @@
 /**
  * The side notes of the Big Bang (V35): a time and one plain line per stage, only well-established
- * science. Each note shows between `from` and `to` (the cosmos's scroll progress c, matched to what
- * bang.ts draws at that moment). Every number here is the sourced figure named beside it; the page
+ * science. Each note shows between `from` and `to` (the journey j: 0..1 is the Big Bang in bang.ts,
+ * 1..2 the flight into our galaxy in galaxy.ts, matched to what is drawn at that moment). Every number here is the sourced figure named beside it; the page
  * writes no number of its own (tests/cosmos.test.ts).
  */
 export type CosmicNote = { from: number; to: number; when: string; line: string };
@@ -53,8 +53,30 @@ export const COSMIC_NOTES: CosmicNote[] = [
   {
     // The Milky Way is one galaxy within this web; the next part flies into it (V31).
     from: 0.88,
-    to: 1.01,
+    to: 1.06,
     when: "Today",
     line: "One of these galaxies is ours.",
+  },
+  {
+    // About 100 billion stars, about 100,000 light-years across (NASA Imagine the Universe,
+    // "The Milky Way Galaxy").
+    from: 1.14,
+    to: 1.4,
+    when: "Our galaxy",
+    line: "The Milky Way: a spiral of about 100 billion stars, some 100,000 light-years across.",
+  },
+  {
+    // The Sun is about 26,000 light-years from the galactic centre (NASA Imagine the Universe).
+    from: 1.42,
+    to: 1.72,
+    when: "Home",
+    line: "The Sun lies about 26,000 light-years from its centre, about halfway out.",
+  },
+  {
+    // Seen from inside the disc, the galaxy is the band of the Milky Way across the night sky (NASA).
+    from: 1.76,
+    to: 2.01,
+    when: "Inside it",
+    line: "From inside, our galaxy is the band of light across the night sky.",
   },
 ];
