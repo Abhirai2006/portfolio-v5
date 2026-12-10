@@ -9,6 +9,7 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { buildBang, type BangTier } from "./bang";
+import { buildGalaxy } from "./galaxy";
 import { COSMIC_NOTES } from "./timeline";
 import { CosmicWords } from "./words";
 
@@ -20,6 +21,7 @@ export class CosmosStage {
   private composer: EffectComposer;
   private bloom: UnrealBloomPass;
   private bang: ReturnType<typeof buildBang>;
+  private galaxy: ReturnType<typeof buildGalaxy>;
   private words: CosmicWords;
   private target = 0;
   private c = 0;
@@ -47,6 +49,7 @@ export class CosmosStage {
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.bang = buildBang(this.scene, this.camera, opts.tier);
+    this.galaxy = buildGalaxy(this.scene, this.camera, opts.tier);
     this.words = new CosmicWords(COSMIC_NOTES, opts.tier);
     this.pinned = opts.pinned !== undefined;
     if (this.pinned) this.c = this.target = opts.pinned!;
@@ -59,7 +62,7 @@ export class CosmosStage {
   /** Called after each frame with the eased progress (the sound follows the picture, not the raw scroll). */
   onFrame: ((c: number, dt: number) => void) | null = null;
 
-  /** Scroll position through the cosmos, 0..1. */
+  /** Journey position: 0..1 is the Big Bang, 1..2 the flight into our galaxy (V43). */
   setProgress(c: number) {
     if (!this.pinned) this.target = c;
   }
@@ -86,7 +89,11 @@ export class CosmosStage {
     this.c += (this.target - this.c) * (1 - Math.exp(-dt * 6));
     if (Math.abs(this.target - this.c) < 1e-5) this.c = this.target;
     const pr = this.renderer.getPixelRatio();
-    this.bang.update(this.c, this.clock.elapsedTime, { w: this.size.w * pr, h: this.size.h * pr });
+    const view = { w: this.size.w * pr, h: this.size.h * pr };
+    const g = Math.min(1, Math.max(0, this.c - 1));
+    this.bang.update(Math.min(1, this.c), this.clock.elapsedTime, view);
+    this.galaxy.update(Math.min(1, this.c), g, view);
+    this.bang.fade(this.galaxy.webFade());
     this.composer.render(dt);
     // The words (V40), drawn over the finished frame so they stay crisp.
     this.words.update(this.c, this.clock.elapsedTime, dt, this.size.w / this.size.h, this.size.h * pr);
@@ -100,6 +107,7 @@ export class CosmosStage {
     cancelAnimationFrame(this.raf);
     removeEventListener("resize", this.resize);
     this.bang.dispose();
+    this.galaxy.dispose();
     this.words.dispose();
     this.composer.dispose();
     this.renderer.dispose();
