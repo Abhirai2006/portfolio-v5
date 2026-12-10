@@ -9,6 +9,8 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { buildBang, type BangTier } from "./bang";
+import { COSMIC_NOTES } from "./timeline";
+import { CosmicWords } from "./words";
 
 export class CosmosStage {
   readonly scene = new THREE.Scene();
@@ -18,6 +20,7 @@ export class CosmosStage {
   private composer: EffectComposer;
   private bloom: UnrealBloomPass;
   private bang: ReturnType<typeof buildBang>;
+  private words: CosmicWords;
   private target = 0;
   private c = 0;
   private clock = new THREE.Clock();
@@ -44,6 +47,7 @@ export class CosmosStage {
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.bang = buildBang(this.scene, this.camera, opts.tier);
+    this.words = new CosmicWords(COSMIC_NOTES, opts.tier);
     this.pinned = opts.pinned !== undefined;
     if (this.pinned) this.c = this.target = opts.pinned!;
     this.resize();
@@ -84,6 +88,11 @@ export class CosmosStage {
     const pr = this.renderer.getPixelRatio();
     this.bang.update(this.c, this.clock.elapsedTime, { w: this.size.w * pr, h: this.size.h * pr });
     this.composer.render(dt);
+    // The words (V40), drawn over the finished frame so they stay crisp.
+    this.words.update(this.c, this.clock.elapsedTime, dt, this.size.w / this.size.h, this.size.h * pr);
+    this.renderer.autoClear = false;
+    this.renderer.render(this.words.scene, this.words.camera);
+    this.renderer.autoClear = true;
     this.onFrame?.(this.c, dt);
   }
 
@@ -91,6 +100,7 @@ export class CosmosStage {
     cancelAnimationFrame(this.raf);
     removeEventListener("resize", this.resize);
     this.bang.dispose();
+    this.words.dispose();
     this.composer.dispose();
     this.renderer.dispose();
   }
