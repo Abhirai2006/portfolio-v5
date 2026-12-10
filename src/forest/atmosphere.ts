@@ -8,7 +8,12 @@ import * as THREE from "three";
 let patched = false;
 
 /** Height fog for every built-in material: thicker near the ground, thinner up in the canopy. */
-export function patchGroundMist(mistHeight = 3, mistDistance = 35, strength = 0.85) {
+export function patchGroundMist(
+  mistHeight = 3,
+  mistDistance = 35,
+  strength = 0.85,
+  baseDensity = 0.0042,
+) {
   if (patched) return;
   patched = true;
   const C = THREE.ShaderChunk;
@@ -39,10 +44,13 @@ export function patchGroundMist(mistHeight = 3, mistDistance = 35, strength = 0.
   C.fog_fragment = `#ifdef USE_FOG
   #ifdef FOG_EXP2
     float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
+    // The mist thins with the air: where the fog is lighter (a sunlit glade), so is the mist.
+    float humid = clamp( fogDensity / ${baseDensity.toFixed(5)}, 0.0, 1.5 );
   #else
     float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
+    float humid = 1.0;
   #endif
-  float mist = ( 1.0 - exp( - vFogDepth / ${mistDistance.toFixed(1)} ) ) * exp( - max( vFogWorldY, 0.0 ) / ${mistHeight.toFixed(1)} ) * ${strength.toFixed(2)};
+  float mist = ( 1.0 - exp( - vFogDepth / ${mistDistance.toFixed(1)} ) ) * exp( - max( vFogWorldY, 0.0 ) / ${mistHeight.toFixed(1)} ) * ${strength.toFixed(2)} * humid;
   fogFactor = clamp( max( fogFactor, mist ), 0.0, 1.0 );
   gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
 #endif`;
