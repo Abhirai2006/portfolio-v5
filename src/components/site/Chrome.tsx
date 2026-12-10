@@ -94,19 +94,76 @@ export function Finale() {
 
 /** CC BY 4.0 models used in the forest: each must be credited visibly (CREDITS.md has the details). */
 const SCAN_CREDITS = [
-  { what: "blue poison-dart frog", by: "Thomas Flynn", url: "https://sketchfab.com/3d-models/dendrobates-azureus-smoothie-3d-upload-aca98957a62c404aa8a82bd6ec53805c" },
-  { what: "kapok tree", by: "Valery.Li", url: "https://sketchfab.com/3d-models/ceiba-pentandra-tree-9142b8f06e384f1c9554c9b10da79d2a" },
-  { what: "blue morpho butterfly", by: "Qween", url: "https://sketchfab.com/3d-models/morpho-0f2f9980584749fda6875b8ef8617b98" },
-  { what: "leaf-cutter ants", by: "pablocam360", url: "https://sketchfab.com/3d-models/ant-3d2c3ebb27f34bad80c2727421abf962" },
-  { what: "hummingbird", by: "gelmi.com.br", url: "https://sketchfab.com/3d-models/swallow-tailed-hummingbird-db761226ef2b41b5b6dbdae5a80e715b" },
-  { what: "fig tree", by: "Valery.Li", url: "https://sketchfab.com/3d-models/chinese-banyan-ficus-microcarpa-2a0dbcdf8f5d48f5ad79987c7a8170ce" },
-  { what: "mahogany tree", by: "Maskable", url: "https://sketchfab.com/3d-models/mahogany-tree-model-49c224f1a46f46b48462b5c0c13022df" },
-  { what: "mango tree", by: "stealth86", url: "https://sketchfab.com/3d-models/mango-tree-4b186052228d43d8b3fbb63213677de8" },
-  { what: "old tree", by: "gelmi.com.br", url: "https://sketchfab.com/3d-models/old-tree-5793911821d04f73926ac4ab1d46727a" },
-  { what: "jungle tree", by: "gelmi.com.br", url: "https://sketchfab.com/3d-models/jungle-tree-b760147faadf41eabb2bb6cb85274d8a" },
-  { what: "palm tree", by: "Next Spring", url: "https://sketchfab.com/3d-models/realistic-palm-tree-4-free-917c18d6b2d04d33950dea6e20bc074f" },
-  { what: "vines", by: "iGauravRajput", url: "https://sketchfab.com/3d-models/vine-branch-plants-3d-model-free-80957507d8274fa7a826a0aad0355590" },
-  { what: "mossy branch scan", by: "ScanForgeFAB", url: "https://sketchfab.com/3d-models/tree-broken-mossy-branch-pbr-photogrammetry-free-d49fb529bcef4e2fbc03c4f5dd96b08f" },
+  {
+    what: "blue poison-dart frog",
+    by: "Thomas Flynn",
+    url: "https://sketchfab.com/3d-models/dendrobates-azureus-smoothie-3d-upload-aca98957a62c404aa8a82bd6ec53805c",
+  },
+  {
+    what: "kapok tree",
+    by: "Valery.Li",
+    url: "https://sketchfab.com/3d-models/ceiba-pentandra-tree-9142b8f06e384f1c9554c9b10da79d2a",
+  },
+  {
+    what: "blue morpho butterfly",
+    by: "Qween",
+    url: "https://sketchfab.com/3d-models/morpho-0f2f9980584749fda6875b8ef8617b98",
+  },
+  {
+    what: "leaf-cutter ants",
+    by: "pablocam360",
+    url: "https://sketchfab.com/3d-models/ant-3d2c3ebb27f34bad80c2727421abf962",
+  },
+  {
+    what: "hummingbird",
+    by: "Animal Animator",
+    url: "https://sketchfab.com/3d-models/hummingbird-rigged-6-animations-open-bill-d9b448ac1025485e843d54bebf35390a",
+  },
+  {
+    what: "heliconia",
+    by: "Meownster",
+    url: "https://sketchfab.com/3d-models/heliconia-rostrata-bb7240aecc774cd388304b59dcdc7cdb",
+  },
+  {
+    what: "fig tree",
+    by: "Valery.Li",
+    url: "https://sketchfab.com/3d-models/chinese-banyan-ficus-microcarpa-2a0dbcdf8f5d48f5ad79987c7a8170ce",
+  },
+  {
+    what: "mahogany tree",
+    by: "Maskable",
+    url: "https://sketchfab.com/3d-models/mahogany-tree-model-49c224f1a46f46b48462b5c0c13022df",
+  },
+  {
+    what: "mango tree",
+    by: "stealth86",
+    url: "https://sketchfab.com/3d-models/mango-tree-4b186052228d43d8b3fbb63213677de8",
+  },
+  {
+    what: "old tree",
+    by: "gelmi.com.br",
+    url: "https://sketchfab.com/3d-models/old-tree-5793911821d04f73926ac4ab1d46727a",
+  },
+  {
+    what: "jungle tree",
+    by: "gelmi.com.br",
+    url: "https://sketchfab.com/3d-models/jungle-tree-b760147faadf41eabb2bb6cb85274d8a",
+  },
+  {
+    what: "palm tree",
+    by: "Next Spring",
+    url: "https://sketchfab.com/3d-models/realistic-palm-tree-4-free-917c18d6b2d04d33950dea6e20bc074f",
+  },
+  {
+    what: "vines",
+    by: "iGauravRajput",
+    url: "https://sketchfab.com/3d-models/vine-branch-plants-3d-model-free-80957507d8274fa7a826a0aad0355590",
+  },
+  {
+    what: "mossy branch scan",
+    by: "ScanForgeFAB",
+    url: "https://sketchfab.com/3d-models/tree-broken-mossy-branch-pbr-photogrammetry-free-d49fb529bcef4e2fbc03c4f5dd96b08f",
+  },
 ] as const;
 
 export function Footer() {
@@ -151,12 +208,16 @@ export function Footer() {
         </nav>
         <p className="honesty">
           The ML and algorithm work is his. The web layer of this site was built with AI as a
-          copilot, and he says so. The forest is built from real scanned plants and animals by
-          other artists, credited here.
+          copilot, and he says so. The forest is built from real scanned plants and animals by other
+          artists, credited here.
         </p>
         <p className="honesty credits-line">
           3D models (
-          <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license" target="_blank">
+          <a
+            href="https://creativecommons.org/licenses/by/4.0/"
+            rel="noopener license"
+            target="_blank"
+          >
             CC BY 4.0
           </a>
           , resized and recompressed):{" "}
@@ -170,14 +231,22 @@ export function Footer() {
             </span>
           ))}
           Pit viper and tree frog scans by{" "}
-          <a href="https://sketchfab.com/3d-models/cc0-japanese-pit-viper-5ba0e26d08aa4228bcfee60d0c63cf6a" rel="noopener" target="_blank">
+          <a
+            href="https://sketchfab.com/3d-models/cc0-japanese-pit-viper-5ba0e26d08aa4228bcfee60d0c63cf6a"
+            rel="noopener"
+            target="_blank"
+          >
             ffish.asia / floraZia.com
           </a>{" "}
           (CC0). Plants, bark, forest floor and sky from{" "}
           <a href="https://polyhaven.com/" rel="noopener" target="_blank">
             Poly Haven
           </a>{" "}
-          (CC0).
+          (CC0). Music: &ldquo;Penumbra&rdquo; by{" "}
+          <a href="https://www.scottbuckley.com.au/library/penumbra/" rel="noopener" target="_blank">
+            Scott Buckley
+          </a>{" "}
+          (CC BY 4.0). Sound effects are made in code for this site.
         </p>
       </div>
     </footer>
