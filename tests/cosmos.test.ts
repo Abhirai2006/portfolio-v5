@@ -11,7 +11,8 @@ describe("the cosmos is honest", () => {
 
   test("the side notes use only the sourced figures", () => {
     // 13.8 billion years (Planck), 380,000 years (recombination), 100–200 million years (first stars).
-    const allowed = new Set(["13.8", "380,000", "100", "200"]);
+    // 100 billion stars and 100,000 light-years across, the Sun 26,000 light-years out (NASA).
+    const allowed = new Set(["13.8", "380,000", "100", "200", "100,000", "26,000"]);
     const numbers = COSMIC_NOTES.flatMap((n) => `${n.when} ${n.line}`.match(/\d+(?:[.,]\d+)?/g) ?? []);
     expect(numbers.filter((n) => !allowed.has(n))).toEqual([]);
   });
@@ -36,6 +37,15 @@ describe("the cosmos sound is credited", () => {
       expect(footer).toContain("Scott Buckley");
       expect(footer).toContain("scottbuckley.com.au/library/penumbra");
     }
+  });
+
+  test("the Milky Way photograph is credited visibly in the footer", () => {
+    const footer = fs.readFileSync("src/components/site/Chrome.tsx", "utf8");
+    const sky = fs.readdirSync("public/3d/cosmos").filter((f) => f.startsWith("milky-way-eso"));
+    // eso0932a by ESO/S. Brunier, CC BY 4.0.
+    expect(sky.length).toBeGreaterThan(0);
+    expect(footer).toContain("ESO/S. Brunier");
+    expect(footer).toContain("eso.org/public/images/eso0932a");
   });
 
   test("sound only starts from a click, tap or key (never on load or scroll)", () => {
