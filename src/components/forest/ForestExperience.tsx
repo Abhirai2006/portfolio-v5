@@ -43,6 +43,7 @@ export function ForestExperience() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const frogTag = useRef<HTMLDivElement>(null);
   const strayTag = useRef<HTMLDivElement>(null);
+  const slowTag = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>("off");
   const [loaded, setLoaded] = useState(0);
 
@@ -79,6 +80,8 @@ export function ForestExperience() {
             st.style.setProperty("--y", `${((info.stray?.y ?? 0) * 100).toFixed(2)}%`);
             st.dataset.on = v ? "1" : "0";
           }
+          const sl = slowTag.current;
+          if (sl) sl.dataset.on = (info.slow ?? 0) > 0.5 ? "1" : "0";
           const el = frogTag.current;
           if (!el) return;
           el.style.setProperty("--x", `${(info.frog.x * 100).toFixed(2)}%`);
@@ -149,41 +152,106 @@ export function ForestExperience() {
       ch1
         .set({}, {}, 1)
         .to(c(".op-titlewrap"), { autoAlpha: 0, y: -30, duration: 0.12 }, 0.02)
-        .fromTo(c(".ch-01 .ch-kicker, .ch-01 .ch-title"), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.08, stagger: 0.03 }, 0.58)
-        .fromTo(c(".ch-01 .ch-line"), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.05 }, 0.66)
+        .fromTo(
+          c(".ch-01 .ch-kicker, .ch-01 .ch-title"),
+          { autoAlpha: 0, y: 24 },
+          { autoAlpha: 1, y: 0, duration: 0.08, stagger: 0.03 },
+          0.58,
+        )
+        .fromTo(
+          c(".ch-01 .ch-line"),
+          { autoAlpha: 0, y: 18 },
+          { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.05 },
+          0.66,
+        )
         .fromTo(c(".ch-01 .ch-tag"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.62)
         .to(c(".ch-01"), { autoAlpha: 0, duration: 0.05 }, 0.96);
 
       // 02 · the understory.
       ch2
         .set({}, {}, 1)
-        .fromTo(c(".ch-02 .ch-kicker, .ch-02 .ch-title"), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.08, stagger: 0.03 }, 0.62)
-        .fromTo(c(".ch-02 .ch-line"), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.05 }, 0.7)
+        .fromTo(
+          c(".ch-02 .ch-kicker, .ch-02 .ch-title"),
+          { autoAlpha: 0, y: 24 },
+          { autoAlpha: 1, y: 0, duration: 0.08, stagger: 0.03 },
+          0.62,
+        )
+        .fromTo(
+          c(".ch-02 .ch-line"),
+          { autoAlpha: 0, y: 18 },
+          { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.05 },
+          0.7,
+        )
         .fromTo(c(".ch-02 .ch-tag"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.66)
         .to(c(".ch-02"), { autoAlpha: 0, duration: 0.05 }, 0.96);
 
       // 03 · the forest floor.
       ch3
         .set({}, {}, 1)
-        .fromTo(c(".ch-03 .ch-kicker, .ch-03 .ch-title"), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.08, stagger: 0.03 }, 0.42)
-        .fromTo(c(".ch-03 .ch-line"), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.05 }, 0.5)
-        .fromTo(c(".ch-03 .ch-tag, .ch-03 .ch-link"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.66)
+        .fromTo(
+          c(".ch-03 .ch-kicker, .ch-03 .ch-title"),
+          { autoAlpha: 0, y: 24 },
+          { autoAlpha: 1, y: 0, duration: 0.08, stagger: 0.03 },
+          0.42,
+        )
+        .fromTo(
+          c(".ch-03 .ch-line"),
+          { autoAlpha: 0, y: 18 },
+          { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.05 },
+          0.5,
+        )
+        .fromTo(
+          c(".ch-03 .ch-tag, .ch-03 .ch-link"),
+          { autoAlpha: 0 },
+          { autoAlpha: 1, duration: 0.06 },
+          0.66,
+        )
         .to(c(".ch-03"), { autoAlpha: 0, duration: 0.05 }, 0.96);
 
       // 04 · the chorus.
       ch4
         .set({}, {}, 1)
-        .fromTo(c(".ch-04 .ch-kicker, .ch-04 .ch-title"), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.08, stagger: 0.03 }, 0.34)
-        .fromTo(c(".ch-04 .ch-line"), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.08 }, 0.42)
-        .fromTo(c(".ch-04 .ch-tag, .ch-04 .ch-link"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.7)
+        .fromTo(
+          c(".ch-04 .ch-kicker, .ch-04 .ch-title"),
+          { autoAlpha: 0, y: 24 },
+          { autoAlpha: 1, y: 0, duration: 0.08, stagger: 0.03 },
+          0.34,
+        )
+        .fromTo(
+          c(".ch-04 .ch-line"),
+          { autoAlpha: 0, y: 18 },
+          { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.08 },
+          0.42,
+        )
+        .fromTo(
+          c(".ch-04 .ch-tag, .ch-04 .ch-link"),
+          { autoAlpha: 0 },
+          { autoAlpha: 1, duration: 0.06 },
+          0.7,
+        )
         .to(c(".ch-04"), { autoAlpha: 0, duration: 0.05 }, 0.96);
 
       // 05 · the flower.
       ch5
         .set({}, {}, 1)
-        .fromTo(c(".ch-05 .ch-kicker, .ch-05 .ch-title"), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.08, stagger: 0.03 }, 0.3)
-        .fromTo(c(".ch-05 .ch-line"), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.08 }, 0.38)
-        .fromTo(c(".ch-05 .ch-tag, .ch-05 .ch-link"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.62);
+        .fromTo(
+          c(".ch-05 .ch-kicker, .ch-05 .ch-title"),
+          { autoAlpha: 0, y: 24 },
+          { autoAlpha: 1, y: 0, duration: 0.08, stagger: 0.03 },
+          0.3,
+        )
+        .fromTo(
+          c(".ch-05 .ch-line"),
+          { autoAlpha: 0, y: 18 },
+          { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.08 },
+          0.38,
+        )
+        .fromTo(
+          c(".ch-05 .ch-tag, .ch-05 .ch-link"),
+          { autoAlpha: 0 },
+          { autoAlpha: 1, duration: 0.06 },
+          0.62,
+        );
 
       const w = window as unknown as { __forestCaptions: unknown; __forestDrive: unknown };
       w.__forestCaptions = tl;
@@ -300,7 +368,9 @@ export function ForestExperience() {
           <p className="ch-line">
             <b>Bluemind Solutions.</b> His AI &amp; ML internship capstone:
           </p>
-          <p className="ch-line">the {CHURN?.title}. It finds the customers who are about to leave, and why.</p>
+          <p className="ch-line">
+            the {CHURN?.title}. It finds the customers who are about to leave, and why.
+          </p>
           <p className="ch-line">
             <b>{HELD_OUT_AUC}</b> ROC-AUC on held-out data. <b>{RECALL}</b> of churners caught.
           </p>
@@ -330,16 +400,20 @@ export function ForestExperience() {
             <b>{ROBIO?.title}.</b> {ROBIO?.hook}
           </p>
           <p className="ch-line">
-            Its arm reaches on a <b>{REACH?.value}</b> curve, a smooth start and a smooth stop: the way a
-            hummingbird comes in to a flower.
+            Its arm reaches on a <b>{REACH?.value}</b> curve, a smooth start and a smooth stop: the
+            way a hummingbird comes in to a flower.
           </p>
           <p className="ch-line">
             <b>{TESTS?.value}</b> {TESTS?.label}.
           </p>
-          <p className="ch-tag">A hummingbird feeding at a flower</p>
+          <p className="ch-tag">A hummingbird feeding at a heliconia</p>
           <a className="ch-link" href="/projects/ro-bio" tabIndex={-1}>
             Read the case study →
           </a>
+        </div>
+        <div ref={slowTag} className="slow-tag" data-on="0" aria-hidden="true">
+          <span className="slow-dot" />
+          Slowed down
         </div>
         <div ref={strayTag} className="stray-tag" data-on="0">
           <span className="op-frog-line" />
