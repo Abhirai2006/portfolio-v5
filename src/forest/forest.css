@@ -390,6 +390,54 @@
 .stray-tag[data-on="1"] {
   opacity: 1;
 }
+/* Chapter 05: shown while time runs slowed down, like a high-speed camera's readout. */
+.slow-tag {
+  position: absolute;
+  right: 32px;
+  bottom: 30px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  pointer-events: none;
+  font: 500 11px/1 var(--ui);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.85);
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.45);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.slow-tag[data-on="1"] {
+  opacity: 1;
+}
+.slow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffcf70;
+  box-shadow: 0 0 10px #ffcf70;
+  animation: slow-pulse 1.8s ease-in-out infinite;
+}
+@keyframes slow-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slow-dot {
+    animation: none;
+  }
+}
+@media (max-width: 600px) {
+  /* The bloom fills the right of a phone's frame; the tag sits top-left, over the soft background. */
+  .slow-tag {
+    right: auto;
+    left: 18px;
+    bottom: auto;
+    top: 86px;
+  }
+}
 @media (max-width: 600px) {
   /* The label sits above the ant, clear of the chapter text below. */
   .stray-tag .op-frog-line {
