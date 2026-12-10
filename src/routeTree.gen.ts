@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AnimeRouteImport } from './routes/anime'
+import { Route as CosmosRouteImport } from './routes/cosmos'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as ResumeRouteImport } from './routes/resume'
 import { Route as ReviewsRouteImport } from './routes/reviews'
@@ -28,6 +29,11 @@ const IndexRoute = IndexRouteImport.update({
 const AnimeRoute = AnimeRouteImport.update({
   id: '/anime',
   path: '/anime',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CosmosRoute = CosmosRouteImport.update({
+  id: '/cosmos',
+  path: '/cosmos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
@@ -74,6 +80,7 @@ const ApiPublicPosterRoute = ApiPublicPosterRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/anime': typeof AnimeRoute
+  '/cosmos': typeof CosmosRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/resume': typeof ResumeRoute
   '/reviews': typeof ReviewsRoute
@@ -86,6 +93,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/anime': typeof AnimeRoute
+  '/cosmos': typeof CosmosRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/resume': typeof ResumeRoute
   '/reviews': typeof ReviewsRoute
@@ -99,6 +107,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/anime': typeof AnimeRoute
+  '/cosmos': typeof CosmosRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/resume': typeof ResumeRoute
   '/reviews': typeof ReviewsRoute
@@ -113,6 +122,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/anime'
+    | '/cosmos'
     | '/llms.txt'
     | '/resume'
     | '/reviews'
@@ -125,6 +135,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/anime'
+    | '/cosmos'
     | '/llms.txt'
     | '/resume'
     | '/reviews'
@@ -137,6 +148,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/anime'
+    | '/cosmos'
     | '/llms.txt'
     | '/resume'
     | '/reviews'
@@ -150,6 +162,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AnimeRoute: typeof AnimeRoute
+  CosmosRoute: typeof CosmosRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   ResumeRoute: typeof ResumeRoute
   ReviewsRoute: typeof ReviewsRoute
@@ -174,6 +187,13 @@ declare module '@tanstack/react-router' {
       path: '/anime'
       fullPath: '/anime'
       preLoaderRoute: typeof AnimeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cosmos': {
+      id: '/cosmos'
+      path: '/cosmos'
+      fullPath: '/cosmos'
+      preLoaderRoute: typeof CosmosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/llms.txt': {
@@ -238,6 +258,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AnimeRoute: AnimeRoute,
+  CosmosRoute: CosmosRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   ResumeRoute: ResumeRoute,
   ReviewsRoute: ReviewsRoute,
