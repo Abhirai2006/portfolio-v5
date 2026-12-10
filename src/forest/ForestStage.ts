@@ -75,25 +75,29 @@ export class ForestStage {
     this.resize();
     window.addEventListener("resize", this.resize);
     const debugView = new URLSearchParams(location.search).get("view");
-    this.ready = buildOpening(this.scene, this.camera, load, opts.tier, debugView).then(async (o) => {
-      this.info = o.info;
-      const descent = await buildDescent(this.scene, this.camera, load, opts.tier, {
-        treeSpot: o.treeSpot,
-        stand: o.stand,
-      });
-      // Chapters 01–02 load with the opening: nothing appears later out of nowhere.
-      await descent.ready;
-      // The opening runs its physics all the way; past it, the descent takes the camera.
-      this.update = (p, dt, t) => {
-        const lens = o.update(Math.min(p, 1), dt, t);
-        descent.update(p, t, lens);
-        o.info.stray = descent.stray();
-        return lens;
-      };
-      pmrem.dispose();
-      // Compile every shader before the first visible frame (no hitch on the first scroll).
-      this.renderer.compile(this.scene, this.camera);
-    });
+    this.ready = buildOpening(this.scene, this.camera, load, opts.tier, debugView).then(
+      async (o) => {
+        this.info = o.info;
+        const descent = await buildDescent(this.scene, this.camera, load, opts.tier, {
+          treeSpot: o.treeSpot,
+          stand: o.stand,
+          understory: o.understory,
+        });
+        // Chapters 01–02 load with the opening: nothing appears later out of nowhere.
+        await descent.ready;
+        // The opening runs its physics all the way; past it, the descent takes the camera.
+        this.update = (p, dt, t) => {
+          const lens = o.update(Math.min(p, 1), dt, t);
+          descent.update(p, t, lens);
+          o.info.stray = descent.stray();
+          o.info.slow = descent.slow();
+          return lens;
+        };
+        pmrem.dispose();
+        // Compile every shader before the first visible frame (no hitch on the first scroll).
+        this.renderer.compile(this.scene, this.camera);
+      },
+    );
   }
 
   /** Global scroll progress, 0..TOTAL (0..1 is the opening, then one unit per chapter). */
