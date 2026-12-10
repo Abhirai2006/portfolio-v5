@@ -353,13 +353,15 @@ export class CosmicWords {
     // How bright the cosmos behind is: white from the flash through the glowing fog (bang.ts).
     const ink = smooth(0.072, 0.088, c) * (1 - smooth(0.215, 0.25, c));
     // A deeper haze over the bright cosmic web, where gas and galaxies crowd behind the words.
-    const busy = smooth(0.62, 0.7, c) * (1 - smooth(0.86, 0.92, c));
-    const haze = 0.22 + 0.16 * busy;
+    // …and again over the Milky Way's band at the end (galaxy.ts), on a phone right behind the words.
+    const busy = smooth(0.62, 0.7, c) * (1 - smooth(0.86, 0.92, c)) + smooth(1.78, 1.9, c);
+    const haze = 0.22 + 0.16 * Math.min(1, busy);
     // The soft dark oval: only over the bright web, where the corner can fill with gas; none elsewhere.
-    const shadow = 0.5 * busy * (1 - ink);
-    for (const n of this.notes) {
+    const shadow = (0.5 + 0.35 * smooth(1.78, 1.9, c)) * Math.min(1, busy) * (1 - ink);
+    for (const [i, n] of this.notes.entries()) {
       const u = (c - n.note.from) / (n.note.to - n.note.from);
-      const last = n.note.to >= 1;
+      // The last note stays to the end of the journey.
+      const last = i === this.notes.length - 1;
       if (u <= 0 || (u >= 1 && !last)) {
         n.group.visible = false;
         continue;
