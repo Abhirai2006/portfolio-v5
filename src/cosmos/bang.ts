@@ -280,7 +280,7 @@ function makeMatter(web: Web, rand: () => number, tier: BangTier) {
     blending: THREE.CustomBlending,
     blendSrc: THREE.OneFactor,
     blendDst: THREE.OneFactor,
-    uniforms: { uC: { value: 0 }, uPx: { value: 500 }, uExpand: { value: 1 } },
+    uniforms: { uC: { value: 0 }, uPx: { value: 500 }, uExpand: { value: 1 }, uFade: { value: 1 } },
     vertexShader: /* glsl */ `
       uniform float uC, uPx, uExpand;
       attribute vec3 aStart;
@@ -317,11 +317,12 @@ function makeMatter(web: Web, rand: () => number, tier: BangTier) {
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform float uFade;
       varying vec3 vCol;
       void main() {
         vec2 d = gl_PointCoord - 0.5;
         float a = exp(-dot(d, d) * 16.0);
-        gl_FragColor = vec4(vCol * a, 1.0);
+        gl_FragColor = vec4(vCol * a * uFade, 1.0);
       }
     `,
   });
@@ -341,7 +342,7 @@ function makeGalaxies(web: Web, rand: () => number, tier: BangTier) {
     blending: THREE.CustomBlending,
     blendSrc: THREE.OneFactor,
     blendDst: THREE.OneFactor,
-    uniforms: { uC: { value: 0 }, uExpand: { value: 1 } },
+    uniforms: { uC: { value: 0 }, uExpand: { value: 1 }, uFade: { value: 1 } },
     vertexShader: /* glsl */ `
       uniform float uC, uExpand;
       attribute vec4 aG; // seed, type, ignition, unused
@@ -361,6 +362,7 @@ function makeGalaxies(web: Web, rand: () => number, tier: BangTier) {
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform float uFade;
       varying vec2 vUv;
       varying vec4 vG;
       varying float vOn;
@@ -390,7 +392,7 @@ function makeGalaxies(web: Web, rand: () => number, tier: BangTier) {
               + vec3(0.62, 0.72, 1.0) * disc * (0.4 + 2.4 * arm)
               + vec3(1.0, 0.45, 0.62) * knots * disc * 4.0;
         }
-        col *= smoothstep(1.0, 0.75, r) * vOn;
+        col *= smoothstep(1.0, 0.75, r) * vOn * uFade;
         gl_FragColor = vec4(col, 1.0);
       }
     `,
@@ -461,6 +463,12 @@ export function buildBang(scene: THREE.Scene, camera: THREE.PerspectiveCamera, t
       galaxies.mat.uniforms.uC.value = c;
       galaxies.mat.uniforms.uExpand.value = expand;
       matter.points.visible = galaxies.mesh.visible = c > 0.44;
+    },
+    /** Dims the cosmic web (1 = full) once we are inside our own galaxy (galaxy.ts). */
+    fade(v: number) {
+      matter.mat.uniforms.uFade.value = v;
+      galaxies.mat.uniforms.uFade.value = v;
+      matter.points.visible = galaxies.mesh.visible = matter.points.visible && v > 0.001;
     },
     dispose() {
       for (const o of [plasma.mesh, matter.points, galaxies.mesh]) {
