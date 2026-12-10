@@ -37,6 +37,8 @@ export type FrameInfo = {
   tree: { x: number; y: number; visible: boolean };
   /** Chapter 03: the ant that leaves the trail. */
   stray?: { x: number; y: number; visible: boolean };
+  /** Chapter 05: how slowed down time is (0 = real time, 1 = slowed), for the "slowed down" tag. */
+  slow?: number;
   /** The kapok loads after the opening starts. */
   treeLoaded: boolean;
 };
@@ -1016,5 +1018,10 @@ export async function buildOpening(
     return lens;
   }
 
-  return { update, info, frog, treeSpot, stand: K.stand.clone() };
+  /** A fresh understory plant for later chapters (already prepared: materials, height in userData). */
+  const understory = (r: number, shrub: boolean) =>
+    shrub
+      ? pachira(Math.floor(r * pool.pachLeaves.length) % pool.pachLeaves.length)
+      : cloneDeep(all[Math.floor(r * all.length) % all.length]);
+  return { update, info, frog, treeSpot, stand: K.stand.clone(), understory };
 }
