@@ -3,7 +3,8 @@
  * script runs (V28, V29); with WebGL, a point of light sits under it and scrolling sets off the Big
  * Bang (V27). Without WebGL or with reduced motion, the title stays on a still night-sky panel.
  *
- * Debug / screenshots: ?p=0.3 pins the cosmos at that progress; ?tier=lite|static forces a tier.
+ * Debug / screenshots: ?p=0.3 pins the journey there (0..1 the Big Bang, 1..2 the flight into our
+ * galaxy); ?tier=lite|static forces a tier.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CosmosStage } from "@/cosmos/CosmosStage";
@@ -17,6 +18,15 @@ const SOUND_KEY = "aw-sound";
 
 /** Scroll length of the Big Bang, in viewport heights. */
 const BANG_VH = 7;
+/** Scroll length of the flight into our galaxy (V43). */
+const GALAXY_VH = 4;
+const TOTAL_VH = BANG_VH + GALAXY_VH;
+
+/** Scroll progress (0..1 over the whole section) → journey (0..1 Big Bang, 1..2 galaxy). */
+function journey(s: number) {
+  const vh = s * TOTAL_VH;
+  return vh <= BANG_VH ? vh / BANG_VH : 1 + (vh - BANG_VH) / GALAXY_VH;
+}
 
 function pickTier(): "high" | "lite" | "static" {
   const q = new URLSearchParams(location.search).get("tier");
@@ -99,7 +109,7 @@ export function CosmosExperience() {
       if (!alive || !canvas.current || !section.current) return;
       gsap.registerPlugin(ScrollTrigger);
       const p = new URLSearchParams(location.search).get("p");
-      const pinned = p === null ? undefined : Math.min(1, Math.max(0, Number(p)));
+      const pinned = p === null ? undefined : Math.min(2, Math.max(0, Number(p)));
       const stage = new CosmosStage(canvas.current, { tier, pinned });
       (window as unknown as { __cosmos: unknown }).__cosmos = stage;
       stageRef.current = stage;
@@ -124,9 +134,9 @@ export function CosmosExperience() {
         .to(q(".cz-title"), { autoAlpha: 0, y: -24, filter: "blur(8px)", duration: 0.04 }, 0.03)
         .to(q(".cz-sub"), { autoAlpha: 0, y: -12, duration: 0.03 }, 0.028);
       // The notes are drawn in space by the stage (V40, words.ts); the list below stays as text.
-      const drive = (c: number) => {
-        stage.setProgress(c);
-        tl.progress(c);
+      const drive = (j: number) => {
+        stage.setProgress(j);
+        tl.progress(Math.min(1, j));
       };
       (window as unknown as { __cosmosDrive: unknown }).__cosmosDrive = drive;
       if (pinned !== undefined) drive(pinned);
@@ -134,7 +144,7 @@ export function CosmosExperience() {
         trigger: section.current,
         start: "top top",
         end: "bottom bottom",
-        onUpdate: (s) => pinned === undefined && drive(s.progress),
+        onUpdate: (s) => pinned === undefined && drive(journey(s.progress)),
       });
       cleanup = () => {
         trigger.kill();
@@ -158,7 +168,7 @@ export function CosmosExperience() {
       ref={section}
       className="cosmos"
       data-on={on ? "1" : "0"}
-      style={{ height: on ? `${100 + BANG_VH * 100}vh` : undefined }}
+      style={{ height: on ? `${100 + TOTAL_VH * 100}vh` : undefined }}
     >
       <div className="cz-sticky">
         <canvas ref={canvas} className="cz-canvas" aria-hidden="true" />
