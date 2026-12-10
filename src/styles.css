@@ -6,6 +6,7 @@
 @import "@fontsource-variable/inter-tight";
 @import "@fontsource-variable/jetbrains-mono";
 @import "./forest/forest.css";
+@import "./cosmos/cosmos.css";
 
 /* ------------------------------------------------------------------ tokens (DESIGN.md §3.2) */
 :root {
