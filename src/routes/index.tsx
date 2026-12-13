@@ -4,7 +4,7 @@ import { SITE } from "@/lib/site";
 import portrait from "@/assets/abhishek-portrait.jpg.asset.json";
 import ogCover from "@/assets/og-cover.jpg.asset.json";
 import { CosmosExperience } from "@/components/cosmos/CosmosExperience";
-import { Finale, Footer } from "@/components/site/Chrome";
+import { SlimFooter } from "@/components/site/Chrome";
 
 // The opening (V34): from the Big Bang to Earth, where you choose a world. The forest is at /amazon.
 const TITLE = "Abhishek Rai A · Aspiring ML Engineer, Mysuru · Abhishek's World";
@@ -38,12 +38,11 @@ export const Route = createFileRoute("/")({
 function Home() {
   return (
     <main className="home cosmos-page">
-      <a className="skip-link" href="#contact">
-        Skip to contact
+      <a className="skip-link" href="#worlds">
+        Skip to the worlds
       </a>
       <CosmosExperience />
-      <Finale />
-      <Footer />
+      <SlimFooter />
     </main>
   );
 }
