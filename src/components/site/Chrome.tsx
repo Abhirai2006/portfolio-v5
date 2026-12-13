@@ -261,12 +261,12 @@ export function Footer() {
 export function PageNav() {
   return (
     <header className="page-nav">
-      <Link to="/" className="hud-brand" aria-label="Abhishek's World: back to the story">
+      <Link to="/" className="hud-brand" aria-label="Abhishek's World: home">
         <Emblem size={34} />
         <span>ABHISHEK'S WORLD</span>
       </Link>
       <nav aria-label="Main">
-        <Link to="/" activeOptions={{ exact: true }}>
+        <Link to="/amazon">
           Story
         </Link>
         <Link to="/resume">Résumé</Link>
