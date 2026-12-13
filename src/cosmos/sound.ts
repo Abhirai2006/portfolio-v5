@@ -277,6 +277,9 @@ export class CosmosSound {
     p.setTargetAtTime(v, this.ctx.currentTime, tc);
   }
 
+  /** How far into the dive towards a chosen world we are (0..1): a rush of air that rises with it. */
+  fall = 0;
+
   /** Called every frame with the eased journey value c (0..1 Big Bang, 1..2 galaxy) and the frame time. */
   update(c: number, dt: number) {
     if (this.muted || dt <= 0) return;
@@ -343,8 +346,10 @@ export class CosmosSound {
 
     // The web's swell, and the air of the scroll.
     this.set(this.padGain.gain, 0.14 * smooth(0.55, 0.82, c), 0.4);
-    this.set(this.windGain.gain, Math.min(0.07, this.speed * 0.2), 0.1);
-    this.set(this.windBP.frequency, 500 + Math.min(1500, this.speed * 3000), 0.1);
+    // The dive: the air rushes louder and higher as we fall towards the world, then hushes.
+    const rush = Math.sin(Math.PI * Math.min(1, this.fall)) * smooth(0, 0.3, this.fall);
+    this.set(this.windGain.gain, Math.max(Math.min(0.07, this.speed * 0.2), 0.2 * rush), 0.1);
+    this.set(this.windBP.frequency, 500 + Math.min(1500, this.speed * 3000) + 1800 * rush, 0.1);
   }
 
   private blast() {
