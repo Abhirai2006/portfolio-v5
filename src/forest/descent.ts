@@ -710,5 +710,8 @@ export async function buildDescent(
   /** How slowed down time is in chapter 05 (0 = real time, 1 = fully slowed), for its DOM tag. */
   const slow = () => (inCh5 && bird ? bird.state.slow : 0);
 
-  return { update, stray, slow, ready: Promise.all(pending) };
+  /** Frog notes begun since the last frame (their place across the arc), for the sound. */
+  const frogNotes = () => (chorus ? chorus.takeNotes() : []);
+
+  return { update, stray, slow, frogNotes, ready: Promise.all(pending) };
 }
