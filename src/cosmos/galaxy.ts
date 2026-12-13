@@ -3,9 +3,11 @@
  * web brightens, and scrolling flies straight at it, the same line the camera pulled back along. It
  * grows from a smudge into a spiral seen at a slant (70° from face-on, like the classic photos of
  * Andromeda), and we glide down into its disc at the Sun's place, 26,000 of its 50,000 light-years
- * out (NASA). Stars stream past at every scale, and the real Milky Way photographed from Earth
- * (ESO/S. Brunier, CC BY 4.0) fades in around us, turned so its bright centre lies exactly towards
- * the core of the galaxy we just flew into.
+ * out (NASA). Stars stream past at every scale; every star drawn is a point in space, so all of
+ * them move as the camera does (no painted sky). Each shell of stars shows only while the camera's
+ * moves are large enough against its size to carry it past; the ones that would sit still fade.
+ * Through the Sun-to-Earth part (solar.ts) this camera keeps following the solar camera, so the
+ * stars keep streaming there too.
  *
  * Built from points in code: an exponential disc with two major and two minor logarithmic arms,
  * a warm bulge and bar, dark dust lanes on the arms' inner edges and pink star-forming knots.
@@ -37,6 +39,9 @@ const FLIGHT: [number, number][] = [
   [0.86, 0.05],
   [1, 0.004],
 ];
+/** How fast (log distance per unit of g) the flight still moves at its end: solar.ts carries on at
+ * the same pace, so the stars never stop streaming at the hand-over. */
+export const FLIGHT_END_SLOPE = -16;
 const LN = FLIGHT.map(([g, d]) => [g, Math.log(d)] as const);
 const SLOPES = (() => {
   const n = LN.length;
@@ -53,6 +58,8 @@ const SLOPES = (() => {
       m[i + 1] = t * b * dk[i];
     }
   }
+  // Hand over still moving: the next part (solar.ts) starts at the same pace.
+  m[n - 1] = FLIGHT_END_SLOPE;
   return m;
 })();
 /** Camera distance from the Sun at progress g (0..1). */
@@ -105,6 +112,16 @@ function frame() {
 }
 
 type Pop = { pos: number[]; col: number[]; size: number[] };
+
+/**
+ * The shells of near stars (world units; 3 = 50,000 light-years). Through the solar part one
+ * astronomical unit maps to SOLAR_K world units, so the last shell lies about 70 to 160 AU out,
+ * beyond Neptune (30 AU).
+ */
+export const SOLAR_K = 1e-6;
+const NEAR_SCALES = [0.3, 0.06, 0.012, 0.0024, 4.8e-4, 1.6e-4];
+const NEAR_LAST = NEAR_SCALES[NEAR_SCALES.length - 1];
+const HOLE = 70 * SOLAR_K;
 
 function buildStars(tier: BangTier) {
   const rand = rng(4242);
@@ -215,16 +232,19 @@ function buildStars(tier: BangTier) {
     dust.col.push(0, 0, 0);
     dust.size.push(2.5 + 3 * rand());
   }
-  // Stars near the Sun, at three scales (5,000, 1,000 and 200 light-years), so something streams
-  // past at every moment of the descent. Each scale shows only once the camera is inside it.
-  const nNear = lite ? 1400 : 3000;
-  for (let k = 0; k < 3; k++) {
-    const L = 0.3 * Math.pow(5, -k);
-    const flat = k === 0 ? 0.3 : 1;
-    for (let i = 0; i < nNear; i++) {
-      const u = new THREE.Vector3(gauss(), gauss(), gauss())
-        .normalize()
-        .multiplyScalar(L * Math.cbrt(rand()));
+  // Stars near the Sun, in shells of ever smaller size (5,000 light-years down to the last one,
+  // which surrounds the planets during the solar part), so something streams past at every moment
+  // of the descent. Each shell shows once the camera is inside it, and fades once the camera's
+  // moves have become too small against it to carry its stars visibly past (they would sit still).
+  // None comes closer to the Sun than HOLE: no star sits among the planets.
+  for (const L of NEAR_SCALES) {
+    const flat = L === NEAR_SCALES[0] ? 0.3 : 1;
+    const n = Math.round((lite ? 900 : 1800) * (L === NEAR_LAST ? 2 : 1));
+    for (let i = 0; i < n; i++) {
+      const dir = new THREE.Vector3(gauss(), gauss(), gauss()).normalize();
+      // Uniform in the ball, outside the hole.
+      const h3 = (HOLE / L) ** 3;
+      const u = dir.multiplyScalar(L * Math.cbrt(h3 + (1 - h3) * rand()));
       const z = u.z * flat;
       near.pos.push(
         F.toCentre.x * u.x + F.side.x * u.y + F.n.x * z,
@@ -232,8 +252,12 @@ function buildStars(tier: BangTier) {
         F.toCentre.z * u.x + F.side.z * u.y + F.n.z * z,
       );
       const t = rand();
-      near.col.push(...(t < 0.15 ? [0.7, 0.8, 1] : t < 0.75 ? [1, 0.93, 0.82] : [1, 0.75, 0.55]));
-      near.size.push(0.8 + 2.2 * Math.pow(rand(), 2));
+      // Pinpoints: most faint, a few bright (as in the real sky, where faint stars far outnumber
+      // bright ones).
+      const mag = 0.18 + 0.82 * Math.pow(rand(), 3);
+      const c = t < 0.15 ? [0.7, 0.8, 1] : t < 0.75 ? [1, 0.93, 0.82] : [1, 0.75, 0.55];
+      near.col.push(c[0] * mag, c[1] * mag, c[2] * mag);
+      near.size.push(0.6 + 0.9 * mag);
       near.scale.push(L);
     }
   }
@@ -260,10 +284,16 @@ function pointsMaterial(dark: boolean, scaled = false) {
         // Stars are points of light: their size on screen barely changes; their light does.
         float s = aSize * 0.0045 * uPx / dist;
         float keep = clamp(s, 0.0, 1.0);
-        gl_PointSize = clamp(s, 1.0, ${dark ? "40.0" : "3.2"} * aSize);
+        gl_PointSize = clamp(s, 1.0, ${dark ? "40.0" : scaled ? "1.8" : "3.2"} * aSize);
         vCol = color;
         vA = keep * keep * uGain;
-        ${scaled ? "vA *= 1.0 - smoothstep(0.7 * aScale, 2.0 * aScale, uCam); // only from inside its own cloud" : ""}
+        ${
+          scaled
+            ? `vA *= 1.0 - smoothstep(0.7 * aScale, 2.0 * aScale, uCam); // only from inside its own shell
+        // ...and only while the camera's moves still carry its stars visibly past (the last shell stays).
+        if (aScale > ${NEAR_LAST * 1.01}) vA *= smoothstep(0.003 * aScale, 0.015 * aScale, uCam);`
+            : ""
+        }
         gl_Position = projectionMatrix * mv;
       }
     `,
@@ -277,57 +307,6 @@ function pointsMaterial(dark: boolean, scaled = false) {
       }
     `,
   });
-}
-
-function sky(tier: BangTier) {
-  const F = frame();
-  const tex = new THREE.TextureLoader().load(
-    tier === "high" ? "/3d/cosmos/milky-way-eso.webp" : "/3d/cosmos/milky-way-eso-lite.webp",
-  );
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  const north = F.n;
-  const l90 = new THREE.Vector3().crossVectors(north, F.toCentre).normalize();
-  const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthTest: false,
-    depthWrite: false,
-    transparent: true,
-    blending: THREE.AdditiveBlending,
-    uniforms: {
-      uTex: { value: tex },
-      uShow: { value: 0 },
-      uX: { value: F.toCentre.clone() },
-      uY: { value: l90 },
-      uZ: { value: north.clone() },
-    },
-    vertexShader: /* glsl */ `
-      varying vec3 vDir;
-      void main() {
-        vDir = normalize((modelMatrix * vec4(position, 0.0)).xyz);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform sampler2D uTex;
-      uniform float uShow;
-      uniform vec3 uX, uY, uZ;
-      varying vec3 vDir;
-      void main() {
-        // Galactic coordinates: longitude 0 towards the centre, latitude from the disc.
-        vec3 d = normalize(vDir);
-        float l = atan(dot(d, uY), dot(d, uX));
-        float b = asin(clamp(dot(d, uZ), -1.0, 1.0));
-        vec2 uv = vec2(0.5 - l / 6.2831853, 0.5 + b / 3.1415927);
-        vec3 c = texture2D(uTex, uv).rgb;
-        gl_FragColor = vec4(c * 1.6 * uShow, 1.0);
-      }
-    `,
-  });
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(500, 64, 32), mat);
-  mesh.frustumCulled = false;
-  mesh.renderOrder = -5;
-  return { mesh, mat, tex };
 }
 
 export function buildGalaxy(scene: THREE.Scene, camera: THREE.PerspectiveCamera, tier: BangTier) {
@@ -347,9 +326,8 @@ export function buildGalaxy(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
   const starPts = mk(stars, false);
   const dustPts = mk(dust, true);
   const nearPts = mk(near, false, near.scale);
-  const S = sky(tier);
   const all = [starPts, dustPts, nearPts];
-  scene.add(S.mesh, ...all);
+  scene.add(...all);
   const mats = all.map((o) => o.material as THREE.ShaderMaterial);
   const [starMat, dustMat, nearMat] = mats;
   let dist = START;
@@ -358,36 +336,55 @@ export function buildGalaxy(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
   return {
     /**
      * c: the Big Bang's progress (0..1), g: this leg's progress (0..1). Called after the Big Bang's
-     * update, so from g > 0 it takes over the camera, on the same straight line.
+     * update, so from g > 0 it takes over the camera, on the same straight line. dim: the Sun's
+     * glare in the next part (solar.ts) dims these stars. follow: the solar camera, once that part
+     * has begun; this camera then copies its moves (scaled by SOLAR_K), so the stars keep moving.
      */
-    update(c: number, g: number, viewport: { w: number; h: number }) {
+    update(
+      c: number,
+      g: number,
+      viewport: { w: number; h: number },
+      dim = 1,
+      follow: THREE.Camera | null = null,
+    ) {
       const px = viewport.h / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
-      dist = g > 0 ? flightDistance(g) : START;
+      if (follow) {
+        camera.position.copy(follow.position).multiplyScalar(SOLAR_K);
+        camera.quaternion.copy(follow.quaternion);
+        dist = camera.position.length();
+      } else dist = g > 0 ? flightDistance(g) : START;
       // It appears with the other galaxies, and brightens once the words say it is ours.
       const appear = smooth(0.78, 0.9, c);
       spot = smooth(0, 0.12, g);
       const find = smooth(0.92, 1, c) + 1.6 * spot * (1 - smooth(0.32, 0.5, g));
       // Exposure adapts as we enter: seen edge-on from inside, the disc is far brighter per patch
-      // of sky than the whole galaxy seen from outside; the photographed sky takes over at the end.
+      // of sky than the whole galaxy seen from outside.
       const lnd = Math.log(dist);
       const expo = 0.14 + 0.86 * smooth(Math.log(0.08), Math.log(3), lnd);
-      const inside = smooth(0.82, 0.97, g);
+      // Deep inside, the disc's stars are so far off against our moves that they would hang still:
+      // they fade, and the near shells carry the sky.
+      const still = smooth(0.005, 0.02, dist);
+      // Inside the disc its band is close all around us: calmer, so it never outshines the words.
+      const inside = smooth(0.7, 0.85, g);
       // While it is still small among the others, ours shines out so the eye finds it.
       const beacon = 1 + 7 * spot * smooth(25, 70, dist);
-      starMat.uniforms.uGain.value = appear * (1 + 1.4 * find) * beacon * expo * (1 - 0.6 * inside);
-      dustMat.uniforms.uGain.value = appear * smooth(Math.log(0.15), Math.log(1.5), lnd);
-      nearMat.uniforms.uGain.value = 1.5;
+      starMat.uniforms.uGain.value = appear * (1 + 1.4 * find) * beacon * expo * still * (1 - 0.45 * inside) * dim;
+      dustMat.uniforms.uGain.value = appear * smooth(Math.log(0.15), Math.log(1.5), lnd) * still;
+      nearMat.uniforms.uGain.value = 2.2 * dim;
       for (const m of mats) {
         m.uniforms.uPx.value = px;
         m.uniforms.uCam.value = dist;
       }
-      starPts.visible = dustPts.visible = appear > 0;
+      starPts.visible = dustPts.visible = appear > 0 && still > 0;
       nearPts.visible = dist < 0.7;
 
-      if (g > 0) {
-        camera.position.set(0, 0, dist);
-        camera.lookAt(0, 0, -1e3);
-        const nearPlane = Math.min(0.1, Math.max(1e-5, dist * 0.02));
+      if (g > 0 || follow) {
+        if (!follow) {
+          camera.position.set(0, 0, dist);
+          camera.lookAt(0, 0, -1e3);
+        }
+        // No star lies within HOLE of the Sun, so the near plane never needs to be smaller.
+        const nearPlane = Math.min(0.1, Math.max(HOLE * 0.05, dist * 0.02));
         if (Math.abs(camera.near - nearPlane) > nearPlane * 0.05) {
           camera.near = nearPlane;
           camera.updateProjectionMatrix();
@@ -397,9 +394,6 @@ export function buildGalaxy(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
         camera.near = 0.1;
         camera.updateProjectionMatrix();
       }
-      S.mesh.position.copy(camera.position);
-      S.mat.uniforms.uShow.value = inside;
-      S.mesh.visible = inside > 0;
     },
     /** How much of the cosmic web to keep: it thins as we fly through it towards our galaxy. */
     webFade() {
@@ -412,10 +406,6 @@ export function buildGalaxy(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
         (o.material as THREE.Material).dispose();
         scene.remove(o);
       }
-      S.mesh.geometry.dispose();
-      S.mat.dispose();
-      S.tex.dispose();
-      scene.remove(S.mesh);
     },
   };
 }
