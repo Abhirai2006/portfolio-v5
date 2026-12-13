@@ -145,7 +145,7 @@ function CaseStudyPage() {
                 Private project: no public link
               </span>
             )}
-            <a className="btn-ink" href="/">
+            <a className="btn-ink" href="/amazon">
               ← Back to the story
             </a>
           </div>
