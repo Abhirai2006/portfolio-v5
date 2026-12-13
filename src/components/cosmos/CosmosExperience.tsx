@@ -12,6 +12,7 @@ import type { CosmosStage } from "@/cosmos/CosmosStage";
 import { CosmosSound } from "@/cosmos/sound";
 import { PERSON } from "@/lib/facts";
 import { BANG_VH, COSMIC_NOTES, GALAXY_VH, SOLAR_VH } from "@/cosmos/timeline";
+import { SpeakerIcon } from "@/components/site/Chrome";
 import { WORLDS, type World } from "@/cosmos/worlds";
 
 /** "Penumbra" by Scott Buckley (CC BY 4.0), V39; streamed only once sound is on. */
@@ -167,6 +168,21 @@ export function CosmosExperience() {
       };
       (window as unknown as { __cosmosDrive: unknown }).__cosmosDrive = drive;
       if (pinned !== undefined) drive(pinned);
+      // Coming back from a world ("/#worlds"): land on the chooser, already at the end of the journey.
+      if (pinned === undefined && location.hash === "#worlds" && section.current) {
+        const sec = section.current;
+        const land = () => {
+          const end = sec.offsetTop + sec.offsetHeight - innerHeight;
+          if (Math.abs(scrollY - end) < 2) return;
+          scrollTo(0, end);
+          lenis?.scrollTo(end, { immediate: true, force: true });
+        };
+        stage.jump(LEGS.length);
+        drive(LEGS.length);
+        // The router restores scroll after navigation, so land again once it has.
+        land();
+        for (const ms of [60, 250, 600, 1200]) setTimeout(land, ms);
+      }
       const trigger = ScrollTrigger.create({
         trigger: section.current,
         start: "top top",
@@ -266,7 +282,7 @@ export function CosmosExperience() {
             </button>
           ))}
         </div>
-        <nav className="cz-worlds" ref={worldsRef} data-show="0" aria-label="Choose a world">
+        <nav id="worlds" className="cz-worlds" ref={worldsRef} data-show="0" aria-label="Choose a world">
           <p className="cz-worlds-title">Choose a world</p>
           <ul>
             {WORLDS.map((w) => (
@@ -338,23 +354,3 @@ function HeadphonesIcon() {
   );
 }
 
-/** The waveform from his sketch: seven rounded bars, heights as drawn (CSS sways them while on). */
-const WAVE = [
-  [1.5, 4.2],
-  [5.5, 7.2],
-  [9.5, 4.7],
-  [13.5, 5.8],
-  [17.5, 9],
-  [21.5, 5.8],
-  [25.5, 4.6],
-] as const;
-
-function SpeakerIcon({ on }: { on: boolean }) {
-  return (
-    <svg className="cz-wave" data-on={on ? "1" : "0"} width="22" height="20" viewBox="0 0 27 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
-      {WAVE.map(([x, h]) => (
-        <line key={x} x1={x} x2={x} y1={10 - h} y2={10 + h} />
-      ))}
-    </svg>
-  );
-}
