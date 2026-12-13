@@ -3,13 +3,13 @@ import { homeJsonLd } from "@/lib/seo";
 import { SITE } from "@/lib/site";
 import portrait from "@/assets/abhishek-portrait.jpg.asset.json";
 import ogCover from "@/assets/og-cover.jpg.asset.json";
-import { ForestStory } from "@/components/forest/ForestStory";
-import { ForestExperience } from "@/components/forest/ForestExperience";
+import { CosmosExperience } from "@/components/cosmos/CosmosExperience";
 import { Finale, Footer } from "@/components/site/Chrome";
 
+// The opening (V34): from the Big Bang to Earth, where you choose a world. The forest is at /amazon.
 const TITLE = "Abhishek Rai A · Aspiring ML Engineer, Mysuru · Abhishek's World";
 const DESCRIPTION =
-  "Abhishek Rai A is an aspiring machine learning engineer in Mysuru (B.E. AI & ML, GPA 9.44) looking for ML internships. His story as a walk down through a real rainforest: projects, résumé and contact.";
+  "Abhishek Rai A is an aspiring machine learning engineer in Mysuru (B.E. AI & ML, GPA 9.44) looking for ML internships. His portfolio starts at the Big Bang and lands in a real rainforest: projects, résumé and contact.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -26,11 +26,6 @@ export const Route = createFileRoute("/")({
     ],
     links: [{ rel: "canonical", href: `${SITE}/` }],
     scripts: [
-      // Before first paint: if the WebGL forest will run, hide the static article now (no flash before hydration).
-      {
-        children:
-          "try{var c=document.createElement('canvas');if(c.getContext('webgl2')&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!/tier=static/.test(location.search))document.documentElement.classList.add('forest-on')}catch(e){}",
-      },
       ...homeJsonLd(SITE, portrait.url).map((block) => ({
         type: "application/ld+json",
         children: JSON.stringify(block),
@@ -42,12 +37,11 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   return (
-    <main id="story" className="home home-forest">
+    <main className="home cosmos-page">
       <a className="skip-link" href="#contact">
         Skip to contact
       </a>
-      <ForestStory />
-      <ForestExperience />
+      <CosmosExperience />
       <Finale />
       <Footer />
     </main>
