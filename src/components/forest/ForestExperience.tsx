@@ -10,7 +10,7 @@ import { SpeakerIcon } from "@/components/site/Chrome";
 import type { ForestSound } from "@/forest/sound";
 import { PERSON, QUICK_FACTS } from "@/lib/facts";
 import { getProject } from "@/lib/projects";
-import { progressAt, sectionVh } from "@/forest/layout";
+import { FINALE_AT, progressAt, sectionVh } from "@/forest/layout";
 
 type Phase = "off" | "loading" | "on";
 type SoundState = "off" | "waiting" | "on";
@@ -165,6 +165,7 @@ export function ForestExperience() {
       const ch3 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const ch4 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const ch5 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+      const fin = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const drive = (g: number) => {
         stage.setProgress(g);
         tl.progress(Math.min(1, Math.max(0, g)));
@@ -173,6 +174,7 @@ export function ForestExperience() {
         ch3.progress(Math.min(1, Math.max(0, g - 3)));
         ch4.progress(Math.min(1, Math.max(0, g - 4)));
         ch5.progress(Math.min(1, Math.max(0, g - 5)));
+        fin.progress(Math.min(1, Math.max(0, g - FINALE_AT)));
       };
       const trigger = ScrollTrigger.create({
         trigger: section.current,
@@ -308,7 +310,14 @@ export function ForestExperience() {
           { autoAlpha: 0 },
           { autoAlpha: 1, duration: 0.06 },
           0.62,
-        );
+        )
+        .to(c(".ch-05"), { autoAlpha: 0, duration: 0.05 }, 0.96);
+
+      // The finale: a tag at the river while night falls; then "Let's build" rises over it (CSS).
+      fin
+        .set({}, {}, 1)
+        .fromTo(c(".ch-river .ch-tag"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.3)
+        .to(c(".ch-river .ch-tag"), { autoAlpha: 0, duration: 0.06 }, 0.54);
 
       const w = window as unknown as { __forestCaptions: unknown; __forestDrive: unknown };
       w.__forestCaptions = tl;
@@ -334,6 +343,7 @@ export function ForestExperience() {
         ch3.kill();
         ch4.kill();
         ch5.kill();
+        fin.kill();
         if (lenis) {
           gsap.ticker.remove(tick);
           lenis.destroy();
@@ -472,6 +482,9 @@ export function ForestExperience() {
             <a className="ch-link" href="/projects/ro-bio" tabIndex={-1}>
               Read the case study →
             </a>
+          </div>
+          <div className="ch ch-river" aria-hidden="true">
+            <p className="ch-tag">Fireflies over a forest stream at night</p>
           </div>
           <div ref={slowTag} className="slow-tag" data-on="0" aria-hidden="true">
             <span className="slow-dot" />
