@@ -146,7 +146,8 @@
   border-color: rgb(255 214 160 / 0.7);
   outline: none;
 }
-.cosmos[data-on="1"] .cz-sound-toggle {
+.cosmos[data-on="1"] .cz-sound-toggle,
+.forest-sound[data-on="1"] {
   position: fixed;
   right: 20px;
   bottom: 20px;
@@ -163,11 +164,13 @@
   color: rgb(244 241 234 / 0.9);
   cursor: pointer;
 }
-.cz-sound-toggle[data-state="on"] {
+.cz-sound-toggle[data-state="on"],
+.forest-sound[data-state="on"] {
   border-color: rgb(255 214 160 / 0.6);
   color: rgb(255 226 186);
 }
-.cz-sound-toggle:focus-visible {
+.cz-sound-toggle:focus-visible,
+.forest-sound:focus-visible {
   outline: 2px solid rgb(255 214 160 / 0.8);
   outline-offset: 3px;
 }
@@ -180,22 +183,22 @@
   opacity: 0.75;
   transition: transform 0.35s ease;
 }
-.cz-sound-toggle[data-state="on"] .cz-wave line {
+.cz-sound-toggle[data-state="on"] .cz-wave line, .forest-sound[data-state="on"] .cz-wave line {
   transform: scaleY(1);
   animation: cz-sway 1.1s ease-in-out infinite alternate;
 }
-.cz-sound-toggle[data-state="on"] .cz-wave line:nth-child(2) { animation-delay: -0.5s; animation-duration: 0.9s; }
-.cz-sound-toggle[data-state="on"] .cz-wave line:nth-child(3) { animation-delay: -0.2s; animation-duration: 1.3s; }
-.cz-sound-toggle[data-state="on"] .cz-wave line:nth-child(4) { animation-delay: -0.8s; animation-duration: 1s; }
-.cz-sound-toggle[data-state="on"] .cz-wave line:nth-child(5) { animation-delay: -0.35s; animation-duration: 1.2s; }
-.cz-sound-toggle[data-state="on"] .cz-wave line:nth-child(6) { animation-delay: -0.65s; animation-duration: 0.95s; }
-.cz-sound-toggle[data-state="on"] .cz-wave line:nth-child(7) { animation-delay: -0.1s; animation-duration: 1.15s; }
+.cz-sound-toggle[data-state="on"] .cz-wave line:nth-child(2), .forest-sound[data-state="on"] .cz-wave line:nth-child(2) { animation-delay: -0.5s; animation-duration: 0.9s; }
+.cz-sound-toggle[data-state="on"] .cz-wave line:nth-child(3), .forest-sound[data-state="on"] .cz-wave line:nth-child(3) { animation-delay: -0.2s; animation-duration: 1.3s; }
+.cz-sound-toggle[data-state="on"] .cz-wave line:nth-child(4), .forest-sound[data-state="on"] .cz-wave line:nth-child(4) { animation-delay: -0.8s; animation-duration: 1s; }
+.cz-sound-toggle[data-state="on"] .cz-wave line:nth-child(5), .forest-sound[data-state="on"] .cz-wave line:nth-child(5) { animation-delay: -0.35s; animation-duration: 1.2s; }
+.cz-sound-toggle[data-state="on"] .cz-wave line:nth-child(6), .forest-sound[data-state="on"] .cz-wave line:nth-child(6) { animation-delay: -0.65s; animation-duration: 0.95s; }
+.cz-sound-toggle[data-state="on"] .cz-wave line:nth-child(7), .forest-sound[data-state="on"] .cz-wave line:nth-child(7) { animation-delay: -0.1s; animation-duration: 1.15s; }
 @keyframes cz-sway {
   from { transform: scaleY(0.45); }
   to { transform: scaleY(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cz-sound-toggle[data-state="on"] .cz-wave line {
+  .cz-sound-toggle[data-state="on"] .cz-wave line, .forest-sound[data-state="on"] .cz-wave line {
     animation: none;
   }
 }
@@ -383,4 +386,9 @@
   background: #000;
   opacity: 0;
   pointer-events: none;
+}
+
+/* The Amazon's sound button: the same waveform, hidden until the forest is running. */
+.forest-sound {
+  display: none;
 }
