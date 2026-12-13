@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { homeJsonLd, llmsTxt } from "@/lib/seo";
 import { MAIN_ARCS } from "@/lib/projects";
 
@@ -26,4 +27,12 @@ test("home JSON-LD is a ProfilePage about a Person with GitHub and LinkedIn", ()
 test("no salary figure in anything search or AI engines read", () => {
   const all = llmsTxt(SITE) + JSON.stringify(homeJsonLd(SITE, "/x.jpg"));
   for (const banned of ["LPA", "CTC", "per annum", "lakh"]) expect(all).not.toContain(banned);
+});
+
+test("search and share links point at the live site, never the dev server", async () => {
+  const { SITE, LIVE_URL } = await import("@/lib/site");
+  expect(SITE.startsWith("https://")).toBe(true);
+  expect(SITE).not.toContain("localhost");
+  expect(LIVE_URL).toBe("https://portfoli0.abhirai2006.workers.dev");
+  expect(readFileSync("public/robots.txt", "utf8")).toContain(`Sitemap: ${LIVE_URL}/sitemap.xml`);
 });
