@@ -104,7 +104,7 @@ export const COSMIC_NOTES: CosmicNote[] = [
   {
     // Earth is the third planet, about 150 million km from the Sun (NASA: 1 AU ≈ 150 million km).
     from: 2.74,
-    to: 3.01,
+    to: 2.975,
     when: "Earth",
     line: "The third planet, about 150 million km from the Sun, with the Moon beside it.",
   },
