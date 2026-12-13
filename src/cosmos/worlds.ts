@@ -13,7 +13,7 @@ export type World = {
 };
 
 /** The forest stays at "/" until the cosmos takes over the home page; then it moves to /amazon (V34). */
-export const AMAZON_HREF = "/";
+export const AMAZON_HREF = "/amazon";
 
 export const WORLDS: World[] = [
   // The heart of the Amazon basin, west of Manaus, Brazil.
