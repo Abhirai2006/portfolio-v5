@@ -8,6 +8,8 @@ import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
 
 const portrait = readFileSync("public/media/abhishek-portrait.jpg").toString("base64");
+// The address printed on the card is the site's own (src/lib/site.ts), so the two cannot drift apart.
+const host = readFileSync("src/lib/site.ts", "utf8").match(/LIVE_URL = "https?:\/\/([^"/]+)/)[1];
 const projectCount = (readFileSync("src/lib/projects.ts", "utf8").match(/^\s{4}slug: "/gm) ?? [])
   .length;
 
@@ -62,7 +64,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8">
     </div>
     <div class="photo"><img src="data:image/jpeg;base64,${portrait}" alt=""></div>
   </div>
-  <div class="host"><span>●</span> portfolio.abhirai2006.workers.dev</div>
+  <div class="host"><span>●</span> ${host}</div>
 </body></html>`;
 
 const browser = await chromium.launch();
