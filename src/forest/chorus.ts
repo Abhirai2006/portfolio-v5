@@ -172,15 +172,22 @@ export function buildChorus(
 
   const firstPos = frogs[0].root.position.clone().add(new THREE.Vector3(0, 0.02, 0));
 
+  // Each note's start (frog index, −1..1 across the arc), for the sound to call in time with the sacs.
+  const was = frogs.map(() => 0);
+  const notes: number[] = [];
+
   /** u: chapter progress decides who is calling; time drives the calls themselves. */
   function update(_dt: number, time: number, u: number) {
-    for (const f of frogs) {
+    for (const [i, f] of frogs.entries()) {
       let inflate = 0;
       if (u >= f.joinAt) {
         // Bursts of ~1 s every ~2.6 s; inside a burst, notes at ~4 per second.
         const cyc = (time + f.offset) % 2.6;
         if (cyc < 1.1) inflate = Math.sin(Math.min(1, ((cyc * f.rate) % 1) / 0.55) * Math.PI);
       }
+      if (inflate > 0.05 && was[i] <= 0.05)
+        notes.push(frogs.length > 1 ? (i / (frogs.length - 1)) * 2 - 1 : 0);
+      was[i] = inflate;
       const sc = 0.15 + 0.85 * inflate;
       f.sac.visible = inflate > 0.02;
       // The sac swells more sideways and downwards than forwards.
@@ -190,5 +197,8 @@ export function buildChorus(
     }
   }
   update(0, 0, 0);
-  return { update, firstPos };
+  notes.length = 0;
+  /** The notes begun since the last call (each one's place across the arc, −1..1). */
+  const takeNotes = () => notes.splice(0, notes.length);
+  return { update, firstPos, takeNotes };
 }
