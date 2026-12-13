@@ -4,28 +4,29 @@
  * Bang (V27). Without WebGL or with reduced motion, the title stays on a still night-sky panel.
  *
  * Debug / screenshots: ?p=0.3 pins the journey there (0..1 the Big Bang, 1..2 the flight into our
- * galaxy); ?tier=lite|static forces a tier.
+ * galaxy, 2..3 the Sun to Earth); ?tier=lite|static forces a tier.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CosmosStage } from "@/cosmos/CosmosStage";
 import { CosmosSound } from "@/cosmos/sound";
 import { PERSON } from "@/lib/facts";
-import { COSMIC_NOTES } from "@/cosmos/timeline";
+import { BANG_VH, COSMIC_NOTES, GALAXY_VH, SOLAR_VH } from "@/cosmos/timeline";
 
 /** "Penumbra" by Scott Buckley (CC BY 4.0), V39; streamed only once sound is on. */
 const MUSIC = "/audio/cosmos/penumbra.mp3";
 const SOUND_KEY = "aw-sound";
 
-/** Scroll length of the Big Bang, in viewport heights. */
-const BANG_VH = 7;
-/** Scroll length of the flight into our galaxy (V43). */
-const GALAXY_VH = 4;
-const TOTAL_VH = BANG_VH + GALAXY_VH;
+const LEGS = [BANG_VH, GALAXY_VH, SOLAR_VH];
+const TOTAL_VH = LEGS.reduce((a, b) => a + b, 0);
 
-/** Scroll progress (0..1 over the whole section) → journey (0..1 Big Bang, 1..2 galaxy). */
+/** Scroll progress (0..1 over the whole section) → journey (each part is one unit: 0..1, 1..2, 2..3). */
 function journey(s: number) {
-  const vh = s * TOTAL_VH;
-  return vh <= BANG_VH ? vh / BANG_VH : 1 + (vh - BANG_VH) / GALAXY_VH;
+  let vh = s * TOTAL_VH;
+  for (let i = 0; i < LEGS.length; i++) {
+    if (vh <= LEGS[i] || i === LEGS.length - 1) return i + Math.min(1, vh / LEGS[i]);
+    vh -= LEGS[i];
+  }
+  return LEGS.length;
 }
 
 function pickTier(): "high" | "lite" | "static" {
@@ -109,7 +110,7 @@ export function CosmosExperience() {
       if (!alive || !canvas.current || !section.current) return;
       gsap.registerPlugin(ScrollTrigger);
       const p = new URLSearchParams(location.search).get("p");
-      const pinned = p === null ? undefined : Math.min(2, Math.max(0, Number(p)));
+      const pinned = p === null ? undefined : Math.min(LEGS.length, Math.max(0, Number(p)));
       const stage = new CosmosStage(canvas.current, { tier, pinned });
       (window as unknown as { __cosmos: unknown }).__cosmos = stage;
       stageRef.current = stage;
