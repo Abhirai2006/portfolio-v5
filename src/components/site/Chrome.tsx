@@ -47,46 +47,58 @@ export function Finale() {
   return (
     <section id="contact" className="finale" aria-labelledby="finale-h">
       <div className="finale-inner">
-        <p className="finale-kicker">Chapter end · {PERSON.name}</p>
-        <h2 id="finale-h" className="finale-type" aria-label="Let's build something">
-          <span>LET'S BUILD</span>
-          <span>SOMETHING</span>
-        </h2>
-        <p className="finale-quote">"Building cool stuff, one algorithm at a time."</p>
-        <div className="finale-cols">
-          <p>
-            <b>Looking for</b>
-            <br />
-            ML internships
-          </p>
-          <p>
-            <b>Based in</b>
-            <br />
-            {PERSON.city}, India
-          </p>
-          <p>
-            <b>Speaks</b>
-            <br />
-            {PERSON.languages.join(", ")}
+        <figure className="finale-photo">
+          <img
+            src="/media/abhishek-portrait.jpg"
+            alt={`${PERSON.name}, smiling, in a red shirt`}
+            width={800}
+            height={1050}
+            loading="lazy"
+            decoding="async"
+          />
+        </figure>
+        <div className="finale-text">
+          <p className="finale-kicker">The river at night · {PERSON.name}</p>
+          <h2 id="finale-h" className="finale-type" aria-label="Let's build something">
+            <span>LET'S BUILD</span>
+            <span>SOMETHING</span>
+          </h2>
+          <p className="finale-quote">"Building cool stuff, one algorithm at a time."</p>
+          <div className="finale-cols">
+            <p>
+              <b>Looking for</b>
+              <br />
+              ML internships
+            </p>
+            <p>
+              <b>Based in</b>
+              <br />
+              {PERSON.city}, India
+            </p>
+            <p>
+              <b>Speaks</b>
+              <br />
+              {PERSON.languages.join(", ")}
+            </p>
+          </div>
+          <div className="contact-panel" role="group" aria-label="Contact">
+            <a className="btn-ink primary" href={mailto("internship")}>
+              Email about an internship
+            </a>
+            <a className="btn-ink" href={PERSON.linkedin} rel="me noopener" target="_blank">
+              LinkedIn
+            </a>
+            <a className="btn-ink" href={PERSON.github} rel="me noopener" target="_blank">
+              GitHub
+            </a>
+            <Link className="btn-ink" to="/resume">
+              Résumé
+            </Link>
+          </div>
+          <p className="finale-mail">
+            or write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
           </p>
         </div>
-        <div className="contact-panel" role="group" aria-label="Contact">
-          <a className="btn-ink primary" href={mailto("internship")}>
-            Email about an internship
-          </a>
-          <a className="btn-ink" href={PERSON.linkedin} rel="me noopener" target="_blank">
-            LinkedIn
-          </a>
-          <a className="btn-ink" href={PERSON.github} rel="me noopener" target="_blank">
-            GitHub
-          </a>
-          <Link className="btn-ink" to="/resume">
-            Résumé
-          </Link>
-        </div>
-        <p className="finale-mail">
-          or write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-        </p>
       </div>
     </section>
   );
@@ -259,7 +271,11 @@ export function Footer() {
             Scott Buckley
           </a>{" "}
           for the forest (both CC BY 4.0). Rainforest recordings by{" "}
-          <a href="https://freesound.org/people/felix.blume/sounds/676675/" rel="noopener" target="_blank">
+          <a
+            href="https://freesound.org/people/felix.blume/sounds/676675/"
+            rel="noopener"
+            target="_blank"
+          >
             Felix Blume
           </a>{" "}
           and{" "}
@@ -270,8 +286,8 @@ export function Footer() {
           >
             Cl&eacute;ment Baudet
           </a>{" "}
-          (CC0). Frogs, wings and other sound effects are made in code for this site. Planet, Moon and
-          Earth maps:{" "}
+          (CC0). Frogs, wings and other sound effects are made in code for this site. Planet, Moon
+          and Earth maps:{" "}
           <a href="https://www.solarsystemscope.com/textures/" rel="noopener" target="_blank">
             Solar System Scope
           </a>{" "}
