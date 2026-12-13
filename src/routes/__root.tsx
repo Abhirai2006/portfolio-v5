@@ -27,7 +27,7 @@ function NotFoundComponent() {
           This panel was never drawn. The story is still where you left it.
         </p>
         <div className="case-actions" style={{ justifyContent: "center" }}>
-          <Link to="/" className="btn-ink primary">
+          <Link to="/amazon" className="btn-ink primary">
             Back to the story
           </Link>
           <a href="/#contact" className="btn-ink">
