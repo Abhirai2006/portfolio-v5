@@ -199,3 +199,188 @@
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------- the Earth chooser (V33, V47) */
+/* Markers ride on the globe (the stage moves them each frame); quiet starlight serif like the notes. */
+.cz-markers {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.cosmos:not([data-on="1"]) .cz-markers,
+.cosmos:not([data-on="1"]) .cz-fade {
+  display: none;
+}
+.cz-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  opacity: 0;
+  display: grid;
+  grid-template-columns: 14px auto;
+  align-items: center;
+  column-gap: 8px;
+  margin: -7px 0 0 -7px; /* the dot's centre sits on the place */
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(255 244 222 / 0.92);
+  font: italic 400 17px/1.1 var(--swash);
+  text-align: left;
+  text-shadow: 0 0 2px #000, 0 0 5px rgb(0 0 0 / 0.95), 0 0 12px rgb(0 0 0 / 0.85);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.cz-marker i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6df 0 22%, rgb(255 196 120 / 0.85) 34%, rgb(255 170 80 / 0) 72%);
+  box-shadow: 0 0 12px 2px rgb(255 190 110 / 0.55);
+  animation: cz-glow 2.6s ease-in-out infinite;
+}
+.cz-marker[data-open="0"] {
+  color: rgb(238 236 230 / 0.62);
+}
+.cz-marker[data-open="0"] i {
+  background: radial-gradient(circle, rgb(240 238 232 / 0.9) 0 20%, rgb(200 210 230 / 0.45) 34%, transparent 70%);
+  box-shadow: 0 0 8px 1px rgb(200 210 230 / 0.3);
+  animation: none;
+}
+.cz-marker .cz-soon {
+  grid-column: 2;
+  display: none;
+}
+.cz-marker[data-focus="1"] .cz-soon {
+  display: block;
+}
+.cz-marker[data-focus="1"] i {
+  transform: scale(1.3);
+}
+.cz-soon {
+  font: 500 10px/1.6 var(--ui);
+  font-style: normal;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgb(238 236 230 / 0.55);
+}
+@keyframes cz-glow {
+  50% {
+    box-shadow: 0 0 18px 5px rgb(255 190 110 / 0.75);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cz-marker i {
+    animation: none;
+  }
+}
+
+/* The plain list of the four (keyboard, phones, no WebGL): where the notes sit, once they have gone. */
+.cz-worlds {
+  position: absolute;
+  left: clamp(20px, 5vw, 64px);
+  bottom: clamp(24px, 9vh, 80px);
+  z-index: 4;
+  color: rgb(255 244 222 / 0.9);
+}
+.cosmos[data-on="1"] .cz-worlds {
+  opacity: 0;
+  visibility: hidden;
+}
+.cosmos[data-on="1"] .cz-worlds[data-show="1"] {
+  visibility: visible;
+}
+.cz-worlds-title {
+  margin: 0 0 10px;
+  font: 500 11px/1 var(--ui);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgb(238 236 230 / 0.6);
+}
+.cz-worlds ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.cz-worlds a,
+.cz-worlds button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: italic 400 clamp(18px, 1.7vw, 22px) / 1.25 var(--swash);
+  text-decoration: none;
+  text-shadow: 0 0 12px rgb(0 0 0 / 0.9);
+  cursor: pointer;
+}
+.cz-worlds a::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffd9a0;
+  box-shadow: 0 0 10px 2px rgb(255 190 110 / 0.6);
+  align-self: center;
+}
+.cz-worlds button {
+  color: rgb(238 236 230 / 0.55);
+  cursor: default;
+}
+.cz-worlds li[data-focus="1"] a,
+.cz-worlds a:hover {
+  color: #fff3d8;
+}
+.cz-worlds a:focus-visible,
+.cz-worlds button:focus-visible {
+  outline: 1px solid rgb(255 214 160 / 0.7);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+/* Without WebGL: the list sits under the title on the still night sky. */
+.cosmos:not([data-on="1"]) .cz-worlds {
+  left: 50%;
+  bottom: 40px;
+  transform: translateX(-50%);
+  text-align: center;
+}
+.cosmos:not([data-on="1"]) .cz-worlds ul {
+  justify-items: center;
+}
+@media (max-width: 600px) {
+  .cz-worlds {
+    left: 20px;
+    right: 20px;
+    bottom: 84px;
+  }
+  .cz-worlds ul {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 14px;
+  }
+  .cz-worlds a,
+  .cz-worlds button {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .cz-worlds a::before {
+    display: none;
+  }
+}
+
+/* The dive ends in black, then the world's own page takes over. */
+.cz-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
