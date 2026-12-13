@@ -3,7 +3,7 @@ import { SITE } from "@/lib/site";
 import ogCover from "@/assets/og-cover.jpg.asset.json";
 import { ForestStory } from "@/components/forest/ForestStory";
 import { ForestExperience } from "@/components/forest/ForestExperience";
-import { Finale, Footer } from "@/components/site/Chrome";
+import { Finale, Footer, WorldsButton } from "@/components/site/Chrome";
 
 // The first world: the Amazon rainforest, where the cosmos lands (V34). His story, projects and contact.
 const TITLE = "The Amazon · Abhishek Rai A, Aspiring ML Engineer · Abhishek's World";
@@ -41,6 +41,7 @@ function Amazon() {
       <a className="skip-link" href="#contact">
         Skip to contact
       </a>
+      <WorldsButton />
       <ForestStory />
       <ForestExperience />
       <Finale />
