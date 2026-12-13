@@ -12,7 +12,8 @@ describe("the cosmos is honest", () => {
   test("the side notes use only the sourced figures", () => {
     // 13.8 billion years (Planck), 380,000 years (recombination), 100–200 million years (first stars).
     // 100 billion stars and 100,000 light-years across, the Sun 26,000 light-years out (NASA).
-    const allowed = new Set(["13.8", "380,000", "100", "200", "100,000", "26,000"]);
+    // The Sun about 4.6 billion years old; Earth about 150 million km from it (NASA).
+    const allowed = new Set(["13.8", "380,000", "100", "200", "100,000", "26,000", "4.6", "150"]);
     const numbers = COSMIC_NOTES.flatMap((n) => `${n.when} ${n.line}`.match(/\d+(?:[.,]\d+)?/g) ?? []);
     expect(numbers.filter((n) => !allowed.has(n))).toEqual([]);
   });
@@ -39,13 +40,22 @@ describe("the cosmos sound is credited", () => {
     }
   });
 
-  test("the Milky Way photograph is credited visibly in the footer", () => {
+  test("every star is a point in space: no painted sky, and no credit for one", () => {
+    // V46: the ESO panorama's stars never moved, so it was removed with its credit.
+    const galaxy = fs.readFileSync("src/cosmos/galaxy.ts", "utf8");
     const footer = fs.readFileSync("src/components/site/Chrome.tsx", "utf8");
-    const sky = fs.readdirSync("public/3d/cosmos").filter((f) => f.startsWith("milky-way-eso"));
-    // eso0932a by ESO/S. Brunier, CC BY 4.0.
-    expect(sky.length).toBeGreaterThan(0);
-    expect(footer).toContain("ESO/S. Brunier");
-    expect(footer).toContain("eso.org/public/images/eso0932a");
+    expect(galaxy).not.toContain("TextureLoader");
+    expect(fs.existsSync("public/3d/cosmos/milky-way-eso.webp")).toBe(false);
+    expect(footer).not.toContain("ESO/S. Brunier");
+  });
+
+  test("the planet maps are credited visibly in the footer", () => {
+    const footer = fs.readFileSync("src/components/site/Chrome.tsx", "utf8");
+    const maps = fs.readdirSync("public/3d/solar");
+    // Solar System Scope textures, CC BY 4.0.
+    expect(maps.length).toBeGreaterThan(0);
+    expect(footer).toContain("Solar System Scope");
+    expect(footer).toContain("solarsystemscope.com/textures");
   });
 
   test("sound only starts from a click, tap or key (never on load or scroll)", () => {
