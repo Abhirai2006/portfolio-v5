@@ -91,6 +91,7 @@ export class ForestStage {
           descent.update(p, t, lens);
           o.info.stray = descent.stray();
           o.info.slow = descent.slow();
+          o.info.frogNotes = descent.frogNotes();
           return lens;
         };
         pmrem.dispose();
