@@ -246,11 +246,11 @@ export function Footer() {
           <a href="https://www.scottbuckley.com.au/library/penumbra/" rel="noopener" target="_blank">
             Scott Buckley
           </a>{" "}
-          (CC BY 4.0). Sound effects are made in code for this site. Milky Way panorama:{" "}
-          <a href="https://www.eso.org/public/images/eso0932a/" rel="noopener" target="_blank">
-            ESO/S. Brunier
+          (CC BY 4.0). Sound effects are made in code for this site. Planet, Moon and Earth maps:{" "}
+          <a href="https://www.solarsystemscope.com/textures/" rel="noopener" target="_blank">
+            Solar System Scope
           </a>{" "}
-          (CC BY 4.0).
+          (CC BY 4.0, from NASA data).
         </p>
       </div>
     </footer>
