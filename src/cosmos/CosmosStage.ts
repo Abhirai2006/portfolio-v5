@@ -70,6 +70,21 @@ export class CosmosStage {
 
   /** Called after each frame with the eased progress (the sound follows the picture, not the raw scroll). */
   onFrame: ((c: number, dt: number) => void) | null = null;
+  /** Called after each frame with the Earth chooser's state (V33): markers, the dive and its fade. */
+  onWorlds: ((w: ReturnType<typeof buildSolar>["worlds"]) => void) | null = null;
+
+  /** Hovering or focusing a world turns the globe to it (null: back to its slow spin). */
+  focusWorld(id: Parameters<ReturnType<typeof buildSolar>["focus"]>[0]) {
+    this.solar.focus(id);
+  }
+  /** Choosing a world: the globe turns it to face us and the camera falls straight to it. */
+  diveTo(id: Parameters<ReturnType<typeof buildSolar>["dive"]>[0]) {
+    return new Promise<void>((done) => this.solar.dive(id, done));
+  }
+  /** How far into the dive's fall we are (0..1), for the sound. */
+  get fall() {
+    return this.solar.worlds.fall;
+  }
 
   /** Journey position: 0..1 the Big Bang, 1..2 the flight into our galaxy (V43), 2..3 the Sun to Earth (V32). */
   setProgress(c: number) {
@@ -116,6 +131,7 @@ export class CosmosStage {
     this.renderer.render(this.words.scene, this.words.camera);
     this.renderer.autoClear = true;
     this.onFrame?.(this.c, dt);
+    this.onWorlds?.(this.solar.worlds);
   }
 
   dispose() {
