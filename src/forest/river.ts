@@ -1,0 +1,327 @@
+/**
+ * The finale (DECISIONS V53): a forest stream at night, with fireflies over it and their reflections
+ * in the water. Built with everything else, so the stream and the fireflies are in the world from the
+ * first frame (seen from the canopy too); the finale only brings the camera to the bank and the night.
+ *
+ *   stream      a meandering band cut out of the leaf-litter ground (its edges darkened, wet), with a
+ *               dark, glossy water surface a few centimetres below; anything planted in its bed is
+ *               cleared when the scene is built
+ *   fireflies   small lights that drift and flash: a short double pulse, then dark for a few seconds,
+ *               each on its own rhythm; mirrored in the water where they hover over it
+ *   night       the sun becomes a dim, cold moon, the sky photo and the air go dark blue
+ */
+import * as THREE from "three";
+import { rng } from "./physics";
+
+export type RiverOpts = {
+  /** A point on the stream's centre line, and the direction it runs. */
+  center: THREE.Vector3;
+  along: THREE.Vector3;
+  halfWidth: number;
+  lite: boolean;
+  /** Prepared understory plants for the banks (from the opening's pool). */
+  understory: (r: number, shrub: boolean) => THREE.Object3D;
+};
+
+const WATER_Y = -0.05;
+const MEANDER = 1.6;
+const WAVE = 0.045;
+const LENGTH = 170;
+
+export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
+  const rand = rng(911);
+  const C = opts.center.clone().setY(0);
+  const A = opts.along.clone().setY(0).normalize();
+  const N = new THREE.Vector3(-A.z, 0, A.x);
+  const HW = opts.halfWidth;
+
+  /** Ground point → (s along the stream, d across it from the meandering centre line). */
+  const local = (x: number, z: number) => {
+    const dx = x - C.x;
+    const dz = z - C.z;
+    const s = dx * A.x + dz * A.z;
+    return { s, d: dx * N.x + dz * N.z - MEANDER * Math.sin(s * WAVE) };
+  };
+  const at = (s: number, d: number, y = 0, out = new THREE.Vector3()) => {
+    const dd = d + MEANDER * Math.sin(s * WAVE);
+    return out.set(C.x + A.x * s + N.x * dd, y, C.z + A.z * s + N.z * dd);
+  };
+  const uniforms = {
+    uC: { value: new THREE.Vector2(C.x, C.z) },
+    uA: { value: new THREE.Vector2(A.x, A.z) },
+    uHW: { value: HW },
+    uTime: { value: 0 },
+  };
+  const riverGLSL = `uniform vec2 uC; uniform vec2 uA; uniform float uHW;
+    float riverD(vec2 p){ vec2 q = p - uC; float s = dot(q, uA);
+      return abs(dot(q, vec2(-uA.y, uA.x)) - ${MEANDER.toFixed(2)} * sin(s * ${WAVE.toFixed(3)})); }
+    bool inRiverLen(vec2 p){ return abs(dot(p - uC, uA)) < ${LENGTH.toFixed(1)}; }`;
+
+  // ── The bed: cut out of the ground, banks darkened where the litter is wet ─────────────────────
+  const ground = scene.children.find((o) => {
+    const g = (o as THREE.Mesh).geometry as THREE.PlaneGeometry | undefined;
+    return g?.type === "PlaneGeometry" && g.parameters.width >= 400;
+  }) as THREE.Mesh | undefined;
+  if (ground) {
+    const mat = ground.material as THREE.MeshStandardMaterial;
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, uniforms);
+      sh.vertexShader =
+        "varying vec2 vRiv;\n" +
+        sh.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\n vRiv = (modelMatrix * vec4(transformed, 1.0)).xz;",
+        );
+      sh.fragmentShader =
+        "varying vec2 vRiv;\n" +
+        riverGLSL +
+        "\n" +
+        sh.fragmentShader
+          .replace(
+            "#include <clipping_planes_fragment>",
+            "#include <clipping_planes_fragment>\n float rd = inRiverLen(vRiv) ? riverD(vRiv) : 1e4;\n if (rd < uHW) discard;",
+          )
+          .replace(
+            "#include <map_fragment>",
+            "#include <map_fragment>\n diffuseColor.rgb *= mix(0.42, 1.0, smoothstep(uHW, uHW + 1.3, rd));",
+          );
+    };
+    mat.customProgramCacheKey = () => "forest-ground-river";
+    mat.needsUpdate = true;
+  }
+
+  // ── The water: a ribbon along the stream, a little below the ground, glossy and nearly black ────
+  const step = 1.5;
+  const rows = Math.floor((LENGTH * 2) / step) + 1;
+  const pos = new Float32Array(rows * 2 * 3);
+  const idx: number[] = [];
+  const v = new THREE.Vector3();
+  for (let i = 0; i < rows; i++) {
+    const s = -LENGTH + i * step;
+    at(s, -(HW + 0.5), WATER_Y, v).toArray(pos, i * 6);
+    at(s, HW + 0.5, WATER_Y, v).toArray(pos, i * 6 + 3);
+    if (i > 0) {
+      const a = (i - 1) * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+  const wg = new THREE.BufferGeometry();
+  wg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  wg.setIndex(idx);
+  wg.computeVertexNormals(); // (a, a+1, a+2) winds counter-clockwise seen from above: faces up
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: 0x071210,
+    roughness: 0.14,
+    metalness: 0,
+    transparent: true,
+    opacity: 0.86,
+  });
+  waterMat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uniforms);
+    sh.vertexShader =
+      "varying vec2 vRiv;\n" +
+      sh.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n vRiv = (modelMatrix * vec4(transformed, 1.0)).xz;",
+      );
+    sh.fragmentShader =
+      "varying vec2 vRiv;\nuniform float uTime;\n" +
+      sh.fragmentShader.replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+        vec2 rp = vRiv;
+        vec3 wn = vec3(
+          0.012 * sin(rp.x * 2.3 + uTime * 0.9) + 0.007 * sin(rp.y * 5.1 - uTime * 1.3),
+          1.0,
+          0.012 * cos(rp.y * 2.7 - uTime * 0.7) + 0.007 * cos(rp.x * 4.3 + uTime * 1.1));
+        normal = normalize(mix(normal, normalize((viewMatrix * vec4(normalize(wn), 0.0)).xyz), 0.6));`,
+      );
+  };
+  waterMat.customProgramCacheKey = () => "forest-river-water";
+  const water = new THREE.Mesh(wg, waterMat);
+  water.renderOrder = 2;
+  water.receiveShadow = true;
+  water.frustumCulled = false;
+  scene.add(water);
+
+  // ── Fireflies, and their reflections ───────────────────────────────────────────────────────────
+  const count = opts.lite ? 110 : 220;
+  const home = new Float32Array(count * 3);
+  const seed = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) {
+    const nearWater = rand() < 0.75;
+    const s = nearWater ? (rand() * 2 - 1) * 16 : (rand() * 2 - 1) * 34;
+    const d = nearWater ? (rand() * 2 - 1) * (HW + 3) : (rand() * 2 - 1) * (HW + 14);
+    const y = nearWater ? 0.25 + Math.pow(rand(), 1.6) * 1.9 : 0.4 + rand() * 3.2;
+    at(s, d, y, v).toArray(home, i * 3);
+    seed[i * 4] = rand() * 100; // phase
+    seed[i * 4 + 1] = 3.2 + rand() * 3.2; // seconds between flashes
+    seed[i * 4 + 2] = 0.25 + rand() * 0.6; // wander radius, m
+    seed[i * 4 + 3] = 0.6 + rand() * 0.7; // wander speed
+  }
+  const fg = new THREE.BufferGeometry();
+  fg.setAttribute("position", new THREE.BufferAttribute(home, 3));
+  fg.setAttribute("aSeed", new THREE.BufferAttribute(seed, 4));
+  const flyUniforms = {
+    ...uniforms,
+    uSize: { value: 400 },
+    uGlow: { value: 0.2 },
+    uMirror: { value: 0 },
+  };
+  const flyMat = (mirror: boolean) =>
+    new THREE.ShaderMaterial({
+      uniforms: { ...flyUniforms, uMirror: { value: mirror ? 1 : 0 } },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `${riverGLSL}
+        uniform float uTime; uniform float uSize; uniform float uGlow; uniform float uMirror;
+        attribute vec4 aSeed; varying float vA; varying float vCore;
+        void main(){
+          float t = uTime * aSeed.w + aSeed.x;
+          vec3 p = position + vec3(
+            sin(t * 0.31 + aSeed.x) * aSeed.z + sin(t * 0.73) * 0.2,
+            sin(t * 0.47 + aSeed.y) * 0.3,
+            cos(t * 0.29 + aSeed.y) * aSeed.z + cos(t * 0.61) * 0.2);
+          // A short double pulse, then dark (a faint glow stays) until the next.
+          float ph = mod(uTime + aSeed.x, aSeed.y);
+          float flash = exp(-pow((ph - 0.3) / 0.11, 2.0)) + 0.55 * exp(-pow((ph - 0.72) / 0.09, 2.0));
+          float a = 0.22 + flash;
+          if (uMirror > 0.5) {
+            float over = 1.0 - smoothstep(uHW - 0.6, uHW, riverD(p.xz));
+            p.y = 2.0 * ${WATER_Y.toFixed(3)} - p.y;
+            p.x += sin(uTime * 1.4 + p.z * 2.0) * 0.025;
+            a *= 0.42 * over;
+          }
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          float dist = max(0.2, -mv.z);
+          gl_PointSize = clamp(uSize * (0.6 + 0.6 * flash) / dist, 3.0, 64.0);
+          vA = a * uGlow * exp(-dist * 0.03);
+          vCore = flash;
+        }`,
+      fragmentShader: `varying float vA; varying float vCore;
+        void main(){
+          vec2 q = gl_PointCoord - 0.5; float r2 = dot(q, q) * 4.0;
+          float core = exp(-r2 * 22.0); float halo = exp(-r2 * 3.0) * 0.55;
+          float a = (core + halo) * vA;
+          if (a < 0.002) discard;
+          vec3 c = vec3(0.78, 1.0, 0.3) * a * 3.2 + vec3(1.0, 1.0, 0.85) * core * vA * vCore * 0.8;
+          gl_FragColor = vec4(c, 1.0);
+        }`,
+    });
+  const flies = new THREE.Points(fg, flyMat(false));
+  const mirrored = new THREE.Points(fg, flyMat(true));
+  for (const p of [flies, mirrored]) p.frustumCulled = false;
+  flies.renderOrder = 3;
+  mirrored.renderOrder = 1;
+  scene.add(mirrored, flies);
+  const flyMats = [flies.material, mirrored.material] as THREE.ShaderMaterial[];
+
+  // ── Banks: plants along both sides, none in the camera's way in ─────────────────────────────────
+  /** Plant the banks, keeping clear of the given lines on the ground (the camera's way in). */
+  function plantBanks(keepClear: [THREE.Vector3, THREE.Vector3][]) {
+    const clearOf = (x: number, z: number, r: number) =>
+      keepClear.every(([a, b]) => {
+        const abx = b.x - a.x;
+        const abz = b.z - a.z;
+        const t = Math.min(
+          1,
+          Math.max(0, ((x - a.x) * abx + (z - a.z) * abz) / Math.max(1e-6, abx * abx + abz * abz)),
+        );
+        return Math.hypot(x - (a.x + abx * t), z - (a.z + abz * t)) >= r;
+      });
+    const nBank = opts.lite ? 22 : 40;
+    for (let tries = 0, placed = 0; placed < nBank && tries < 400; tries++) {
+      const s = (rand() * 2 - 1) * 30;
+      const side = rand() < 0.5 ? -1 : 1;
+      const d = side * (HW + 0.35 + rand() * 2.6);
+      at(s, d, 0, v);
+      if (!clearOf(v.x, v.z, 1.4)) continue;
+      const shrub = rand() < 0.3;
+      const o = opts.understory(rand(), shrub);
+      o.position.copy(v);
+      o.rotation.y = rand() * Math.PI * 2;
+      o.scale.setScalar(shrub ? 0.9 + rand() * 0.6 : 1.1 + rand() * 1.3);
+      o.userData.riverBank = true;
+      scene.add(o);
+      placed++;
+    }
+  }
+
+  /** Clear the stream bed: anything planted in it (from the forest built before) is taken out. */
+  function clearBed() {
+    const inBed = (x: number, z: number, margin: number) => {
+      const l = local(x, z);
+      return Math.abs(l.s) < LENGTH && Math.abs(l.d) < HW + margin;
+    };
+    const m = new THREE.Matrix4();
+    const p = new THREE.Vector3();
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    scene.traverse((o) => {
+      const inst = o as THREE.InstancedMesh;
+      if (inst.isInstancedMesh) {
+        inst.updateMatrixWorld(true);
+        let changed = false;
+        for (let i = 0; i < inst.count; i++) {
+          inst.getMatrixAt(i, m);
+          p.setFromMatrixPosition(m).applyMatrix4(inst.matrixWorld);
+          if (inBed(p.x, p.z, 0.4)) {
+            inst.setMatrixAt(i, zero);
+            changed = true;
+          }
+        }
+        if (changed) inst.instanceMatrix.needsUpdate = true;
+      }
+    });
+    for (const o of [...scene.children]) {
+      if (o === ground || o === water || o === flies || o === mirrored || o.userData.riverBank)
+        continue;
+      if ((o as THREE.Light).isLight || (o as THREE.InstancedMesh).isInstancedMesh) continue;
+      if (o.renderOrder === -10) continue; // the sky
+      if (o.position.lengthSq() === 0) continue; // whole-scene groups placed at the origin
+      if (inBed(o.position.x, o.position.z, 0.8)) o.visible = false;
+    }
+  }
+
+  // ── Night ──────────────────────────────────────────────────────────────────────────────────────
+  const hemi = scene.children.find((o) => (o as THREE.HemisphereLight).isHemisphereLight) as
+    THREE.HemisphereLight | undefined;
+  const hemiBase = hemi
+    ? { i: hemi.intensity, c: hemi.color.clone(), g: hemi.groundColor.clone() }
+    : null;
+  const dome = scene.children.find((o) => o.renderOrder === -10) as THREE.Mesh | undefined;
+  const domeU = (dome?.material as THREE.ShaderMaterial | undefined)?.uniforms;
+  const domeBase = domeU ? { i: domeU.uIntensity.value as number } : null;
+  const domeFog = domeU ? (domeU.uFog.value as THREE.Color).clone() : null;
+  if (domeU && domeFog) domeU.uFog.value = domeFog.clone();
+  const nightSky = new THREE.Color(0x0b1626);
+  const nightHemi = new THREE.Color(0x8aa2d6);
+  const nightGround = new THREE.Color(0x070a08);
+
+  /** 0 = day as the opening built it, 1 = night on the stream. */
+  function setNight(n: number) {
+    if (hemi && hemiBase) {
+      hemi.intensity = THREE.MathUtils.lerp(hemiBase.i, 0.34, n);
+      hemi.color.copy(hemiBase.c).lerp(nightHemi, n);
+      hemi.groundColor.copy(hemiBase.g).lerp(nightGround, n);
+    }
+    if (domeU && domeBase && domeFog) {
+      domeU.uIntensity.value = THREE.MathUtils.lerp(domeBase.i, 0.06, n);
+      (domeU.uFog.value as THREE.Color).copy(domeFog).lerp(nightSky, n);
+    }
+    for (const m of flyMats) m.uniforms.uGlow.value = 0.15 + 0.85 * n;
+  }
+
+  /** Per frame: time (s), and the pixel scale of the lens (for the fireflies' size). */
+  function update(time: number, camera: THREE.PerspectiveCamera, heightPx: number) {
+    uniforms.uTime.value = time;
+    const px = heightPx / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+    for (const m of flyMats) {
+      m.uniforms.uTime.value = time;
+      m.uniforms.uSize.value = 0.17 * px;
+    }
+  }
+
+  return { at, local, setNight, update, plantBanks, clearBed, nightSky, halfWidth: HW };
+}
