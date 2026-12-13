@@ -9,6 +9,27 @@
         "looking for ML internships",
         "Abhishek's",
         "World",
+        "Choose a world",
+        "Amazon rainforest",
+        "/amazon",
+        "SOMETHING",
+        "https://github.com/Abhirai2006",
+        "https://www.linkedin.com/in/abhishek-rai-a-00067238b/",
+        "Anime shelf",
+        "Reviews",
+        "Solar System Scope",
+        "Scott Buckley"
+      ]
+    },
+    {
+      "path": "/amazon",
+      "a11yChecks": true,
+      "settleMs": 2500,
+      "mustContain": [
+        "Abhishek Rai A",
+        "looking for ML internships",
+        "Abhishek's",
+        "World",
         "Where it starts",
         "Mangaluru",
         "typist",
