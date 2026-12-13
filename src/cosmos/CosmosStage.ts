@@ -90,6 +90,10 @@ export class CosmosStage {
   setProgress(c: number) {
     if (!this.pinned) this.target = c;
   }
+  /** Land at c at once, with no flight through what lies before (coming back from a world). */
+  jump(c: number) {
+    if (!this.pinned) this.c = this.target = c;
+  }
 
   private resize = () => {
     const w = this.canvas.clientWidth || innerWidth;
