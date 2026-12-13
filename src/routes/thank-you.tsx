@@ -42,7 +42,7 @@ function ThankYouPage() {
           kindness behind. It means more than a metric ever could.
         </p>
         <div className="case-actions" style={{ justifyContent: "center" }}>
-          <Link to="/" className="btn-ink primary">
+          <Link to="/amazon" className="btn-ink primary">
             Back to the story
           </Link>
           <Link to="/reviews" className="btn-ink">
