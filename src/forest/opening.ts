@@ -39,6 +39,8 @@ export type FrameInfo = {
   stray?: { x: number; y: number; visible: boolean };
   /** Chapter 05: how slowed down time is (0 = real time, 1 = slowed), for the "slowed down" tag. */
   slow?: number;
+  /** Frog notes begun this frame (place across the arc, −1..1), for the sound. */
+  frogNotes?: number[];
   /** The kapok loads after the opening starts. */
   treeLoaded: boolean;
 };
