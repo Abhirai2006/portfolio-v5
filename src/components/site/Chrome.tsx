@@ -243,10 +243,35 @@ export function Footer() {
             Poly Haven
           </a>{" "}
           (CC0). Music: &ldquo;Penumbra&rdquo; by{" "}
-          <a href="https://www.scottbuckley.com.au/library/penumbra/" rel="noopener" target="_blank">
+          <a
+            href="https://www.scottbuckley.com.au/library/penumbra/"
+            rel="noopener"
+            target="_blank"
+          >
             Scott Buckley
           </a>{" "}
-          (CC BY 4.0). Sound effects are made in code for this site. Planet, Moon and Earth maps:{" "}
+          for the cosmos and &ldquo;Memories of Stone&rdquo; by{" "}
+          <a
+            href="https://www.scottbuckley.com.au/library/memories-of-stone/"
+            rel="noopener"
+            target="_blank"
+          >
+            Scott Buckley
+          </a>{" "}
+          for the forest (both CC BY 4.0). Rainforest recordings by{" "}
+          <a href="https://freesound.org/people/felix.blume/sounds/676675/" rel="noopener" target="_blank">
+            Felix Blume
+          </a>{" "}
+          and{" "}
+          <a
+            href="https://freesound.org/people/Cl%C3%A9ment_Baudet/sounds/871624/"
+            rel="noopener"
+            target="_blank"
+          >
+            Cl&eacute;ment Baudet
+          </a>{" "}
+          (CC0). Frogs, wings and other sound effects are made in code for this site. Planet, Moon and
+          Earth maps:{" "}
           <a href="https://www.solarsystemscope.com/textures/" rel="noopener" target="_blank">
             Solar System Scope
           </a>{" "}
@@ -266,14 +291,109 @@ export function PageNav() {
         <span>ABHISHEK'S WORLD</span>
       </Link>
       <nav aria-label="Main">
-        <Link to="/amazon">
-          Story
-        </Link>
+        <Link to="/amazon">Story</Link>
         <Link to="/resume">Résumé</Link>
         <Link to="/anime">Anime</Link>
         <Link to="/reviews">Reviews</Link>
         <a href="/#contact">Contact</a>
       </nav>
     </header>
+  );
+}
+
+/**
+ * The home page's slim footer, under "Choose a world": links, the honesty line, and the credits
+ * the cosmos needs (CC BY music and planet maps). No "Let's build" here; each world ends with its own.
+ */
+export function SlimFooter() {
+  return (
+    <footer className="slim-footer">
+      <nav className="slim-links" aria-label="Footer">
+        <Link to="/resume">Résumé</Link>
+        <Link to="/anime">Anime shelf</Link>
+        <Link to="/reviews">Reviews</Link>
+        <a href={`mailto:${CONTACT_EMAIL}`}>Email</a>
+        <a href={PERSON.github} rel="me noopener" target="_blank">
+          GitHub
+        </a>
+        <a href={PERSON.linkedin} rel="me noopener" target="_blank">
+          LinkedIn
+        </a>
+      </nav>
+      <p className="slim-credits">
+        {PERSON.name}. The ML work is his; the web layer was built with AI as a copilot. Music:{" "}
+        &ldquo;Penumbra&rdquo; by{" "}
+        <a href="https://www.scottbuckley.com.au/library/penumbra/" rel="noopener" target="_blank">
+          Scott Buckley
+        </a>{" "}
+        (
+        <a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          rel="noopener license"
+          target="_blank"
+        >
+          CC BY 4.0
+        </a>
+        ). Planet, Moon and Earth maps:{" "}
+        <a href="https://www.solarsystemscope.com/textures/" rel="noopener" target="_blank">
+          Solar System Scope
+        </a>{" "}
+        (CC BY 4.0, from NASA data). Sound effects are made in code for this site.
+      </p>
+    </footer>
+  );
+}
+
+/** On every world page: a small globe button, top-left, back to the end of home ("Choose a world"). */
+export function WorldsButton() {
+  return (
+    <Link to="/" hash="worlds" className="worlds-btn" aria-label="Back to all worlds">
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <ellipse cx="12" cy="12" rx="4" ry="9" />
+        <path d="M3 12h18M5 7.5h14M5 16.5h14" />
+      </svg>
+      <span>All worlds</span>
+    </Link>
+  );
+}
+
+/** The waveform from his sketch: seven rounded bars, heights as drawn (CSS sways them while on). */
+const WAVE = [
+  [1.5, 4.2],
+  [5.5, 7.2],
+  [9.5, 4.7],
+  [13.5, 5.8],
+  [17.5, 9],
+  [21.5, 5.8],
+  [25.5, 4.6],
+] as const;
+
+export function SpeakerIcon({ on }: { on: boolean }) {
+  return (
+    <svg
+      className="cz-wave"
+      data-on={on ? "1" : "0"}
+      width="22"
+      height="20"
+      viewBox="0 0 27 20"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+    >
+      {WAVE.map(([x, h]) => (
+        <line key={x} x1={x} x2={x} y1={10 - h} y2={10 + h} />
+      ))}
+    </svg>
   );
 }
