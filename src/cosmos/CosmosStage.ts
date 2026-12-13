@@ -10,6 +10,7 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { buildBang, type BangTier } from "./bang";
 import { buildGalaxy } from "./galaxy";
+import { buildSolar } from "./solar";
 import { COSMIC_NOTES } from "./timeline";
 import { CosmicWords } from "./words";
 
@@ -22,6 +23,7 @@ export class CosmosStage {
   private bloom: UnrealBloomPass;
   private bang: ReturnType<typeof buildBang>;
   private galaxy: ReturnType<typeof buildGalaxy>;
+  private solar: ReturnType<typeof buildSolar>;
   private words: CosmicWords;
   private target = 0;
   private c = 0;
@@ -45,6 +47,13 @@ export class CosmosStage {
     this.renderer.setClearColor(0x000000, 1);
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
+    // The solar system (V32) has its own scale (astronomical units) and camera, drawn over the
+    // galaxy's sky; same direction of view, so the two line up.
+    this.solar = buildSolar(opts.tier);
+    const solarPass = new RenderPass(this.solar.scene, this.solar.camera);
+    solarPass.clear = false;
+    solarPass.clearDepth = true;
+    this.composer.addPass(solarPass);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.45, 1.0);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
@@ -62,7 +71,7 @@ export class CosmosStage {
   /** Called after each frame with the eased progress (the sound follows the picture, not the raw scroll). */
   onFrame: ((c: number, dt: number) => void) | null = null;
 
-  /** Journey position: 0..1 is the Big Bang, 1..2 the flight into our galaxy (V43). */
+  /** Journey position: 0..1 the Big Bang, 1..2 the flight into our galaxy (V43), 2..3 the Sun to Earth (V32). */
   setProgress(c: number) {
     if (!this.pinned) this.target = c;
   }
@@ -74,8 +83,9 @@ export class CosmosStage {
     this.renderer.setSize(w, h, false);
     this.composer.setPixelRatio(this.renderer.getPixelRatio());
     this.composer.setSize(w, h);
-    this.camera.aspect = w / h;
+    this.camera.aspect = this.solar.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.solar.camera.updateProjectionMatrix();
   };
 
   private loop = () => {
@@ -91,8 +101,13 @@ export class CosmosStage {
     const pr = this.renderer.getPixelRatio();
     const view = { w: this.size.w * pr, h: this.size.h * pr };
     const g = Math.min(1, Math.max(0, this.c - 1));
-    this.bang.update(Math.min(1, this.c), this.clock.elapsedTime, view);
-    this.galaxy.update(Math.min(1, this.c), g, view);
+    const s = Math.min(1, Math.max(0, this.c - 2));
+    const t = this.clock.elapsedTime;
+    this.bang.update(Math.min(1, this.c), t, view);
+    // The Sun appears as the bright star dead ahead over the last moments in the galaxy.
+    this.solar.update(s, Math.min(1, Math.max(0, (g - 0.9) / 0.1)), t, view);
+    // From the solar part on, the galaxy's camera follows the solar one, so its stars keep moving.
+    this.galaxy.update(Math.min(1, this.c), g, view, this.solar.skyDim, s > 0 ? this.solar.camera : null);
     this.bang.fade(this.galaxy.webFade());
     this.composer.render(dt);
     // The words (V40), drawn over the finished frame so they stay crisp.
@@ -108,6 +123,7 @@ export class CosmosStage {
     removeEventListener("resize", this.resize);
     this.bang.dispose();
     this.galaxy.dispose();
+    this.solar.dispose();
     this.words.dispose();
     this.composer.dispose();
     this.renderer.dispose();
