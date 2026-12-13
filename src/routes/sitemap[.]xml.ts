@@ -5,6 +5,7 @@ import { SITE } from "@/lib/site";
 // Built from PROJECTS so a new case study is listed as soon as it is added.
 const PAGES: { path: string; priority: string }[] = [
   { path: "/", priority: "1.0" },
+  { path: "/amazon", priority: "0.9" },
   { path: "/resume", priority: "0.9" },
   { path: "/anime", priority: "0.7" },
   { path: "/reviews", priority: "0.6" },
