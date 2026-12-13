@@ -7,10 +7,12 @@
  * galaxy, 2..3 the Sun to Earth); ?tier=lite|static forces a tier.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import type { CosmosStage } from "@/cosmos/CosmosStage";
 import { CosmosSound } from "@/cosmos/sound";
 import { PERSON } from "@/lib/facts";
 import { BANG_VH, COSMIC_NOTES, GALAXY_VH, SOLAR_VH } from "@/cosmos/timeline";
+import { WORLDS, type World } from "@/cosmos/worlds";
 
 /** "Penumbra" by Scott Buckley (CC BY 4.0), V39; streamed only once sound is on. */
 const MUSIC = "/audio/cosmos/penumbra.mp3";
@@ -51,13 +53,20 @@ export function CosmosExperience() {
   const [sound, setSound] = useState<"off" | "on" | "waiting">("off");
   const stageRef = useRef<CosmosStage | null>(null);
   const soundRef = useRef<CosmosSound | null>(null);
+  // The Earth chooser: markers follow the globe each frame (set directly, no re-render).
+  const worldsRef = useRef<HTMLDivElement>(null);
+  const markersRef = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const fadeRef = useRef<HTMLDivElement>(null);
+  const [focused, setFocused] = useState<World["id"] | null>(null);
+  const [diving, setDiving] = useState(false);
+  const navigate = useNavigate();
 
   // Must run inside a click/tap/key handler: browsers only let sound start there (V36).
   const startSound = useCallback(() => {
     if (!soundRef.current) {
       const snd = new CosmosSound(MUSIC);
       soundRef.current = snd;
-      if (stageRef.current) stageRef.current.onFrame = (c, dt) => snd.update(c, dt);
+      if (stageRef.current) stageRef.current.onFrame = feed(snd, stageRef.current);
     } else soundRef.current.setMuted(false);
     setSound("on");
     try {
@@ -115,7 +124,24 @@ export function CosmosExperience() {
       (window as unknown as { __cosmos: unknown }).__cosmos = stage;
       stageRef.current = stage;
       const snd = soundRef.current;
-      if (snd) stage.onFrame = (c, dt) => snd.update(c, dt);
+      if (snd) stage.onFrame = feed(snd, stage);
+      stage.onWorlds = (w) => {
+        const box = worldsRef.current;
+        if (!box) return;
+        box.dataset.show = w.show > 0.02 ? "1" : "0";
+        box.style.opacity = String(w.show);
+        const W = section.current?.querySelector(".cz-sticky")?.clientWidth ?? innerWidth;
+        const H = section.current?.querySelector(".cz-sticky")?.clientHeight ?? innerHeight;
+        for (const p of w.pts) {
+          const el = markersRef.current.get(p.id);
+          if (!el) continue;
+          const o = w.show * p.front;
+          el.style.opacity = String(o);
+          el.style.visibility = o > 0.02 ? "visible" : "hidden";
+          el.style.transform = `translate(${((p.x + 1) / 2) * W}px, ${((1 - p.y) / 2) * H}px)`;
+        }
+        if (fadeRef.current) fadeRef.current.style.opacity = String(w.fade);
+      };
       await stage.ready;
       if (!alive) return stage.dispose();
       setOn(true);
@@ -164,6 +190,27 @@ export function CosmosExperience() {
     };
   }, []);
 
+  // Hover, focus or tap a world: the globe turns to it. The Amazon dives in; the others are not
+  // built yet and only say so.
+  const hover = (id: World["id"] | null) => {
+    if (diving) return;
+    setFocused(id);
+    stageRef.current?.focusWorld(id);
+  };
+  const choose = (w: World, e: { preventDefault(): void }) => {
+    if (!w.href) {
+      e.preventDefault();
+      hover(w.id);
+      return;
+    }
+    const stage = stageRef.current;
+    if (!stage || diving) return; // no WebGL: the link simply goes there
+    e.preventDefault();
+    setDiving(true);
+    setFocused(w.id);
+    stage.diveTo(w.id).then(() => navigate({ to: w.href! }));
+  };
+
   return (
     <section
       ref={section}
@@ -196,6 +243,63 @@ export function CosmosExperience() {
             Sound on
           </button>
         )}
+        <div className="cz-markers" aria-hidden="true">
+          {WORLDS.map((w) => (
+            <button
+              key={w.id}
+              type="button"
+              tabIndex={-1}
+              className="cz-marker"
+              data-open={w.href ? "1" : "0"}
+              data-focus={focused === w.id ? "1" : "0"}
+              ref={(el) => {
+                if (el) markersRef.current.set(w.id, el);
+                else markersRef.current.delete(w.id);
+              }}
+              onPointerEnter={() => hover(w.id)}
+              onPointerLeave={() => hover(null)}
+              onClick={(e) => choose(w, e)}
+            >
+              <i />
+              <span className="cz-marker-name">{w.name}</span>
+              {!w.href && <span className="cz-soon">Coming soon</span>}
+            </button>
+          ))}
+        </div>
+        <nav className="cz-worlds" ref={worldsRef} data-show="0" aria-label="Choose a world">
+          <p className="cz-worlds-title">Choose a world</p>
+          <ul>
+            {WORLDS.map((w) => (
+              <li key={w.id} data-focus={focused === w.id ? "1" : "0"}>
+                {w.href ? (
+                  <a
+                    href={w.href}
+                    onPointerEnter={() => hover(w.id)}
+                    onPointerLeave={() => hover(null)}
+                    onFocus={() => hover(w.id)}
+                    onBlur={() => hover(null)}
+                    onClick={(e) => choose(w, e)}
+                  >
+                    {w.name}
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    aria-disabled="true"
+                    onPointerEnter={() => hover(w.id)}
+                    onPointerLeave={() => hover(null)}
+                    onFocus={() => hover(w.id)}
+                    onBlur={() => hover(null)}
+                    onClick={(e) => choose(w, e)}
+                  >
+                    {w.name} <span className="cz-soon">Coming soon</span>
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="cz-fade" ref={fadeRef} aria-hidden="true" />
         <p className="cz-hint" aria-hidden="true">
           <span>Scroll</span>
           <i />
@@ -214,6 +318,14 @@ export function CosmosExperience() {
       </button>
     </section>
   );
+}
+
+/** Each frame: the sound follows the picture, and the dive's fall. */
+function feed(snd: CosmosSound, stage: CosmosStage) {
+  return (c: number, dt: number) => {
+    snd.fall = stage.fall;
+    snd.update(c, dt);
+  };
 }
 
 function HeadphonesIcon() {
