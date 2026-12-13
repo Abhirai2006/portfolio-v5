@@ -7,10 +7,12 @@
  *   descending        the day bed darkens a little as the camera goes down from the canopy to the floor
  *   chapter 04        each tree frog's note is heard as its vocal sac fills (events from chorus.ts)
  *   chapter 05        the hummingbird's wing hum; as time slows (the "slowed down" tag), so do its wings
- *   from NIGHT_FROM   the day fades into the night recording
+ *   the finale        as night falls on the stream, the day fades into the night recording
  *
  * Browsers only let sound start inside a click, tap or key press (or after one on the same page).
  */
+
+import { FINALE_AT } from "./layout";
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -25,8 +27,8 @@ export const FOREST_AUDIO = {
   day: "/audio/forest/amazon-day.mp3",
   night: "/audio/forest/amazon-night.mp3",
 };
-/** Where the day starts to give way to the night (global progress g; the night chapters come last). */
-export const NIGHT_FROM = 8.4;
+/** Where the day starts to give way to the night (global progress g): the finale, the stream. */
+export const NIGHT_FROM = FINALE_AT;
 
 const MASTER = 0.9;
 const MUSIC = 0.5;
@@ -231,7 +233,7 @@ export class ForestSound {
    */
   update(g: number, dt: number, info: { frogNotes?: number[]; slow?: number }) {
     if (this.muted || dt <= 0) return;
-    const night = smooth(NIGHT_FROM, NIGHT_FROM + 0.8, g);
+    const night = smooth(NIGHT_FROM, NIGHT_FROM + 0.5, g);
     this.set(this.dayGain.gain, DAY * (1 - night), 0.4);
     this.set(this.nightGain.gain, NIGHT * night, 0.4);
     // Brighter up in the canopy, a little darker down on the floor.
