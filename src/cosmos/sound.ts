@@ -81,6 +81,8 @@ export class CosmosSound {
   private windGain: GainNode;
   private windBP: BiquadFilterNode;
   private padGain: GainNode;
+  private sunGain: GainNode;
+  private sunLP: BiquadFilterNode;
   private lastC = -1;
   private speed = 0;
   private blastArmed = true;
@@ -201,6 +203,24 @@ export class CosmosSound {
     loop(brown).connect(this.rumbleLP).connect(this.rumbleGain).connect(this.fx);
     this.rumbleGain.connect(this.verbSend);
 
+    // The Sun up close (solar.ts): a deep roar with a soft crackle of fire above it.
+    this.sunLP = ctx.createBiquadFilter();
+    this.sunLP.type = "lowpass";
+    this.sunLP.frequency.value = 240;
+    this.sunLP.Q.value = 0.9;
+    const crackle = ctx.createBiquadFilter();
+    crackle.type = "bandpass";
+    crackle.frequency.value = 2200;
+    crackle.Q.value = 0.7;
+    const crackleGain = ctx.createGain();
+    crackleGain.gain.value = 0.12;
+    this.sunGain = ctx.createGain();
+    this.sunGain.gain.value = 0;
+    loop(brown).connect(this.sunLP).connect(this.sunGain);
+    loop(white).connect(crackle).connect(crackleGain).connect(this.sunGain);
+    this.sunGain.connect(this.fx);
+    this.sunGain.connect(this.verbSend);
+
     // Air that follows the scroll's speed.
     this.windBP = ctx.createBiquadFilter();
     this.windBP.type = "bandpass";
@@ -315,6 +335,11 @@ export class CosmosSound {
       }
       this.sparkDebt = Math.min(this.sparkDebt, 3);
     }
+
+    // The Sun's roar swells as its disc fills the view (j ≈ 2.32) and falls away as we pull back.
+    const sun = smooth(2.12, 2.3, c) * (1 - smooth(2.36, 2.52, c));
+    this.set(this.sunGain.gain, 0.22 * sun, 0.25);
+    this.set(this.sunLP.frequency, 160 + 260 * sun, 0.3);
 
     // The web's swell, and the air of the scroll.
     this.set(this.padGain.gain, 0.14 * smooth(0.55, 0.82, c), 0.4);
