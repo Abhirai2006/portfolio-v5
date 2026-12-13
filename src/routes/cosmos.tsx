@@ -1,26 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { CosmosExperience } from "@/components/cosmos/CosmosExperience";
-import { Footer } from "@/components/site/Chrome";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-/**
- * Preview of the new start of the site (V26–V34) while it is being built: hidden from search and
- * not linked. When the journey reaches the Earth chooser it moves to "/" and the forest to /amazon (V34).
- */
+// The cosmos was previewed here while it was built; it is now the opening at "/" (V34).
 export const Route = createFileRoute("/cosmos")({
-  head: () => ({
-    meta: [
-      { title: "Abhishek's World · preview" },
-      { name: "robots", content: "noindex, nofollow" },
-    ],
-  }),
-  component: Cosmos,
+  beforeLoad: ({ location }) => {
+    throw redirect({ href: `/${location.searchStr ?? ""}`, statusCode: 301 });
+  },
 });
-
-function Cosmos() {
-  return (
-    <main className="home cosmos-page">
-      <CosmosExperience />
-      <Footer />
-    </main>
-  );
-}
