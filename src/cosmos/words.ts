@@ -361,21 +361,20 @@ export class CosmicWords {
     const haze = 0.22 + 0.16 * Math.min(1, busy) + 0.14 * band;
     // The soft dark oval: only over the bright web, where the corner can fill with gas; none elsewhere.
     const shadow = (0.5 + 0.5 * band) * Math.min(1, busy) * (1 - ink);
-    for (const [i, n] of this.notes.entries()) {
+    for (const n of this.notes) {
       const u = (c - n.note.from) / (n.note.to - n.note.from);
-      // The last note stays to the end of the journey.
-      const last = i === this.notes.length - 1;
-      if (u <= 0 || (u >= 1 && !last)) {
+      // Every note leaves once read; the last one makes way for the Earth chooser (V47).
+      if (u <= 0 || u >= 1) {
         n.group.visible = false;
         continue;
       }
       n.group.visible = true;
       const form = smooth(0, 0.3, u);
-      const scatter = last ? 0 : smooth(0.76, 1, u);
+      const scatter = smooth(0.76, 1, u);
       const d =
         u < 0.3
           ? FAR + (NEAR_READ - FAR) * form
-          : u < 0.76 || last
+          : u < 0.76
             ? NEAR_READ + (END_READ - NEAR_READ) * smooth(0.3, 0.76, u)
             : END_READ + (PASS - END_READ) * smooth(0.76, 1, u);
       // Along the ray through its place on screen, so it grows towards the viewer without sliding,
