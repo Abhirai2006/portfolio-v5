@@ -16,6 +16,8 @@ import { buildViper, restingCoil } from "./viper";
 import { buildAnts } from "./ants";
 import { buildChorus } from "./chorus";
 import { buildHummingbird } from "./humming";
+import { buildRiver } from "./river";
+import { FINALE_AT } from "./layout";
 
 export { CHAPTERS } from "./layout";
 
@@ -378,6 +380,33 @@ export async function buildDescent(
   const face5 = new THREE.Vector3().crossVectors(view5, new THREE.Vector3(0, 1, 0)).normalize();
   let bird: ReturnType<typeof buildHummingbird> | null = null;
   let chapter5 = 0;
+
+  // ── The finale · the stream at night ──────────────────────────────────────────
+  // A stream crosses the forest ~20 m beyond the flower, square to the chapter-05 view (the kapok
+  // stays well clear of it). The camera leaves the bird in one straight line, forward and to the left
+  // (clear of the plants that stand behind the bird), to the near bank.
+  const river = buildRiver(scene, {
+    center: flowerAt.clone().addScaledVector(view5, 20),
+    along: face5,
+    halfWidth: 3.5,
+    lite,
+    understory: ctx.understory,
+  });
+  const finaleS = -12;
+  const finaleEye = river.at(finaleS, 3.5 + 1.9, 1.35);
+  const finaleLook = river.at(finaleS + 3.2, -(3.5 + 2), 0.95);
+  const finaleEyeNarrow = river.at(finaleS - 0.4, 3.5 + 3.2, 1.6);
+  const finaleLook5Narrow = river.at(finaleS + 1.6, -(3.5 + 1.5), 0.85);
+  const flowerEye5 = flowerAt.clone().addScaledVector(view5, -0.6);
+  // The way in stays clear of bank plants (river.ts) and of the glade's plants (humming.ts).
+  const finaleWay: [THREE.Vector3, THREE.Vector3][] = [
+    [flowerEye5, finaleEye],
+    [flowerEye5, finaleEyeNarrow],
+  ];
+  river.plantBanks([
+    [flowerEye5.clone().lerp(finaleEye, 0.5), finaleEye],
+    [flowerEye5.clone().lerp(finaleEyeNarrow, 0.5), finaleEyeNarrow],
+  ]);
   pending.push(
     Promise.all([load.gltf("/3d/forest/hummingbird.glb"), load.gltf("/3d/forest/heliconia.glb")])
       .then(([g, hel]) => {
@@ -399,6 +428,7 @@ export async function buildDescent(
             [chorusEye, flowerEye],
             [chorusEyeNarrow, flowerEye],
             [chorusCenter, chorusCenter],
+            ...finaleWay,
           ],
           camera,
           understory: ctx.understory,
@@ -419,6 +449,9 @@ export async function buildDescent(
   const envBase = scene.environmentIntensity;
   const fog = scene.fog instanceof THREE.FogExp2 ? scene.fog : null;
   const fogBase = fog?.density ?? 0;
+  const fogColorBase = fog ? fog.color.clone() : new THREE.Color();
+  const sunColorBase = sun ? sun.color.clone() : new THREE.Color();
+  const moon = new THREE.Color(0xa9bcff);
 
   const pivotM = new THREE.Matrix4();
   const rotM = new THREE.Matrix4();
@@ -573,6 +606,39 @@ export async function buildDescent(
     scene.environmentIntensity = envBase * 0.65;
   }
 
+  /** The finale · one straight move from the flower to the stream's bank, as night falls. */
+  function shotFinale(u: number, lens: Lens) {
+    shot5(1, scratchLens);
+    const p0 = camPos.clone();
+    const pitch0 = camera.rotation.x;
+    const yaw0b = camera.rotation.y;
+    const fov0 = camera.fov;
+    const narrow = camera.aspect < 0.8;
+    const eye = narrow ? finaleEyeNarrow : finaleEye;
+    const look = narrow ? finaleLook5Narrow : finaleLook;
+    const go = smoothEase(clamp01(u / 0.55));
+    camPos.copy(p0).lerp(eye, go);
+    const a1 = anglesTo(eye, look);
+    const turn = smoothEase(clamp01((u - 0.04) / 0.5));
+    camera.rotation.set(lerp(pitch0, a1.pitch, turn), blendYaw(yaw0b, a1.yaw, turn), 0, "YXZ");
+    camera.fov = lerp(fov0, 46, go);
+    lens.focus = lerp(scratchLens.focus, eye.distanceTo(look), smoothEase(clamp01(u / 0.45)));
+    lens.fNumber = lerp(scratchLens.fNumber, 5.6, go);
+    chapter5 = 1;
+    // Night falls on the way: the sun becomes a dim, cold moon, the air goes dark blue.
+    const night = smoothEase(clamp01(u / 0.5));
+    river.setNight(night);
+    if (sun) {
+      sun.intensity = lerp(sunBase * 0.95, sunBase * 0.16, night);
+      sun.color.copy(sunColorBase).lerp(moon, night);
+    }
+    scene.environmentIntensity = lerp(envBase * 0.85, envBase * 0.12, night);
+    if (fog) {
+      fog.density = lerp(fogBase * 0.2, fogBase * 1.15, night);
+      fog.color.copy(fogColorBase).lerp(river.nightSky, night);
+    }
+  }
+
   function update(g: number, time: number, lens: Lens) {
     const own = placeCamera(g, time, lens);
     // The creatures move after the camera is placed (some, like the glints, depend on where it is).
@@ -583,8 +649,13 @@ export async function buildDescent(
   /** Places the camera for progress g; returns false while the opening still owns it (g ≤ 1). */
   function placeCamera(g: number, time: number, lens: Lens) {
     inCh3 = g > 3 && g <= 4;
-    inCh5 = g > 5;
-    if (fog) fog.density = fogBase;
+    inCh5 = g > 5 && g <= FINALE_AT;
+    if (fog) {
+      fog.density = fogBase;
+      fog.color.copy(fogColorBase);
+    }
+    sun?.color.copy(sunColorBase);
+    river.setNight(0);
     if (g <= 1) {
       if (sun) sun.intensity = sunBase;
       scene.environmentIntensity = envBase;
@@ -643,9 +714,12 @@ export async function buildDescent(
     } else if (g <= 5) {
       chapter3 = 1;
       shot4(clamp01(g - 4), lens);
-    } else {
+    } else if (g <= FINALE_AT) {
       chapter3 = 1;
       shot5(clamp01(g - 5), lens);
+    } else {
+      chapter3 = 1;
+      shotFinale(clamp01(g - FINALE_AT), lens);
     }
     const still = g > 3.4 ? 0.0004 : g > 2.5 ? 0.002 : 0.02;
     camPos.x += Math.sin(time * 0.5) * still;
@@ -673,6 +747,7 @@ export async function buildDescent(
     ants?.update(time, chapter3);
     chorus?.update(dt, time, chapter4);
     bird?.update(dt, time, chapter5);
+    river.update(time, camera, innerHeight * Math.min(devicePixelRatio, 1.25));
     for (const m of morphos) {
       const t = time + m.phase;
       flightAt(m, t, pos);
@@ -713,5 +788,11 @@ export async function buildDescent(
   /** Frog notes begun since the last frame (their place across the arc), for the sound. */
   const frogNotes = () => (chorus ? chorus.takeNotes() : []);
 
-  return { update, stray, slow, frogNotes, ready: Promise.all(pending) };
+  return {
+    update,
+    stray,
+    slow,
+    frogNotes,
+    ready: Promise.all(pending).then(() => river.clearBed()),
+  };
 }
