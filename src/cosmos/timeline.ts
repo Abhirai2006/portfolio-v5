@@ -1,9 +1,16 @@
 /**
  * The side notes of the Big Bang (V35): a time and one plain line per stage, only well-established
  * science. Each note shows between `from` and `to` (the journey j: 0..1 is the Big Bang in bang.ts,
- * 1..2 the flight into our galaxy in galaxy.ts, matched to what is drawn at that moment). Every number here is the sourced figure named beside it; the page
+ * 1..2 the flight into our galaxy in galaxy.ts, 2..3 the Sun to Earth in solar.ts, matched to what is drawn at that moment). Every number here is the sourced figure named beside it; the page
  * writes no number of its own (tests/cosmos.test.ts).
  */
+/** Scroll length of the Big Bang, in viewport heights. */
+export const BANG_VH = 7;
+/** Scroll length of the flight into our galaxy (V43). */
+export const GALAXY_VH = 4;
+/** Scroll length of the Sun, the planets and the move out to Earth (V32). */
+export const SOLAR_VH = 5;
+
 export type CosmicNote = { from: number; to: number; when: string; line: string };
 
 export const COSMIC_NOTES: CosmicNote[] = [
@@ -74,9 +81,31 @@ export const COSMIC_NOTES: CosmicNote[] = [
   },
   {
     // Seen from inside the disc, the galaxy is the band of the Milky Way across the night sky (NASA).
-    from: 1.76,
-    to: 2.01,
+    from: 1.74,
+    to: 1.97,
     when: "Inside it",
     line: "From inside, our galaxy is the band of light across the night sky.",
+  },
+  {
+    // The Sun is about 4.6 billion years old (NASA, "Sun: Facts").
+    from: 2.06,
+    to: 2.34,
+    when: "Our star",
+    line: "The Sun: one star among those billions, about 4.6 billion years old.",
+  },
+  {
+    // Eight planets (NASA). solar.ts draws their orbits at true distances and the planets larger
+    // than life while far away (V44); the note says so.
+    from: 2.42,
+    to: 2.68,
+    when: "The planets",
+    line: "Eight planets circle it. The distances are true; the planets are drawn larger so you can see them.",
+  },
+  {
+    // Earth is the third planet, about 150 million km from the Sun (NASA: 1 AU ≈ 150 million km).
+    from: 2.74,
+    to: 3.01,
+    when: "Earth",
+    line: "The third planet, about 150 million km from the Sun, with the Moon beside it.",
   },
 ];
