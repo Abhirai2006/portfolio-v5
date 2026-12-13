@@ -346,7 +346,8 @@ export class CosmicWords {
     attr.needsUpdate = true;
     this.dustMat.uniforms.uSpread.value.set(tanH * aspect, tanH);
     this.dustMat.uniforms.uPx.value = px;
-    this.dustMat.uniforms.uShow.value = 1 - 0.6 * smooth(0.5, 0.7, c);
+    // …and mostly clears among the planets, so it never sits over the Sun's disc.
+    this.dustMat.uniforms.uShow.value = (1 - 0.6 * smooth(0.5, 0.7, c)) * (1 - 0.8 * smooth(2.0, 2.12, c));
 
     const L = this.layout;
     if (!L) return;
@@ -354,10 +355,12 @@ export class CosmicWords {
     const ink = smooth(0.072, 0.088, c) * (1 - smooth(0.215, 0.25, c));
     // A deeper haze over the bright cosmic web, where gas and galaxies crowd behind the words.
     // …and again over the Milky Way's band at the end (galaxy.ts), on a phone right behind the words.
-    const busy = smooth(0.62, 0.7, c) * (1 - smooth(0.86, 0.92, c)) + smooth(1.78, 1.9, c);
-    const haze = 0.22 + 0.16 * Math.min(1, busy);
+    // ...and over our galaxy's band of stars while we are inside it (it fades by the Sun's note).
+    const band = smooth(1.66, 1.74, c) * (1 - smooth(1.96, 2.02, c));
+    const busy = smooth(0.62, 0.7, c) * (1 - smooth(0.86, 0.92, c)) + band;
+    const haze = 0.22 + 0.16 * Math.min(1, busy) + 0.14 * band;
     // The soft dark oval: only over the bright web, where the corner can fill with gas; none elsewhere.
-    const shadow = (0.5 + 0.35 * smooth(1.78, 1.9, c)) * Math.min(1, busy) * (1 - ink);
+    const shadow = (0.5 + 0.5 * band) * Math.min(1, busy) * (1 - ink);
     for (const [i, n] of this.notes.entries()) {
       const u = (c - n.note.from) / (n.note.to - n.note.from);
       // The last note stays to the end of the journey.
