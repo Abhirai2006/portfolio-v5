@@ -21,6 +21,7 @@ import * as THREE from "three";
 import type { BangTier } from "./bang";
 import { FLIGHT_END_SLOPE } from "./galaxy";
 import { GALAXY_VH, SOLAR_VH } from "./timeline";
+import { WORLDS, type World } from "./worlds";
 
 const KM = 1 / 149_597_871; // one km in AU
 /** NASA Planetary Fact Sheet. */
@@ -437,6 +438,7 @@ export function buildSolar(tier: BangTier) {
     const clouds = L.load(`/3d/solar/earth-clouds${sfx}.webp`, done);
     day.colorSpace = night.colorSpace = THREE.SRGBColorSpace;
     day.anisotropy = night.anisotropy = clouds.anisotropy = 4;
+    clouds.wrapS = THREE.RepeatWrapping; // the clouds drift east, so the map must wrap round
 
     const rt = L.load("/3d/solar/saturn-ring.webp");
     rt.colorSpace = THREE.SRGBColorSpace;
@@ -477,6 +479,49 @@ export function buildSolar(tier: BangTier) {
     return shown / R;
   };
 
+  // The Earth chooser (V33, V47). Earth spins about its own tilted axis (order ZYX: tilt applied
+  // after the spin), slowly; hovering a world turns the globe until that place faces us on the
+  // sunlit side; choosing the Amazon turns it to face us square on, then the camera dives straight
+  // down to it.
+  const TILT_E = THREE.MathUtils.degToRad(23.4); // Earth's axial tilt (NASA)
+  const Z = new THREE.Vector3(0, 0, 1);
+  earth.mesh.rotation.order = "ZYX";
+  const placeLocal = new Map(
+    WORLDS.map((w) => {
+      // The maps are equirectangular with longitude -180° at u = 0 (three.js sphere layout).
+      const lat = THREE.MathUtils.degToRad(w.lat);
+      const phi = THREE.MathUtils.degToRad(w.lon + 180);
+      return [
+        w.id,
+        new THREE.Vector3(-Math.cos(phi) * Math.cos(lat), Math.sin(lat), Math.sin(phi) * Math.cos(lat)),
+      ] as const;
+    }),
+  );
+  /** The spin that turns local point p (on the unit sphere) as close as it can get to direction f. */
+  const spinFor = (p: THREE.Vector3, f: THREE.Vector3) => {
+    const g = f.clone().applyAxisAngle(Z, -TILT_E);
+    return Math.atan2(g.x, g.z) - Math.atan2(p.x, p.z);
+  };
+  const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  let spin = 0;
+  let lastTime = -1;
+  let focus: World["id"] | null = null;
+  let dive: {
+    id: World["id"];
+    t0: number;
+    from: THREE.Vector3 | null;
+    q0: THREE.Quaternion | null;
+    done: (() => void) | null;
+  } | null = null;
+  const DIVE_TURN = 0.9; // seconds: the globe turns the place to face us
+  const DIVE_FALL = 2.6; // seconds: the straight fall towards it
+  const tmp = new THREE.Vector3();
+  const toCam = new THREE.Vector3();
+  const toSunE = new THREE.Vector3();
+  const qAim = new THREE.Quaternion();
+  const lookM = new THREE.Matrix4();
+  const UP = new THREE.Vector3(0, 1, 0);
+
   /** Distance from the camera to the nearest surface (for the near plane). */
   const nearest = () => {
     let d = camera.position.length() - SUN_R;
@@ -495,6 +540,27 @@ export function buildSolar(tier: BangTier) {
     skyDim: 1,
     /** How close the Sun's disc is, 0..1 (for the sound). */
     sunNear: 0,
+    /**
+     * The chooser, for the page: how far it is shown (0..1), the dive's fall (0..1, for the sound)
+     * and its fade to black, and each world's marker in normalised device coordinates with how
+     * squarely it faces us (0 behind the globe, 1 in front).
+     */
+    worlds: {
+      show: 0,
+      fall: 0,
+      fade: 0,
+      pts: WORLDS.map((w) => ({ id: w.id, x: 0, y: 0, front: 0 })),
+    },
+    /** Hovering or focusing a world turns the globe to it; null lets it spin again. */
+    focus(id: World["id"] | null) {
+      if (!dive) focus = id;
+    },
+    /** Choose a world: the globe turns it to face us, then the camera falls straight to it. */
+    dive(id: World["id"], done: () => void) {
+      if (dive) return;
+      dive = { id, t0: -1, from: null, q0: null, done };
+      focus = id;
+    },
     /**
      * s: this part's progress (0..1); arrive: 0..1 over the last moments of the galaxy part, when
      * the Sun shows as the bright star ahead.
@@ -570,7 +636,25 @@ export function buildSolar(tier: BangTier) {
       const earthPx = minPx(earth.R) * Math.pow(Math.max(1, 1 / dE), Math.max(0, gamma));
       const earthShown = Math.max(earth.R, (earthPx * dE) / px);
       earth.mesh.scale.setScalar(earthShown);
-      earth.mesh.rotation.set(0, time * 0.02, THREE.MathUtils.degToRad(23.4)); // axial tilt 23.4°
+      // Spin: slow on its own; towards a place when one is chosen or hovered.
+      const dt = lastTime < 0 ? 0 : THREE.MathUtils.clamp(time - lastTime, 0, 0.1);
+      lastTime = time;
+      const chooser = smooth(0.975, 0.995, s);
+      toCam.copy(camera.position).sub(E).normalize();
+      toSunE.copy(E).negate().normalize();
+      if (dive && dive.t0 < 0) dive.t0 = time;
+      const dTime = dive ? time - dive.t0 : 0;
+      // With nothing hovered, the globe shows the world that is open (the Amazon).
+      const shown = focus ?? WORLDS.find((w) => w.href)?.id ?? null;
+      if (shown && (chooser > 0 || dive)) {
+        // Hovered: the place comes round facing us, a little towards the Sun; chosen: square on.
+        const f = dive ? toCam.clone() : tmp.copy(toCam).addScaledVector(toSunE, 0.3).normalize();
+        const target = spinFor(placeLocal.get(shown)!, f);
+        if (!dive || dTime < DIVE_TURN)
+          spin += wrap(target - spin) * (1 - Math.exp(-dt * (dive ? 5 : 2.2)));
+      } else spin += 0.02 * dt;
+      earth.mesh.rotation.set(0, spin, TILT_E);
+      earth.mesh.updateMatrixWorld();
       if (ring) (ring.material as THREE.ShaderMaterial).uniforms.uShow.value = planets;
       // The Moon: hidden inside Earth's drawn dot until the dot shrinks back (in true terms) well
       // inside the Moon's orbit; then it comes out from behind Earth. Drawn larger, so it shows.
@@ -580,6 +664,45 @@ export function buildSolar(tier: BangTier) {
       const moonOut = 1 - smooth(0.25, 0.4, earthShown / MOON_DIST);
       (moon.material as THREE.ShaderMaterial).uniforms.uShow.value = moonOut;
       moon.visible = moonOut > 0.001 && s > TRIP[0];
+
+      // The dive: once the globe has turned, one straight fall at the place, aimed at it (the
+      // camera never reaches it, so the aim never swings); the view fades to black at the end.
+      let fall = 0;
+      if (dive && dTime >= DIVE_TURN) {
+        const S = earth.mesh.localToWorld(placeLocal.get(dive.id)!.clone());
+        if (!dive.from) {
+          dive.from = camera.position.clone();
+          dive.q0 = camera.quaternion.clone();
+        }
+        fall = Math.min(1, (dTime - DIVE_TURN) / DIVE_FALL);
+        const e = smoother(fall);
+        const d0 = dive.from.distanceTo(S);
+        const d = logLerp(d0, earth.R * 0.05, e);
+        camera.position.copy(S).addScaledVector(dive.from.clone().sub(S).normalize(), d);
+        lookM.lookAt(camera.position, S, UP);
+        qAim.setFromRotationMatrix(lookM);
+        camera.quaternion.copy(dive.q0!).slerp(qAim, smoother(Math.min(1, fall / 0.4)));
+        camera.updateMatrixWorld();
+        if (fall >= 1 && dive.done) {
+          const cb = dive.done;
+          dive.done = null;
+          cb();
+        }
+      }
+
+      // The markers: where each place is on screen and whether it faces us.
+      for (const pt of state.worlds.pts) {
+        const pw = earth.mesh.localToWorld(tmp.copy(placeLocal.get(pt.id)!));
+        const n = pw.clone().sub(E).normalize();
+        const facing = n.dot(camera.position.clone().sub(pw).normalize());
+        pw.project(camera);
+        pt.x = pw.x;
+        pt.y = pw.y;
+        pt.front = smooth(0.02, 0.3, facing);
+      }
+      state.worlds.show = chooser * (1 - smooth(0, 0.25, fall));
+      state.worlds.fall = fall;
+      state.worlds.fade = smooth(0.62, 1, fall);
 
       const near = Math.max(1e-8, Math.min(0.05, nearest() * 0.3));
       if (Math.abs(camera.near - near) > near * 0.05) {
