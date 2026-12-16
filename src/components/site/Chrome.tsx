@@ -137,6 +137,11 @@ const SCAN_CREDITS = [
     url: "https://sketchfab.com/3d-models/heliconia-rostrata-bb7240aecc774cd388304b59dcdc7cdb",
   },
   {
+    what: "bat",
+    by: "ice9",
+    url: "https://sketchfab.com/3d-models/bat-8719886cf8f645ca9d53d766976baf9c",
+  },
+  {
     what: "fig tree",
     by: "Valery.Li",
     url: "https://sketchfab.com/3d-models/chinese-banyan-ficus-microcarpa-2a0dbcdf8f5d48f5ad79987c7a8170ce",
