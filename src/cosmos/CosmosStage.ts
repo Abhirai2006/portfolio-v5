@@ -81,6 +81,10 @@ export class CosmosStage {
   diveTo(id: Parameters<ReturnType<typeof buildSolar>["dive"]>[0]) {
     return new Promise<void>((done) => this.solar.dive(id, done));
   }
+  /** Fetch the planet and Earth maps now (V55: after the loader, not at the end of the galaxy). */
+  preloadWorlds() {
+    this.solar.preload();
+  }
   /** How far into the dive's fall we are (0..1), for the sound. */
   get fall() {
     return this.solar.worlds.fall;
