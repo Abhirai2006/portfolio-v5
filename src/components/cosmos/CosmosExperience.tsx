@@ -6,7 +6,9 @@
  * Debug / screenshots: ?p=0.3 pins the journey there (0..1 the Big Bang, 1..2 the flight into our
  * galaxy, 2..3 the Sun to Earth); ?tier=lite|static forces a tier.
  */
+import { pickTier } from "@/lib/tier";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useNavigate } from "@tanstack/react-router";
 import type { CosmosStage } from "@/cosmos/CosmosStage";
 import { CosmosSound } from "@/cosmos/sound";
@@ -32,19 +34,6 @@ function journey(s: number) {
   return LEGS.length;
 }
 
-function pickTier(): "high" | "lite" | "static" {
-  const q = new URLSearchParams(location.search).get("tier");
-  if (q === "static" || q === "lite" || q === "high") return q;
-  try {
-    if (!document.createElement("canvas").getContext("webgl2")) return "static";
-  } catch {
-    return "static";
-  }
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return "static";
-  const nav = navigator as Navigator & { deviceMemory?: number };
-  const small = matchMedia("(max-width: 820px)").matches || matchMedia("(pointer: coarse)").matches;
-  return small || (nav.deviceMemory ?? 8) <= 4 ? "lite" : "high";
-}
 
 export function CosmosExperience() {
   const section = useRef<HTMLElement>(null);
@@ -163,7 +152,8 @@ export function CosmosExperience() {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       step(0);
       if (!alive) return stage.dispose();
-      setOn(true);
+      // Commit the section's full height now: the scroll trigger below measures it straight away.
+      flushSync(() => setOn(true));
       // The planet and Earth maps were fetched only near the end of the galaxy; fetch them now,
       // once the first frames are out, so they are in place long before the visitor gets there.
       setTimeout(() => alive && stage.preloadWorlds(), 1200);
@@ -210,6 +200,8 @@ export function CosmosExperience() {
         end: "bottom bottom",
         onUpdate: (s) => pinned === undefined && drive(journey(s.progress)),
       });
+      // Measure again once layout has settled (fonts, the loader leaving), and whenever the page grows.
+      requestAnimationFrame(() => ScrollTrigger.refresh());
       cleanup = () => {
         trigger.kill();
         tl.kill();
