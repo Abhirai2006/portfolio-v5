@@ -13,6 +13,7 @@ import { buildGalaxy } from "./galaxy";
 import { buildSolar } from "./solar";
 import { COSMIC_NOTES } from "./timeline";
 import { CosmicWords } from "./words";
+import { adaptiveResolution } from "@/lib/tier";
 
 export class CosmosStage {
   readonly scene = new THREE.Scene();
@@ -64,6 +65,11 @@ export class CosmosStage {
     if (this.pinned) this.c = this.target = opts.pinned!;
     this.resize();
     addEventListener("resize", this.resize);
+    // A slow GPU gets a lower drawing resolution rather than a stuttering page (V56).
+    this.adapt = adaptiveResolution(this.renderer.getPixelRatio(), (r) => {
+      this.renderer.setPixelRatio(r);
+      this.resize();
+    });
     this.ready = Promise.resolve();
     this.loop();
   }
@@ -111,9 +117,12 @@ export class CosmosStage {
     this.solar.camera.updateProjectionMatrix();
   };
 
+  private adapt: ReturnType<typeof adaptiveResolution>;
   private loop = () => {
     this.raf = requestAnimationFrame(this.loop);
-    this.frame(Math.min(0.1, this.clock.getDelta()));
+    const dt = this.clock.getDelta();
+    this.adapt.tick(dt);
+    this.frame(Math.min(0.1, dt));
   };
 
   /** One frame: ease, update, render (the recorder calls this directly, one step per video frame). */
