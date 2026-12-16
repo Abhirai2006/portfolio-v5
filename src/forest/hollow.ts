@@ -157,7 +157,12 @@ export function buildHollow(scene: THREE.Scene, batG: GLTF, opts: HollowOpts) {
   for (let k = 0; k < K; k++) {
     const a0 = free[Math.floor(((k + 0.5) / K) * free.length)] + (rand() - 0.5) * 0.06;
     const s = k % 2 ? 1 : -1;
-    strands.push({ a0, tw: s * (0.16 + rand() * 0.08), ph: rand() * 6.28, r: 0.11 + rand() * 0.08 });
+    strands.push({
+      a0,
+      tw: s * (0.16 + rand() * 0.08),
+      ph: rand() * 6.28,
+      r: 0.11 + rand() * 0.08,
+    });
   }
   /** Where strand k is at height y (its centre line). */
   const angleAt = (st: Strand, y: number) =>
@@ -329,9 +334,12 @@ export function buildHollow(scene: THREE.Scene, batG: GLTF, opts: HollowOpts) {
         g.setAttribute(
           "uv",
           uvA
-            ? new THREE.BufferAttribute(Float32Array.from({ length: uvA.count * 2 }, (_, j) =>
-                j % 2 ? uvA.getY(j >> 1) : uvA.getX(j >> 1),
-              ), 2)
+            ? new THREE.BufferAttribute(
+                Float32Array.from({ length: uvA.count * 2 }, (_, j) =>
+                  j % 2 ? uvA.getY(j >> 1) : uvA.getX(j >> 1),
+                ),
+                2,
+              )
             : new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2),
         );
         if (src.index) g.setIndex(Array.from(src.index.array));
