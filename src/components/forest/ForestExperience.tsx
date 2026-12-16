@@ -5,6 +5,7 @@
  *
  * Debug / screenshots: ?p=0.42 pins the opening at that progress; ?tier=lite|static forces a tier.
  */
+import { pickTier } from "@/lib/tier";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SpeakerIcon } from "@/components/site/Chrome";
 import type { ForestSound } from "@/forest/sound";
@@ -17,20 +18,6 @@ type SoundState = "off" | "waiting" | "on";
 /** Shared with the cosmos: sound turned on there stays on in the worlds. */
 const SOUND_KEY = "aw-sound";
 
-function pickTier(): "high" | "lite" | "static" {
-  const q = new URLSearchParams(location.search).get("tier");
-  if (q === "static" || q === "lite" || q === "high") return q;
-  try {
-    const c = document.createElement("canvas");
-    if (!c.getContext("webgl2")) return "static";
-  } catch {
-    return "static";
-  }
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return "static";
-  const nav = navigator as Navigator & { deviceMemory?: number };
-  const small = matchMedia("(max-width: 820px)").matches || matchMedia("(pointer: coarse)").matches;
-  return small || (nav.deviceMemory ?? 8) <= 4 ? "lite" : "high";
-}
 
 // Chapter 03's facts, read from the sources (no number is written here by hand).
 const CHURN = getProject("customer-churn-intelligence-system");
