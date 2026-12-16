@@ -42,6 +42,8 @@ const EXPOSED = MUSE?.metrics.find((m) => /exposed/i.test(m.label));
 const ROBIO = getProject("ro-bio");
 const REACH = ROBIO?.metrics.find((m) => /reach/i.test(m.label));
 const TESTS = ROBIO?.metrics.find((m) => /tests/i.test(m.label));
+const EE = getProject("earth-and-ethos");
+const EE_FILES = EE?.metrics.find((m) => /model files/i.test(m.label));
 
 export function ForestExperience() {
   const section = useRef<HTMLElement>(null);
@@ -165,6 +167,7 @@ export function ForestExperience() {
       const ch3 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const ch4 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const ch5 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+      const ch6 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const fin = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const drive = (g: number) => {
         stage.setProgress(g);
@@ -174,6 +177,7 @@ export function ForestExperience() {
         ch3.progress(Math.min(1, Math.max(0, g - 3)));
         ch4.progress(Math.min(1, Math.max(0, g - 4)));
         ch5.progress(Math.min(1, Math.max(0, g - 5)));
+        ch6.progress(Math.min(1, Math.max(0, g - 6)));
         fin.progress(Math.min(1, Math.max(0, g - FINALE_AT)));
       };
       const trigger = ScrollTrigger.create({
@@ -313,6 +317,29 @@ export function ForestExperience() {
         )
         .to(c(".ch-05"), { autoAlpha: 0, duration: 0.05 }, 0.96);
 
+      // 06 · the hollow.
+      ch6
+        .set({}, {}, 1)
+        .fromTo(
+          c(".ch-06 .ch-kicker, .ch-06 .ch-title"),
+          { autoAlpha: 0, y: 24 },
+          { autoAlpha: 1, y: 0, duration: 0.08, stagger: 0.03 },
+          0.3,
+        )
+        .fromTo(
+          c(".ch-06 .ch-line"),
+          { autoAlpha: 0, y: 18 },
+          { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.08 },
+          0.38,
+        )
+        .fromTo(
+          c(".ch-06 .ch-tag, .ch-06 .ch-link"),
+          { autoAlpha: 0 },
+          { autoAlpha: 1, duration: 0.06 },
+          0.6,
+        )
+        .to(c(".ch-06"), { autoAlpha: 0, duration: 0.05 }, 0.96);
+
       // The finale: a tag at the river while night falls; then "Let's build" rises over it (CSS).
       fin
         .set({}, {}, 1)
@@ -343,6 +370,7 @@ export function ForestExperience() {
         ch3.kill();
         ch4.kill();
         ch5.kill();
+        ch6.kill();
         fin.kill();
         if (lenis) {
           gsap.ticker.remove(tick);
@@ -480,6 +508,21 @@ export function ForestExperience() {
             </p>
             <p className="ch-tag">A hummingbird feeding at a heliconia</p>
             <a className="ch-link" href="/projects/ro-bio" tabIndex={-1}>
+              Read the case study →
+            </a>
+          </div>
+          <div className="ch ch-06">
+            <p className="ch-kicker">06 · The hollow</p>
+            <h2 className="ch-title">A house you walk into</h2>
+            <p className="ch-line">
+              <b>{EE?.title}.</b> {EE?.hook}
+            </p>
+            <p className="ch-line">
+              <b>{EE_FILES?.value}</b> {EE_FILES?.label}. This fig is drawn the same way: root by
+              root, in code.
+            </p>
+            <p className="ch-tag">Bats roosting in a strangler fig&apos;s hollow</p>
+            <a className="ch-link" href="/projects/earth-and-ethos" tabIndex={-1}>
               Read the case study →
             </a>
           </div>
