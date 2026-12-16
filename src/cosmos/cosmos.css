@@ -31,6 +31,78 @@
   height: 100%;
   display: block;
 }
+/* The loader (V55): shown only when the WebGL cosmos will run (html.cosmos-on, set before first
+   paint). A point of light at the centre, where the Big Bang's point will be, gathers as the scene
+   loads; the words sit where the title will appear. Then it fades and hands over. */
+.cz-loader {
+  display: none;
+}
+.cosmos-on .cz-loader {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: #000;
+  transition: opacity 1.1s ease 0.15s, visibility 0s linear 1.3s;
+}
+.cosmos-on .cz-loader.is-done {
+  opacity: 0;
+  visibility: hidden;
+}
+.cz-loader-point {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 6px 2px rgb(255 255 255 / 0.55),
+    0 0 26px 8px rgb(255 244 226 / 0.18);
+  transition: opacity 0.4s ease;
+  animation: cz-breathe 2.6s ease-in-out infinite;
+}
+@keyframes cz-breathe {
+  50% {
+    transform: scale(1.35);
+  }
+}
+.cz-loader-word {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 58%;
+  text-align: center;
+  font: italic 400 clamp(22px, 2.6vw, 30px) / 1.2 var(--swash);
+  color: rgb(244 241 234 / 0.72);
+}
+.cz-loader-bar {
+  position: absolute;
+  left: 50%;
+  top: calc(58% + 52px);
+  width: min(200px, 56vw);
+  height: 1px;
+  transform: translateX(-50%);
+  background: rgb(255 255 255 / 0.12);
+  overflow: hidden;
+}
+.cz-loader-bar i {
+  display: block;
+  height: 100%;
+  background: rgb(244 241 234 / 0.6);
+  transform-origin: left;
+  transition: transform 0.35s ease;
+}
+@media (max-width: 640px) {
+  .cz-loader-word {
+    top: 56%;
+  }
+  .cz-loader-bar {
+    top: calc(56% + 44px);
+  }
+}
 /* Small and quiet (V28): the point of light is the subject; the name sits below it. */
 .cz-titlewrap {
   position: absolute;
@@ -346,6 +418,11 @@
   outline: 1px solid rgb(255 214 160 / 0.7);
   outline-offset: 4px;
   border-radius: 2px;
+}
+/* Without WebGL: the list sits under the title on the still night sky. There is no point of light to
+   sit under, so the title moves up and leaves the lower part of the screen to the list. */
+html:not(.cosmos-on) .cosmos:not([data-on="1"]) .cz-titlewrap {
+  top: 26%;
 }
 /* Without WebGL: the list sits under the title on the still night sky. */
 .cosmos:not([data-on="1"]) .cz-worlds {
