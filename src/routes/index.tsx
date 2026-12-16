@@ -26,6 +26,12 @@ export const Route = createFileRoute("/")({
     ],
     links: [{ rel: "canonical", href: `${SITE}/` }],
     scripts: [
+      // Before first paint: if the WebGL cosmos will run, show its loader now (V55). Without it (no
+      // script, no WebGL, reduced motion) the title stays on its still night sky.
+      {
+        children:
+          "try{var c=document.createElement('canvas');if(c.getContext('webgl2')&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!/tier=static/.test(location.search))document.documentElement.classList.add('cosmos-on')}catch(e){}",
+      },
       ...homeJsonLd(SITE, portrait.url).map((block) => ({
         type: "application/ld+json",
         children: JSON.stringify(block),
