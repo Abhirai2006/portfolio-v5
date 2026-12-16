@@ -10,6 +10,7 @@ import { Optics } from "./optics";
 import { buildOpening, type FrameInfo, type Load, type Tier } from "./opening";
 import { buildDescent } from "./descent";
 import { TOTAL } from "./layout";
+import { adaptiveResolution } from "@/lib/tier";
 
 export type StageOptions = {
   tier: Tier;
@@ -107,9 +108,18 @@ export class ForestStage {
   }
 
   start() {
+    // A slow GPU gets a lower drawing resolution rather than a stuttering page (V56).
+    const adapt = adaptiveResolution(this.renderer.getPixelRatio(), (r) => {
+      this.renderer.setPixelRatio(r);
+      this.resize();
+    });
+    let last = performance.now();
     const loop = () => {
       if (this.disposed) return;
       this.raf = requestAnimationFrame(loop);
+      const now = performance.now();
+      adapt.tick((now - last) / 1000);
+      last = now;
       this.frame();
     };
     this.clock.start();
