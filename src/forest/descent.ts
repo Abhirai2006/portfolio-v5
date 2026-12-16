@@ -17,6 +17,7 @@ import { buildAnts } from "./ants";
 import { buildChorus } from "./chorus";
 import { buildHummingbird } from "./humming";
 import { buildRiver } from "./river";
+import { buildHollow } from "./hollow";
 import { FINALE_AT } from "./layout";
 
 export { CHAPTERS } from "./layout";
@@ -403,9 +404,56 @@ export async function buildDescent(
     [flowerEye5, finaleEye],
     [flowerEye5, finaleEyeNarrow],
   ];
+  // ── 06 · the hollow ────────────────────────────────────────────────────────────
+  // A strangler fig stands between the flower and the stream, with a gap facing each:
+  // the camera walks in through one, looks up at the roosting bats, and the finale leaves by the other.
+  // It stands off to the side of the straight line, away from the stream, so the gaps are ~110° apart:
+  // walking in, the eye meets the far wall (not the open stream bed through the other gap).
+  const wayDir = finaleEye.clone().sub(flowerEye5).setY(0);
+  const awayFromStream = new THREE.Vector3(-wayDir.z, 0, wayDir.x).normalize();
+  if (awayFromStream.dot(view5) > 0) awayFromStream.negate();
+  const hollowC = flowerEye5
+    .clone()
+    .lerp(finaleEye, 0.5)
+    .addScaledVector(awayFromStream, wayDir.length() * 0.35)
+    .setY(0);
+  const doorIn = flowerEye5.clone().sub(hollowC).setY(0).normalize();
+  const doorOut = finaleEye.clone().sub(hollowC).setY(0).normalize();
+  const acrossHollow = new THREE.Vector3(-doorIn.z, 0, doorIn.x);
+  // The way now bends at the fig: flower → hollow → bank. The glade keeps its plants off it.
+  finaleWay.length = 0;
+  finaleWay.push(
+    [flowerEye5, hollowC.clone().setY(flowerEye5.y)],
+    [hollowC.clone().setY(finaleEye.y), finaleEye],
+    [hollowC.clone().setY(finaleEyeNarrow.y), finaleEyeNarrow],
+  );
+  finaleWay.push([
+    hollowC.clone().addScaledVector(acrossHollow, -1.7),
+    hollowC.clone().addScaledVector(acrossHollow, 1.7),
+  ]);
+  let hollow: ReturnType<typeof buildHollow> | null = null;
+  let chapter6 = 0;
+  pending.push(
+    Promise.all([
+      load.gltf("/3d/forest/bat.glb"),
+      load.texture("/3d/forest/bark_diff.webp", true),
+      load.texture("/3d/forest/bark_nor.webp"),
+      load.texture("/3d/forest/bark_rough.webp"),
+    ])
+      .then(([batG, map, normal, rough]) => {
+        hollow = buildHollow(scene, batG, {
+          center: hollowC,
+          doorIn,
+          doorOut,
+          lite,
+          bark: { map, normal, rough },
+        });
+      })
+      .catch((e) => console.warn("hollow failed to load", e)),
+  );
   river.plantBanks([
-    [flowerEye5.clone().lerp(finaleEye, 0.5), finaleEye],
-    [flowerEye5.clone().lerp(finaleEyeNarrow, 0.5), finaleEyeNarrow],
+    [hollowC.clone().setY(finaleEye.y), finaleEye],
+    [hollowC.clone().setY(finaleEyeNarrow.y), finaleEyeNarrow],
   ]);
   pending.push(
     Promise.all([load.gltf("/3d/forest/hummingbird.glb"), load.gltf("/3d/forest/heliconia.glb")])
@@ -606,9 +654,41 @@ export async function buildDescent(
     scene.environmentIntensity = envBase * 0.65;
   }
 
-  /** The finale · one straight move from the flower to the stream's bank, as night falls. */
-  function shotFinale(u: number, lens: Lens) {
+  /** 06 · one straight walk from the flower into the fig's hollow; then the lens looks up. */
+  const shot6Light = { sun: 0, env: 0 };
+  function shot6(u: number, lens: Lens) {
     shot5(1, scratchLens);
+    const p0 = camPos.clone();
+    const pitch0 = camera.rotation.x;
+    const yaw0b = camera.rotation.y;
+    const fov0 = camera.fov;
+    const eye = hollow ? hollow.eyeIn : hollowC.clone().setY(1.5);
+    const lookWide = hollow ? hollow.lookUp : hollowC.clone().setY(7.5);
+    // On a narrow (portrait) screen the caption fills the lower half: aim lower, so the colony rides
+    // higher in the frame.
+    const look = camera.aspect < 0.8 ? lookWide.clone().setY(3.0) : lookWide;
+    const go = smoothEase(clamp01(u / 0.5));
+    camPos.copy(p0).lerp(eye, go);
+    const a1 = anglesTo(eye, look);
+    // The heading comes round to the fig early in the walk; the lens tilts up once inside.
+    const yawT = smoothEase(clamp01((u - 0.03) / 0.32));
+    const tilt = smoothEase(clamp01((u - 0.25) / 0.45));
+    camera.rotation.set(lerp(pitch0, a1.pitch, tilt), blendYaw(yaw0b, a1.yaw, yawT), 0, "YXZ");
+    camera.fov = lerp(fov0, 58, smoothEase(clamp01((u - 0.2) / 0.5)));
+    lens.focus = lerp(scratchLens.focus, 4.5, smoothEase(clamp01((u - 0.15) / 0.4)));
+    lens.fNumber = lerp(scratchLens.fNumber, 5.6, go);
+    chapter6 = u;
+    // Inside the fig the light comes in through the gaps: less sun, less sky.
+    const inside = smoothEase(clamp01((u - 0.25) / 0.3));
+    shot6Light.sun = sunBase * lerp(0.95, 0.5, inside);
+    shot6Light.env = envBase * lerp(0.85, 0.55, inside);
+    if (sun) sun.intensity = shot6Light.sun;
+    scene.environmentIntensity = shot6Light.env;
+  }
+
+  /** The finale · one straight move from the hollow to the stream's bank, as night falls. */
+  function shotFinale(u: number, lens: Lens) {
+    shot6(1, scratchLens);
     const p0 = camPos.clone();
     const pitch0 = camera.rotation.x;
     const yaw0b = camera.rotation.y;
@@ -629,10 +709,10 @@ export async function buildDescent(
     const night = smoothEase(clamp01(u / 0.5));
     river.setNight(night);
     if (sun) {
-      sun.intensity = lerp(sunBase * 0.95, sunBase * 0.16, night);
+      sun.intensity = lerp(shot6Light.sun, sunBase * 0.16, night);
       sun.color.copy(sunColorBase).lerp(moon, night);
     }
-    scene.environmentIntensity = lerp(envBase * 0.85, envBase * 0.12, night);
+    scene.environmentIntensity = lerp(shot6Light.env, envBase * 0.12, night);
     if (fog) {
       fog.density = lerp(fogBase * 0.2, fogBase * 1.15, night);
       fog.color.copy(fogColorBase).lerp(river.nightSky, night);
@@ -649,7 +729,8 @@ export async function buildDescent(
   /** Places the camera for progress g; returns false while the opening still owns it (g ≤ 1). */
   function placeCamera(g: number, time: number, lens: Lens) {
     inCh3 = g > 3 && g <= 4;
-    inCh5 = g > 5 && g <= FINALE_AT;
+    inCh5 = g > 5 && g <= 6;
+    chapter6 = 0;
     if (fog) {
       fog.density = fogBase;
       fog.color.copy(fogColorBase);
@@ -714,9 +795,13 @@ export async function buildDescent(
     } else if (g <= 5) {
       chapter3 = 1;
       shot4(clamp01(g - 4), lens);
+    } else if (g <= 6) {
+      chapter3 = 1;
+      chapter6 = 0;
+      shot5(clamp01(g - 5), lens);
     } else if (g <= FINALE_AT) {
       chapter3 = 1;
-      shot5(clamp01(g - 5), lens);
+      shot6(clamp01(g - 6), lens);
     } else {
       chapter3 = 1;
       shotFinale(clamp01(g - FINALE_AT), lens);
@@ -747,6 +832,7 @@ export async function buildDescent(
     ants?.update(time, chapter3);
     chorus?.update(dt, time, chapter4);
     bird?.update(dt, time, chapter5);
+    hollow?.update(dt, time, chapter6);
     river.update(time, camera, innerHeight * Math.min(devicePixelRatio, 1.25));
     for (const m of morphos) {
       const t = time + m.phase;
@@ -793,6 +879,9 @@ export async function buildDescent(
     stray,
     slow,
     frogNotes,
-    ready: Promise.all(pending).then(() => river.clearBed()),
+    ready: Promise.all(pending).then(() => {
+      river.clearBed();
+      hollow?.clearGround();
+    }),
   };
 }
