@@ -61,6 +61,8 @@ export function CosmosExperience() {
   const [focused, setFocused] = useState<World["id"] | null>(null);
   const [diving, setDiving] = useState(false);
   const navigate = useNavigate();
+  // The loader (V55): what share of the start-up work is done (0..1). Only real steps count.
+  const [loaded, setLoaded] = useState(0);
 
   // Must run inside a click/tap/key handler: browsers only let sound start there (V36).
   const startSound = useCallback(() => {
@@ -107,15 +109,27 @@ export function CosmosExperience() {
 
   useEffect(() => {
     const tier = pickTier();
-    if (tier === "static" || !canvas.current || !section.current) return;
+    if (tier === "static" || !canvas.current || !section.current) {
+      document.documentElement.classList.remove("cosmos-on");
+      return;
+    }
     let alive = true;
     let cleanup = () => {};
     (async () => {
+      // Start-up steps: the four code chunks, the fonts, the scene built, and its first frames drawn.
+      const STEPS = 7;
+      let done = 0;
+      const step = <T,>(x: T) => {
+        done++;
+        if (alive) setLoaded(done / STEPS);
+        return x;
+      };
       const [{ CosmosStage }, { gsap }, { ScrollTrigger }, { default: Lenis }] = await Promise.all([
-        import("@/cosmos/CosmosStage"),
-        import("gsap"),
-        import("gsap/ScrollTrigger"),
-        import("lenis"),
+        import("@/cosmos/CosmosStage").then(step),
+        import("gsap").then(step),
+        import("gsap/ScrollTrigger").then(step),
+        import("lenis").then(step),
+        document.fonts.ready.then(step),
       ]);
       if (!alive || !canvas.current || !section.current) return;
       gsap.registerPlugin(ScrollTrigger);
@@ -144,8 +158,15 @@ export function CosmosExperience() {
         if (fadeRef.current) fadeRef.current.style.opacity = String(w.fade);
       };
       await stage.ready;
+      step(0);
+      // Two frames: the first compiles the shaders (the long one), the second shows the result.
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      step(0);
       if (!alive) return stage.dispose();
       setOn(true);
+      // The planet and Earth maps were fetched only near the end of the galaxy; fetch them now,
+      // once the first frames are out, so they are in place long before the visitor gets there.
+      setTimeout(() => alive && stage.preloadWorlds(), 1200);
 
       const lenis = pinned === undefined ? new Lenis({ lerp: 0.09, smoothWheel: true }) : null;
       const tick = (t: number) => lenis?.raf(t * 1000);
@@ -199,7 +220,11 @@ export function CosmosExperience() {
         stageRef.current = null;
         stage.dispose();
       };
-    })();
+    })().catch((e) => {
+      // If the scene cannot start, drop the loader and leave the title on its still night sky.
+      console.warn("cosmos failed to start", e);
+      document.documentElement.classList.remove("cosmos-on");
+    });
     return () => {
       alive = false;
       cleanup();
@@ -236,6 +261,14 @@ export function CosmosExperience() {
     >
       <div className="cz-sticky">
         <canvas ref={canvas} className="cz-canvas" aria-hidden="true" />
+        {/* The loader (V55): the point of light gathers where the Big Bang will start; then it hands over. */}
+        <div className={`cz-loader ${on ? "is-done" : ""}`} aria-hidden="true">
+          <span className="cz-loader-point" style={{ opacity: 0.25 + 0.75 * loaded }} />
+          <span className="cz-loader-word">Before the beginning</span>
+          <span className="cz-loader-bar">
+            <i style={{ transform: `scaleX(${loaded.toFixed(3)})` }} />
+          </span>
+        </div>
         <div className="cz-titlewrap">
           <h1 className="cz-title">
             <span className="script-a">Abhishek's</span> <span className="script-b">World</span>
