@@ -124,7 +124,12 @@ function gridMesh(
  */
 export function buildDunes(
   scene: THREE.Scene,
-  { center, radius, walk, lite }: { center: THREE.Vector2; radius: number; walk: Rect; lite: boolean },
+  {
+    center,
+    radius,
+    walk,
+    lite,
+  }: { center: THREE.Vector2; radius: number; walk: Rect; lite: boolean },
 ): Dunes {
   const step = lite ? 1.1 : 0.7;
   const nx = Math.ceil((walk.x1 - walk.x0) / step);
