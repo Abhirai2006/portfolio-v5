@@ -31,6 +31,12 @@ const REACH = ROBIO?.metrics.find((m) => /reach/i.test(m.label));
 const TESTS = ROBIO?.metrics.find((m) => /tests/i.test(m.label));
 const EE = getProject("earth-and-ethos");
 const EE_FILES = EE?.metrics.find((m) => /model files/i.test(m.label));
+const AR = getProject("arthra");
+const AR_TESTS = AR?.metrics.find((m) => /tests/i.test(m.label));
+const IT = getProject("ittige");
+const IT_STAGES = IT?.metrics.find((m) => /stages/i.test(m.label));
+const WL = getProject("wonderland");
+const WL_PHOTOS = WL?.metrics.find((m) => /photos/i.test(m.label));
 
 export function ForestExperience() {
   const section = useRef<HTMLElement>(null);
@@ -155,6 +161,9 @@ export function ForestExperience() {
       const ch4 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const ch5 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const ch6 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+      const ch7 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+      const ch8 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+      const ch9 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const fin = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const drive = (g: number) => {
         stage.setProgress(g);
@@ -165,6 +174,9 @@ export function ForestExperience() {
         ch4.progress(Math.min(1, Math.max(0, g - 4)));
         ch5.progress(Math.min(1, Math.max(0, g - 5)));
         ch6.progress(Math.min(1, Math.max(0, g - 6)));
+        ch7.progress(Math.min(1, Math.max(0, g - 7)));
+        ch8.progress(Math.min(1, Math.max(0, g - 8)));
+        ch9.progress(Math.min(1, Math.max(0, g - 9)));
         fin.progress(Math.min(1, Math.max(0, g - FINALE_AT)));
       };
       const trigger = ScrollTrigger.create({
@@ -327,6 +339,29 @@ export function ForestExperience() {
         )
         .to(c(".ch-06"), { autoAlpha: 0, duration: 0.05 }, 0.96);
 
+      // 07–09: the same rhythm as 06 (title, lines, then the tag and the link; gone before the next).
+      for (const [t, k] of [
+        [ch7, "07"],
+        [ch8, "08"],
+        [ch9, "09"],
+      ] as const) {
+        t.set({}, {}, 1)
+          .fromTo(
+            c(`.ch-${k} .ch-kicker, .ch-${k} .ch-title`),
+            { autoAlpha: 0, y: 24 },
+            { autoAlpha: 1, y: 0, duration: 0.08, stagger: 0.03 },
+            0.3,
+          )
+          .fromTo(
+            c(`.ch-${k} .ch-line`),
+            { autoAlpha: 0, y: 18 },
+            { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.08 },
+            0.38,
+          )
+          .fromTo(c(`.ch-${k} .ch-tag, .ch-${k} .ch-link`), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.6)
+          .to(c(`.ch-${k}`), { autoAlpha: 0, duration: 0.05 }, 0.96);
+      }
+
       // The finale: a tag at the river while night falls; then "Let's build" rises over it (CSS).
       fin
         .set({}, {}, 1)
@@ -358,6 +393,9 @@ export function ForestExperience() {
         ch4.kill();
         ch5.kill();
         ch6.kill();
+        ch7.kill();
+        ch8.kill();
+        ch9.kill();
         fin.kill();
         if (lenis) {
           gsap.ticker.remove(tick);
@@ -510,6 +548,51 @@ export function ForestExperience() {
             </p>
             <p className="ch-tag">Bats roosting in a strangler fig&apos;s hollow</p>
             <a className="ch-link" href="/projects/earth-and-ethos" tabIndex={-1}>
+              Read the case study →
+            </a>
+          </div>
+          <div className="ch ch-07">
+            <p className="ch-kicker">07 · The sunbeam</p>
+            <h2 className="ch-title">Nothing hidden</h2>
+            <p className="ch-line">
+              <b>{AR?.title}.</b> {AR?.hook}
+            </p>
+            <p className="ch-line">
+              <b>{AR_TESTS?.value}</b> {AR_TESTS?.label}. Books you can see straight through, like
+              these wings.
+            </p>
+            <p className="ch-tag">Glasswing butterflies gathering in a shaft of sun</p>
+            <a className="ch-link" href="/projects/arthra" tabIndex={-1}>
+              Read the case study →
+            </a>
+          </div>
+          <div className="ch ch-08">
+            <p className="ch-kicker">08 · The mound</p>
+            <h2 className="ch-title">Built from what&apos;s around</h2>
+            <p className="ch-line">
+              <b>{IT?.title}</b> is Kannada for brick. {IT?.hook}
+            </p>
+            <p className="ch-line">
+              Insects raised this mound from the soil at their feet, grain by grain.{" "}
+              <b>{IT_STAGES?.value}</b> {IT_STAGES?.label}, all drawn in code.
+            </p>
+            <p className="ch-tag">An earth mound built by insects</p>
+            <a className="ch-link" href="/projects/ittige" tabIndex={-1}>
+              Read the case study →
+            </a>
+          </div>
+          <div className="ch ch-09">
+            <p className="ch-kicker">09 · Dusk</p>
+            <h2 className="ch-title">The first lights</h2>
+            <p className="ch-line">
+              <b>{WL?.title}.</b> {WL?.hook}
+            </p>
+            <p className="ch-line">
+              <b>{WL_PHOTOS?.value}</b> {WL_PHOTOS?.label}, and one candle. Out here, the lights
+              come on by themselves.
+            </p>
+            <p className="ch-tag">Fireflies lighting up at dusk</p>
+            <a className="ch-link" href="/projects/wonderland" tabIndex={-1}>
               Read the case study →
             </a>
           </div>
