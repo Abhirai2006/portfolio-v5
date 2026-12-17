@@ -34,8 +34,16 @@ export function Emblem({
     >
       <circle cx="50" cy="50" r="44" strokeWidth="3" style={dash} />
       <circle cx="50" cy="50" r="37" strokeWidth="1" opacity="0.5" style={dash} />
-      <path d="M26 72 L40 28 L54 72 M31 57 H49" strokeWidth="5" style={dash} />
-      <path d="M58 72 V30 H68 C78 30 80 50 68 50 H58 M68 50 L78 72" strokeWidth="5" style={dash} />
+      {/* "ARai": capitals A and R, then a lowercase a and i. */}
+      <path d="M17 66 L28 34 L39 66 M21 55 H35" strokeWidth="4.5" style={dash} />
+      <path d="M43 66 V34 H51 C59.5 34 60.5 50 51 50 H43 M51 50 L60 66" strokeWidth="4.5" style={dash} />
+      <path
+        d="M77 51 V66 M77 58.5 C77 54.4 73.6 51 69.5 51 C65.4 51 62 54.4 62 58.5 C62 62.6 65.4 66 69.5 66 C73.6 66 77 62.6 77 58.5"
+        strokeWidth="4"
+        style={dash}
+      />
+      <path d="M83 51 V66" strokeWidth="4" style={dash} />
+      <circle cx="83" cy="44" r="2.4" fill="currentColor" stroke="none" />
       <path d="M50 6 V16 M50 84 V94 M6 50 H14 M86 50 H94" strokeWidth="2" style={dash} />
       <circle cx="50" cy="16" r="2.6" fill="var(--blue)" stroke="none" />
       <circle cx="86" cy="50" r="2.6" fill="var(--blue)" stroke="none" />
@@ -151,9 +159,10 @@ const SCAN_CREDITS = [
   },
   // The Sahara (V60).
   {
+    // Its author asks for this credit and link.
     what: "fennec fox",
-    by: "yanix",
-    url: "https://sketchfab.com/3d-models/fennec-fox-32bdd73dbf4949c28e56fe350d036033",
+    by: "animalanimator.com",
+    url: "https://animalanimator.com/free-3d-animated-fennec-fox/",
   },
   {
     what: "jerboa",
@@ -220,23 +229,6 @@ const SCAN_CREDITS = [
 export function Footer() {
   return (
     <footer className="site-footer">
-      <div className="teaser">
-        <Link to="/anime" className="teaser-side">
-          Anime
-          <br />
-          shelf
-        </Link>
-        <p className="teaser-type">
-          TO BE CONTINUED…
-          <br />
-          VOL. 02
-        </p>
-        <Link to="/reviews" className="teaser-side">
-          Reader
-          <br />
-          reviews
-        </Link>
-      </div>
       <div className="footer-base">
         <div className="footer-brand">
           <Emblem size={44} />
