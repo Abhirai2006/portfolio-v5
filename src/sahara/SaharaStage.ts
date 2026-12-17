@@ -21,7 +21,7 @@ import { hourAt, sunDirection, TOTAL } from "./layout";
 
 export type Tier = "high" | "lite";
 /** Screen positions (0..1) of the things the page labels. */
-export type FrameInfo = { stray: { x: number; y: number; visible: boolean } };
+export type FrameInfo = { stray: { x: number; y: number; visible: boolean }; tongues: number };
 export type StageOptions = {
   tier: Tier;
   onProgress?: (loaded: number) => void;
@@ -48,7 +48,11 @@ export class SaharaStage {
     opts: StageOptions,
   ) {
     const lite = opts.tier === "lite";
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: false,
+      powerPreference: "high-performance",
+    });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, lite ? 1 : 1.25));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
@@ -94,7 +98,7 @@ export class SaharaStage {
       buildGranary(this.scene);
       const skyCol = new THREE.Color();
       const sunCol = new THREE.Color();
-      const info: FrameInfo = { stray: { x: 0, y: 0, visible: false } };
+      const info: FrameInfo = { stray: { x: 0, y: 0, visible: false }, tongues: 0 };
       const v = new THREE.Vector3();
       this.update = (p, dt, t) => {
         const shot = placeCamera(this.camera, p);
@@ -118,7 +122,9 @@ export class SaharaStage {
         v.project(this.camera);
         info.stray.x = (v.x + 1) / 2;
         info.stray.y = (1 - v.y) / 2;
-        info.stray.visible = p > 3.5 && p < 3.94 && v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95;
+        info.stray.visible =
+          p > 3.5 && p < 3.94 && v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95;
+        info.tongues = avalanche.sliding();
         opts.onFrame?.(info, p);
         void dunes;
         return { focus: shot.focus, fNumber: shot.fNumber };
