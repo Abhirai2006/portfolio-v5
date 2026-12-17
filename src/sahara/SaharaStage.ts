@@ -1,0 +1,195 @@
+/**
+ * The Sahara stage (V60): one renderer, the dunes, the sky through one day, and the same thin-lens
+ * camera as the forest (forest/optics.ts). The page (components/sahara/SaharaExperience.tsx) feeds
+ * it the scroll progress; it eases towards it and renders.
+ */
+import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { Optics, type Lens } from "@/forest/optics";
+import { adaptiveResolution } from "@/lib/tier";
+import { buildDunes } from "./dunes";
+import { buildSky } from "./sky";
+import { buildDawn } from "./dawn";
+import { buildCaravan } from "./caravan";
+import { buildAvalanche } from "./avalanche";
+import { buildBeetle } from "./beetle";
+import { buildArch } from "./arch";
+import { buildOasis } from "./oasis";
+import { buildGranary } from "./granary";
+import { placeCamera } from "./journey";
+import { hourAt, sunDirection, TOTAL } from "./layout";
+
+export type Tier = "high" | "lite";
+/** Screen positions (0..1) of the things the page labels. */
+export type FrameInfo = { stray: { x: number; y: number; visible: boolean } };
+export type StageOptions = {
+  tier: Tier;
+  onProgress?: (loaded: number) => void;
+  onFrame?: (info: FrameInfo, p: number) => void;
+};
+
+export class SaharaStage {
+  private renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(40, 1, 0.05, 1200);
+  private optics: Optics;
+  private clock = new THREE.Clock();
+  private raf = 0;
+  private target = 0;
+  p = 0;
+  private disposed = false;
+  private update: ((p: number, dt: number, t: number) => Lens) | null = null;
+  ready: Promise<void>;
+  private snapNext = true;
+  private noDof = typeof location !== "undefined" && /dof=off/.test(location.search);
+
+  constructor(
+    private canvas: HTMLCanvasElement,
+    opts: StageOptions,
+  ) {
+    const lite = opts.tier === "lite";
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, lite ? 1 : 1.25));
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.optics = new Optics(this.renderer, lite ? 20 : 40, lite ? 12 : 22, lite ? 0 : 4);
+    this.resize();
+    window.addEventListener("resize", this.resize);
+
+    const dunes = buildDunes(this.scene, {
+      center: new THREE.Vector2(0, 20),
+      radius: 900,
+      walk: { x0: -175, x1: 190, z0: -35, z1: 95 },
+      lite,
+    });
+    const sky = buildSky(this.scene, { lite, pixelRatio: this.renderer.getPixelRatio() });
+    const sunDir = new THREE.Vector3();
+    const shadowSize = 70;
+    const cam = sky.sun.shadow.camera;
+    cam.left = cam.bottom = -shadowSize;
+    cam.right = cam.top = shadowSize;
+    cam.near = 1;
+    cam.far = 600;
+    cam.updateProjectionMatrix();
+
+    const manager = new THREE.LoadingManager();
+    manager.onProgress = (_u, loaded, total) => opts.onProgress?.(loaded / Math.max(1, total));
+    const gltf = new GLTFLoader(manager);
+    const renderer = this.renderer;
+    this.ready = (async () => {
+      const [fox, jerboa, camel, scarab, palm] = await Promise.all([
+        gltf.loadAsync("/3d/sahara/fennec.glb"),
+        gltf.loadAsync("/3d/sahara/jerboa.glb"),
+        gltf.loadAsync("/3d/sahara/dromedary.glb"),
+        gltf.loadAsync("/3d/sahara/dung_beetle.glb"),
+        gltf.loadAsync("/3d/sahara/date_palm.glb"),
+      ]);
+      const dawn = buildDawn(this.scene, { fox, jerboa });
+      const caravan = buildCaravan(this.scene, camel);
+      const avalanche = buildAvalanche(this.scene, { lite });
+      const beetle = buildBeetle(this.scene, scarab);
+      buildArch(this.scene, { lite });
+      const oasis = buildOasis(this.scene, palm, { lite });
+      buildGranary(this.scene);
+      const skyCol = new THREE.Color();
+      const sunCol = new THREE.Color();
+      const info: FrameInfo = { stray: { x: 0, y: 0, visible: false } };
+      const v = new THREE.Vector3();
+      this.update = (p, dt, t) => {
+        const shot = placeCamera(this.camera, p);
+        sunDir.set(...sunDirection(hourAt(p)));
+        sky.update(sunDir, t, this.camera.position);
+        renderer.toneMappingExposure = sky.exposure;
+        // The sun's shadow box follows what the camera looks at.
+        sky.sun.target.position.copy(shot.target);
+        sky.sun.position.copy(shot.target).addScaledVector(sunDir, 300);
+        dawn.update(p, dt, sunDir, this.snapNext);
+        caravan.update(p, dt, this.snapNext);
+        avalanche.update(p, dt, this.snapNext);
+        beetle.update(p, dt, this.snapNext);
+        skyCol.copy(sky.haze).lerp(sky.hemi.color, 0.5);
+        sunCol.copy(sky.sun.color).multiplyScalar(sky.sun.visible ? sky.sun.intensity * 0.4 : 0);
+        oasis.update(t, skyCol, sunCol, sunDir, sky.hemi.color.clone().add(sunCol));
+        this.snapNext = false;
+        // The stray camel's label: above its hump, while chapter 03's words are up.
+        caravan.stray.getWorldPosition(v);
+        v.y += 2.4;
+        v.project(this.camera);
+        info.stray.x = (v.x + 1) / 2;
+        info.stray.y = (1 - v.y) / 2;
+        info.stray.visible = p > 3.5 && p < 3.94 && v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95;
+        opts.onFrame?.(info, p);
+        void dunes;
+        return { focus: shot.focus, fNumber: shot.fNumber };
+      };
+      renderer.compile(this.scene, this.camera);
+    })();
+  }
+
+  /** Global scroll progress, 0..TOTAL. */
+  setProgress(p: number) {
+    this.target = Math.min(TOTAL, Math.max(0, p));
+  }
+
+  start() {
+    const adapt = adaptiveResolution(this.renderer.getPixelRatio(), (r) => {
+      this.renderer.setPixelRatio(r);
+      this.resize();
+    });
+    let last = performance.now();
+    const loop = () => {
+      if (this.disposed) return;
+      this.raf = requestAnimationFrame(loop);
+      const now = performance.now();
+      adapt.tick((now - last) / 1000);
+      last = now;
+      this.frame();
+    };
+    this.clock.start();
+    loop();
+  }
+
+  /** Render one frame (the screenshot scripts call it with a fixed step). */
+  frame(dtOverride?: number) {
+    const dt = dtOverride ?? Math.min(this.clock.getDelta(), 1 / 15);
+    const t = this.clock.elapsedTime;
+    this.p += (this.target - this.p) * (1 - Math.exp(-dt * 5));
+    if (Math.abs(this.target - this.p) < 1e-4) this.p = this.target;
+    if (!this.update) return;
+    const lens = this.update(this.p, dt, t);
+    if (this.noDof) lens.fNumber = 1e4;
+    this.optics.render(this.scene, this.camera, lens, t);
+  }
+
+  snap(p: number) {
+    this.target = this.p = Math.min(TOTAL, Math.max(0, p));
+    this.snapNext = true;
+  }
+
+  private resize = () => {
+    const w = this.canvas.clientWidth || window.innerWidth;
+    const h = this.canvas.clientHeight || window.innerHeight;
+    this.renderer.setSize(w, h, false);
+    const pr = this.renderer.getPixelRatio();
+    this.optics.setSize(Math.round(w * pr), Math.round(h * pr));
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  };
+
+  dispose() {
+    this.disposed = true;
+    cancelAnimationFrame(this.raf);
+    window.removeEventListener("resize", this.resize);
+    this.optics.dispose();
+    this.scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (mesh.isMesh || (o as THREE.Points).isPoints) {
+        mesh.geometry?.dispose();
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        mats.forEach((m) => m?.dispose());
+      }
+    });
+    this.renderer.dispose();
+  }
+}
