@@ -311,6 +311,7 @@ export function buildHollow(scene: THREE.Scene, batG: GLTF, opts: HollowOpts) {
       mixer.update(0);
     }
     if (flyer) {
+      root.userData.hollow = true;
       scene.add(root);
       bats.push(bat);
     } else {
