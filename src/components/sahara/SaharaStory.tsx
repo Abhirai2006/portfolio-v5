@@ -26,8 +26,8 @@ export function SaharaStory() {
       <section className="fs-chapter" aria-labelledby="ss-origin">
         <h2 id="ss-origin">Where it starts</h2>
         <p>
-          On the coast of Mangaluru, a boy grew up around keyboards. His father was a typist. Keys were
-          normal from a young age.
+          On the coast of Mangaluru, a boy grew up around keyboards. His father was a typist. Keys
+          were normal from a young age.
         </p>
         <p>He loved maths, so he followed it. The road led to {PERSON.city}.</p>
       </section>
