@@ -1,0 +1,61 @@
+import { describe, expect, test } from "bun:test";
+import fs from "node:fs";
+import { hourAt, sunAt, sunDirection, CHAPTERS, FINALE_AT, TOTAL } from "@/sahara/layout";
+import { duneHeight } from "@/sahara/dunes";
+
+describe("the Sahara (V60)", () => {
+  test("its text has no numbers of its own beyond the sourced ones", () => {
+    for (const file of ["src/components/sahara/SaharaStory.tsx", "src/components/sahara/SaharaExperience.tsx"]) {
+      // Visible text = what sits between JSX tags (expressions in {…} come from facts.ts / projects.ts).
+      const src = fs.readFileSync(file, "utf8");
+      const text = [...src.matchAll(/>([^<>{}]+)</g)].map((m) => m[1]).join(" ");
+      const numbers = text.match(/\d+(?:[.,]\d+)?/g) ?? [];
+      // "10" (10 PM, the same night-shift line as the Amazon) and the chapter labels "01".."09".
+      const allowed = new Set(["10", ...Array.from({ length: 9 }, (_, i) => String(i + 1).padStart(2, "0"))]);
+      expect(numbers.filter((n) => !allowed.has(n))).toEqual([]);
+    }
+  });
+
+  test("no salary or package figure anywhere in it", () => {
+    const files = fs
+      .readdirSync("src/sahara")
+      .map((f) => `src/sahara/${f}`)
+      .concat(["src/components/sahara/SaharaStory.tsx", "src/components/sahara/SaharaExperience.tsx"]);
+    for (const f of files) expect(fs.readFileSync(f, "utf8")).not.toMatch(/salary|LPA|lakh|package of|CTC/i);
+  });
+
+  test("one day, in order: dawn first, night last", () => {
+    expect(FINALE_AT).toBe(1 + CHAPTERS);
+    for (let g = 0; g < TOTAL; g += 0.25) expect(hourAt(g + 0.25)).toBeGreaterThan(hourAt(g));
+    // Before dawn the sun is below the horizon; at noon it is high; it is full night (the sun more
+    // than 18° down) by the time the "Let's build" card rises, halfway through the finale.
+    expect(sunAt(hourAt(0)).elevation).toBeLessThan(0);
+    expect(sunAt(hourAt(5.5)).elevation).toBeGreaterThan(1);
+    expect(sunAt(hourAt(FINALE_AT + 0.5)).elevation).toBeLessThan((-18 * Math.PI) / 180);
+  });
+
+  test("the sun's path at the equinox: east at six, due south at noon, west at six", () => {
+    const rise = sunDirection(6);
+    expect(rise[0]).toBeCloseTo(1, 6); // +x is east
+    expect(rise[1]).toBeCloseTo(0, 6);
+    const noon = sunDirection(12);
+    expect(noon[0]).toBeCloseTo(0, 6);
+    expect(noon[2]).toBeGreaterThan(0); // +z is south
+    // Noon height at 23.4° N on the equinox: 90° − 23.4°.
+    expect((sunAt(12).elevation * 180) / Math.PI).toBeCloseTo(66.6, 4);
+    const set = sunDirection(18);
+    expect(set[0]).toBeCloseTo(-1, 6);
+  });
+
+  test("no dune face is steeper than dry sand can stand (about 34°, a few degrees over at a brink)", () => {
+    let worst = 0;
+    for (let x = -170; x < 185; x += 1.3)
+      for (let z = -30; z < 92; z += 1.3) {
+        const e = 0.3;
+        const gx = (duneHeight(x + e, z) - duneHeight(x - e, z)) / (2 * e);
+        const gz = (duneHeight(x, z + e) - duneHeight(x, z - e)) / (2 * e);
+        worst = Math.max(worst, (Math.atan(Math.hypot(gx, gz)) * 180) / Math.PI);
+      }
+    expect(worst).toBeLessThan(41);
+  });
+});
