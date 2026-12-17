@@ -218,6 +218,32 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
   scene.add(mirrored, flies);
   const flyMats = [flies.material, mirrored.material] as THREE.ShaderMaterial[];
 
+  /** More fireflies, waking in the undergrowth away from the water (chapter 09, at dusk). */
+  function addSwarm(center: THREE.Vector3, radius: number, n: number) {
+    const h = new Float32Array(n * 3);
+    const sd = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      const a = rand() * Math.PI * 2;
+      const r = Math.sqrt(rand()) * radius;
+      h[i * 3] = center.x + Math.cos(a) * r;
+      h[i * 3 + 1] = 0.3 + Math.pow(rand(), 1.4) * 2.2;
+      h[i * 3 + 2] = center.z + Math.sin(a) * r;
+      sd[i * 4] = rand() * 100;
+      sd[i * 4 + 1] = 3.2 + rand() * 3.2;
+      sd[i * 4 + 2] = 0.2 + rand() * 0.5;
+      sd[i * 4 + 3] = 0.6 + rand() * 0.7;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(h, 3));
+    g.setAttribute("aSeed", new THREE.BufferAttribute(sd, 4));
+    const pts = new THREE.Points(g, flyMat(false));
+    pts.frustumCulled = false;
+    pts.renderOrder = 3;
+    scene.add(pts);
+    flyMats.push(pts.material as THREE.ShaderMaterial);
+    return pts.material as THREE.ShaderMaterial;
+  }
+
   // ── Banks: plants along both sides, none in the camera's way in ─────────────────────────────────
   /** Plant the banks, keeping clear of the given lines on the ground (the camera's way in). */
   function plantBanks(keepClear: [THREE.Vector3, THREE.Vector3][]) {
@@ -310,7 +336,8 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
       domeU.uIntensity.value = THREE.MathUtils.lerp(domeBase.i, 0.06, n);
       (domeU.uFog.value as THREE.Color).copy(domeFog).lerp(nightSky, n);
     }
-    for (const m of flyMats) m.uniforms.uGlow.value = 0.15 + 0.85 * n;
+    // They show in the dark, not by day: faint until dusk is well on, then full at night.
+    for (const m of flyMats) m.uniforms.uGlow.value = 0.08 + 0.92 * n * n;
   }
 
   /** Per frame: time (s), and the pixel scale of the lens (for the fireflies' size). */
@@ -323,5 +350,5 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
     }
   }
 
-  return { at, local, setNight, update, plantBanks, clearBed, nightSky, halfWidth: HW };
+  return { at, local, setNight, update, plantBanks, clearBed, addSwarm, nightSky, halfWidth: HW };
 }
