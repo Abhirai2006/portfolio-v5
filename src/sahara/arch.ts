@@ -27,11 +27,18 @@ float h3(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 4375
 `;
 
 function stoneMaterial() {
-  const mat = new THREE.MeshStandardMaterial({ color: "#b8683a", roughness: 0.95, side: THREE.DoubleSide });
+  const mat = new THREE.MeshStandardMaterial({
+    color: "#b8683a",
+    roughness: 0.95,
+    side: THREE.DoubleSide,
+  });
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vWP;")
-      .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      .replace(
+        "#include <worldpos_vertex>",
+        "#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+      );
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>\n${STONE_GLSL}`)
       .replace(
@@ -86,7 +93,9 @@ export function buildArch(scene: THREE.Scene, { lite }: { lite: boolean }) {
     const rB = 2.4 - 0.7 * lift;
     for (let k = 0; k <= around; k++) {
       const a = (k / around) * Math.PI * 2;
-      const v = C.clone().addScaledVector(N, Math.cos(a) * rN).addScaledVector(B, Math.sin(a) * rB);
+      const v = C.clone()
+        .addScaledVector(N, Math.cos(a) * rN)
+        .addScaledVector(B, Math.sin(a) * rB);
       const n = bumps(v.x * 0.8, v.y * 0.8, v.z * 0.8);
       v.addScaledVector(N, Math.cos(a) * n * 0.28).addScaledVector(B, Math.sin(a) * n * 0.35);
       pos.push(v.x, v.y, v.z);
