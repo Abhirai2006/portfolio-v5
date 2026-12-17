@@ -46,7 +46,11 @@ type Tongue = {
   started: number; // seconds since it started (−1: not yet)
 };
 
-export type Avalanche = { update: (g: number, dt: number, snap: boolean) => void };
+export type Avalanche = {
+  update: (g: number, dt: number, snap: boolean) => void;
+  /** How many tongues are sliding right now (for the sound). */
+  sliding: () => number;
+};
 
 export function buildAvalanche(scene: THREE.Scene, { lite }: { lite: boolean }): Avalanche {
   // Freshly moved sand is a little darker and rougher than the wind-packed face.
@@ -109,7 +113,13 @@ export function buildAvalanche(scene: THREE.Scene, { lite }: { lite: boolean }):
   ggeo.setAttribute("position", new THREE.BufferAttribute(gpos, 3));
   const grains = new THREE.Points(
     ggeo,
-    new THREE.PointsMaterial({ color: "#e2b07a", size: 0.035, sizeAttenuation: true, transparent: true, opacity: 0.9 }),
+    new THREE.PointsMaterial({
+      color: "#e2b07a",
+      size: 0.035,
+      sizeAttenuation: true,
+      transparent: true,
+      opacity: 0.9,
+    }),
   );
   grains.frustumCulled = false;
   scene.add(grains);
@@ -148,6 +158,7 @@ export function buildAvalanche(scene: THREE.Scene, { lite }: { lite: boolean }):
 
   let clock = 0;
   return {
+    sliding: () => tongues.filter((t) => t.started >= 0 && t.started * SPEED < t.length + 3).length,
     update(g, dt, snap) {
       const u = g - 4;
       // Out of view: reset quietly.
