@@ -43,7 +43,8 @@ export function Emblem({
   );
 }
 
-export function Finale() {
+/** "Let's build something": the end of each world. `place` names where it ends (the kicker). */
+export function Finale({ place = "The river at night" }: { place?: string }) {
   return (
     <section id="contact" className="finale" aria-labelledby="finale-h">
       <div className="finale-inner">
@@ -58,7 +59,9 @@ export function Finale() {
           />
         </figure>
         <div className="finale-text">
-          <p className="finale-kicker">The river at night · {PERSON.name}</p>
+          <p className="finale-kicker">
+            {place} · {PERSON.name}
+          </p>
           <h2 id="finale-h" className="finale-type" aria-label="Let's build something">
             <span>LET'S BUILD</span>
             <span>SOMETHING</span>
@@ -146,6 +149,32 @@ const SCAN_CREDITS = [
     by: "ice9",
     url: "https://sketchfab.com/3d-models/bat-8719886cf8f645ca9d53d766976baf9c",
   },
+  // The Sahara (V60).
+  {
+    what: "fennec fox",
+    by: "yanix",
+    url: "https://sketchfab.com/3d-models/fennec-fox-32bdd73dbf4949c28e56fe350d036033",
+  },
+  {
+    what: "jerboa",
+    by: "yanix",
+    url: "https://sketchfab.com/3d-models/jerboa-6363f60e2f7c47cd8ac387469d63ca84",
+  },
+  {
+    what: "dromedary",
+    by: "planeta-elefante",
+    url: "https://sketchfab.com/3d-models/dromedary-3e1ddd35d0f045ab84177f6f68678ef3",
+  },
+  {
+    what: "dung beetle",
+    by: "Erina eka syaharani",
+    url: "https://sketchfab.com/3d-models/dung-beetle-scarabaeus-sacer-946087d0723744958019d559b71fa53c",
+  },
+  {
+    what: "date palm",
+    by: "evolveduk",
+    url: "https://sketchfab.com/3d-models/date-palm-11acf710e6c149daa8d6fb8cdc5d087f",
+  },
   {
     what: "fig tree",
     by: "Valery.Li",
@@ -230,8 +259,8 @@ export function Footer() {
         </nav>
         <p className="honesty">
           The ML and algorithm work is his. The web layer of this site was built with AI as a
-          copilot, and he says so. The forest is built from real scanned plants and animals by other
-          artists, credited here.
+          copilot, and he says so. The worlds use 3D models and scans of real plants and animals by
+          other artists, credited here; the dunes, skies and buildings are drawn in code.
         </p>
         <p className="honesty credits-line">
           3D models (
