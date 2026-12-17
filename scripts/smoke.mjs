@@ -78,7 +78,7 @@ for (const route of routes) {
         if (!text.includes(s)) fail(`${tag}: missing "${s}"`);
       }
       if (route.a11yChecks && width === 1280) {
-        // Tab reaches "Skip to contact" quickly, even while the gate is open.
+        // Tab reaches the skip link quickly ("Skip to contact" on the worlds, "Skip to the worlds" on home).
         await page.evaluate(
           () =>
             document.activeElement && document.activeElement.blur && document.activeElement.blur(),
@@ -87,7 +87,7 @@ for (const route of routes) {
         for (let i = 0; i < 8 && !reached; i++) {
           await page.keyboard.press("Tab");
           reached = await page.evaluate(() =>
-            /Skip (to contact|intro)/.test(document.activeElement?.textContent ?? ""),
+            /Skip (to contact|intro|to the worlds)/.test(document.activeElement?.textContent ?? ""),
           );
         }
         if (!reached) fail(`${tag}: Tab did not reach a skip control within 8 presses`);
