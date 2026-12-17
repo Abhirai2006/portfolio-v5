@@ -3,7 +3,7 @@
  * Global progress g: 0..1 is the opening, then +1 per chapter, then +1 for the finale (the river at
  * night, under "Let's build something"). New chapters go before the finale: raise CHAPTERS.
  */
-export const CHAPTERS = 6;
+export const CHAPTERS = 9;
 /** Where the finale starts (the night river). */
 export const FINALE_AT = 1 + CHAPTERS;
 export const TOTAL = FINALE_AT + 1;
