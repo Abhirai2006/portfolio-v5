@@ -480,3 +480,20 @@
 .home-forest .honesty a {
   color: inherit;
 }
+
+/* ---------------------------------------------------------------- the Sahara (V60) */
+/* Shares the forest's captions, loader and night footer; only the colours change. */
+.home-sahara {
+  background: #05070d;
+}
+.home-sahara .ch-kicker {
+  color: #f1c98d;
+}
+.home-sahara .ch {
+  text-shadow:
+    0 1px 14px rgb(30 14 0 / 0.7),
+    0 0 40px rgb(0 0 0 / 0.35);
+}
+.home-sahara .op-loader-bar i {
+  background: #f1c98d;
+}
