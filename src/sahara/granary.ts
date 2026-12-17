@@ -93,14 +93,22 @@ export function buildGranary(scene: THREE.Scene) {
     for (let i = 0; i <= n; i++) {
       for (const sz of [-1, 1]) {
         const b = new THREE.Mesh(merlon, mat);
-        b.position.set(blk.position.x - w / 2 + (i * w) / n, y + 0.25, blk.position.z + (sz * d) / 2);
+        b.position.set(
+          blk.position.x - w / 2 + (i * w) / n,
+          y + 0.25,
+          blk.position.z + (sz * d) / 2,
+        );
         group.add(b);
       }
     }
     for (let j = 1; j < m; j++) {
       for (const sx of [-1, 1]) {
         const b = new THREE.Mesh(merlon, mat);
-        b.position.set(blk.position.x + (sx * w) / 2, y + 0.25, blk.position.z - d / 2 + (j * d) / m);
+        b.position.set(
+          blk.position.x + (sx * w) / 2,
+          y + 0.25,
+          blk.position.z - d / 2 + (j * d) / m,
+        );
         group.add(b);
       }
     }
