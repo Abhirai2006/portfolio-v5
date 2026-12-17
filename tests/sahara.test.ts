@@ -69,8 +69,10 @@ describe("the Sahara (V60)", () => {
     expect(worst).toBeLessThan(41);
   });
 
-  test("every Sahara sound file shipped is credited visibly in the footer", () => {
+  test("every Sahara sound file shipped is credited on the credits page, linked from every footer", () => {
     const footer = fs.readFileSync("src/components/site/Chrome.tsx", "utf8");
+    expect(footer).toContain('<Link to="/credits">Credits</Link>');
+    const page = fs.readFileSync("src/lib/credits.ts", "utf8");
     const credits: Record<string, string[]> = {
       // Scott Buckley, CC BY 4.0: the licence asks for a visible credit.
       "and-then-we-rest.mp3": ["And Then We Rest", "scottbuckley.com.au/library/and-then-we-rest"],
@@ -80,7 +82,22 @@ describe("the Sahara (V60)", () => {
     };
     for (const f of fs.readdirSync("public/audio/sahara")) {
       expect(Object.keys(credits)).toContain(f);
-      for (const needle of credits[f]) expect(footer).toContain(needle);
+      for (const needle of credits[f]) expect(page).toContain(needle);
+    }
+  });
+
+  test("every Sahara model is credited on the credits page", () => {
+    const page = fs.readFileSync("src/lib/credits.ts", "utf8");
+    const authors: Record<string, string> = {
+      "fennec.glb": "animalanimator.com",
+      "jerboa.glb": "yanix",
+      "dromedary.glb": "planeta-elefante",
+      "dung_beetle.glb": "Erina eka syaharani",
+      "date_palm.glb": "evolveduk",
+    };
+    for (const f of fs.readdirSync("public/3d/sahara")) {
+      expect(Object.keys(authors)).toContain(f);
+      expect(page).toContain(authors[f]);
     }
   });
 });
