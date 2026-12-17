@@ -1,0 +1,213 @@
+/**
+ * The erg: a sea of transverse dunes, all drawn in code (V60).
+ *
+ * The central Sahara's dry-season wind, the Harmattan, blows from the north-east, so the crests run
+ * north-west to south-east, with the long gentle side facing the wind and the steep slip face on the
+ * south-west. A slip face stands near sand's angle of repose (about 34°).
+ *
+ * `duneHeight` is plain sums of sines and a saw-tooth profile, written twice (here and in GLSL) so the
+ * mesh, the camera and the per-pixel normals all agree. Wind ripples are only shading.
+ */
+import * as THREE from "three";
+
+/** Unit vector the wind blows towards (from the north-east to the south-west): +x east, +z south. */
+export const WIND: [number, number] = [-Math.SQRT1_2, Math.SQRT1_2];
+/** Spacing and height of the big dunes, metres. */
+const LAMBDA = 96;
+const HEIGHT = 15;
+/** Fraction of each dune that is the gentle windward side (the rest is the slip face). */
+const C = 0.7;
+
+/** Height of the sand (metres) at a point. Shared with the GLSL below: keep them identical. */
+export function duneHeight(x: number, z: number) {
+  const u = x * WIND[0] + z * WIND[1]; // along the wind
+  const v = -x * WIND[1] + z * WIND[0]; // along the crests
+  // Crests wander: three slow waves along them.
+  // (Slow enough that the slip faces stay near sand's angle of repose, not cliffs.)
+  const warp =
+    0.55 * Math.sin(v * 0.006 + 1.3) +
+    0.3 * Math.sin(v * 0.013 + u * 0.004 + 0.4) +
+    0.18 * Math.sin(v * 0.027 - u * 0.006 + 2.1);
+  const s = fract(u / LAMBDA + warp);
+  // Crest height varies along the crest, so dunes rise, dip and merge.
+  const amp = HEIGHT * (0.62 + 0.38 * Math.sin(v * 0.027 + u * 0.004 + 0.7));
+  const big = amp * profile(s);
+  // Smaller dunes on the backs of the big ones, crossing them at an angle.
+  const u2 = x * 0.42 + z * 0.91;
+  const v2 = -x * 0.91 + z * 0.42;
+  const s2 = fract(u2 / 23 + 0.4 * Math.sin(v2 * 0.07 + 0.3));
+  const small = 1.3 * (0.6 + 0.4 * Math.sin(v2 * 0.05 + 1.9)) * profile(s2);
+  // The whole field swells and sinks gently.
+  const swell = 5 * Math.sin(x * 0.0061 + 0.8) * Math.sin(z * 0.0047 + 2.2);
+  return big + small + swell;
+}
+
+function fract(a: number) {
+  return a - Math.floor(a);
+}
+/** One dune across the wind: a rounded windward back, then the straight slip face. 0..1 → 0..1. */
+function profile(s: number) {
+  if (s < C) {
+    const r = s / C;
+    const k = Math.sin(r * Math.PI * 0.5);
+    return k * k;
+  }
+  const q = (s - C) / (1 - C);
+  // A slightly rounded brink, then straight down.
+  return 1 - q * (0.82 + 0.18 * q);
+}
+
+const GLSL_HEIGHT = /* glsl */ `
+const vec2 WIND = vec2(${WIND[0].toFixed(8)}, ${WIND[1].toFixed(8)});
+float duneProfile(float s){
+  if (s < ${C.toFixed(4)}) { float k = sin(s / ${C.toFixed(4)} * 1.5707963); return k * k; }
+  float q = (s - ${C.toFixed(4)}) / ${(1 - C).toFixed(4)};
+  return 1.0 - q * (0.82 + 0.18 * q);
+}
+float duneHeight(vec2 p){
+  float u = p.x * WIND.x + p.y * WIND.y;
+  float v = -p.x * WIND.y + p.y * WIND.x;
+  float warp = 0.55 * sin(v * 0.006 + 1.3) + 0.3 * sin(v * 0.013 + u * 0.004 + 0.4)
+             + 0.18 * sin(v * 0.027 - u * 0.006 + 2.1);
+  float s = fract(u / ${LAMBDA.toFixed(1)} + warp);
+  float amp = ${HEIGHT.toFixed(1)} * (0.62 + 0.38 * sin(v * 0.027 + u * 0.004 + 0.7));
+  float big = amp * duneProfile(s);
+  float u2 = p.x * 0.42 + p.y * 0.91;
+  float v2 = -p.x * 0.91 + p.y * 0.42;
+  float s2 = fract(u2 / 23.0 + 0.4 * sin(v2 * 0.07 + 0.3));
+  float small = 1.3 * (0.6 + 0.4 * sin(v2 * 0.05 + 1.9)) * duneProfile(s2);
+  float swell = 5.0 * sin(p.x * 0.0061 + 0.8) * sin(p.y * 0.0047 + 2.2);
+  return big + small + swell;
+}`;
+
+export type Dunes = {
+  meshes: THREE.Mesh[];
+  /** Sand height at a point (same as duneHeight). */
+  height: (x: number, z: number) => number;
+};
+
+type Rect = { x0: number; x1: number; z0: number; z1: number };
+
+function gridMesh(
+  nx: number,
+  nz: number,
+  at: (i: number, j: number) => [number, number],
+  y: (x: number, z: number) => number,
+) {
+  const pos = new Float32Array((nx + 1) * (nz + 1) * 3);
+  const idx: number[] = [];
+  for (let j = 0; j <= nz; j++) {
+    for (let i = 0; i <= nx; i++) {
+      const [x, z] = at(i, j);
+      const k = (j * (nx + 1) + i) * 3;
+      pos[k] = x;
+      pos[k + 1] = y(x, z);
+      pos[k + 2] = z;
+      if (i < nx && j < nz) {
+        const p = j * (nx + 1) + i;
+        idx.push(p, p + nx + 1, p + 1, p + 1, p + nx + 1, p + nx + 2);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+/**
+ * Two meshes: a fine one over the walk (`walk`, under a metre between points, so a 30 cm fox stands
+ * on the same sand the shader draws) and a coarse one out to the horizon, stretched by a cubic. The
+ * coarse one sinks a little under the fine one so they never fight. Normals are per pixel.
+ */
+export function buildDunes(
+  scene: THREE.Scene,
+  { center, radius, walk, lite }: { center: THREE.Vector2; radius: number; walk: Rect; lite: boolean },
+): Dunes {
+  const step = lite ? 1.1 : 0.7;
+  const nx = Math.ceil((walk.x1 - walk.x0) / step);
+  const nz = Math.ceil((walk.z1 - walk.z0) / step);
+  const fine = gridMesh(
+    nx,
+    nz,
+    (i, j) => [walk.x0 + ((walk.x1 - walk.x0) * i) / nx, walk.z0 + ((walk.z1 - walk.z0) * j) / nz],
+    duneHeight,
+  );
+  const segs = lite ? 200 : 300;
+  const a = 0.24;
+  const stretch = (t: number) => radius * (a * t + (1 - a) * t * t * t);
+  // Inside the walk (and a margin round it) the far mesh sits 0.4 m down.
+  const sink = (x: number, z: number) => {
+    const dx = Math.max(walk.x0 - x, 0, x - walk.x1);
+    const dz = Math.max(walk.z0 - z, 0, z - walk.z1);
+    return 0.4 * (1 - THREE.MathUtils.smoothstep(Math.hypot(dx, dz), 0, 12));
+  };
+  const far = gridMesh(
+    segs,
+    segs,
+    (i, j) => [center.x + stretch((i / segs) * 2 - 1), center.y + stretch((j / segs) * 2 - 1)],
+    (x, z) => duneHeight(x, z) - sink(x, z),
+  );
+
+  const mat = new THREE.MeshStandardMaterial({
+    // Saharan erg sand: iron-stained quartz, orange in low light.
+    color: new THREE.Color("#d59a61"),
+    roughness: 0.92,
+    metalness: 0,
+  });
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vWorldP;")
+      .replace(
+        "#include <worldpos_vertex>",
+        "#include <worldpos_vertex>\nvWorldP = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+      );
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+varying vec3 vWorldP;
+${GLSL_HEIGHT}
+vec3 duneNormal(vec2 p, float e){
+  float hx = duneHeight(p + vec2(e, 0.0)) - duneHeight(p - vec2(e, 0.0));
+  float hz = duneHeight(p + vec2(0.0, e)) - duneHeight(p - vec2(0.0, e));
+  return normalize(vec3(-hx, 2.0 * e, -hz));
+}`,
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+{
+  // Crests are paler (fresh sand), hollows a touch redder and darker.
+  float hh = duneHeight(vWorldP.xz);
+  diffuseColor.rgb *= mix(vec3(0.86, 0.78, 0.74), vec3(1.05, 1.03, 1.0), smoothstep(-2.0, 14.0, hh));
+}`,
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+{
+  float dist = length(vWorldP - cameraPosition);
+  vec3 nW = duneNormal(vWorldP.xz, 0.25);
+  // Wind ripples: about 10 cm apart, crests across the wind; gone on the steep slip faces and far away.
+  vec2 w = WIND;
+  float ph = dot(vWorldP.xz, w) / 0.11 + 2.0 * sin(dot(vWorldP.xz, vec2(-w.y, w.x)) * 0.9);
+  float slope = 1.0 - nW.y;
+  float fade = (1.0 - smoothstep(4.0, 26.0, dist)) * (1.0 - smoothstep(0.08, 0.2, slope));
+  vec3 rip = vec3(w.x, 0.0, w.y) * cos(ph) * 0.22 * fade;
+  nW = normalize(nW + rip);
+  normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);
+}`,
+      );
+  };
+  const meshes = [fine, far].map((geo) => {
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.receiveShadow = true;
+    mesh.castShadow = true;
+    scene.add(mesh);
+    return mesh;
+  });
+  return { meshes, height: duneHeight };
+}
