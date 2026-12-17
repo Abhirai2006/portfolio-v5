@@ -25,7 +25,9 @@ export function pickTier(): Tier {
     const gl = document.createElement("canvas").getContext("webgl2");
     if (!gl) return "static";
     const info = gl.getExtension("WEBGL_debug_renderer_info");
-    gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? "").toLowerCase();
+    gpu = String(
+      gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? "",
+    ).toLowerCase();
     gl.getExtension("WEBGL_lose_context")?.loseContext();
   } catch {
     return "static";
