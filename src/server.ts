@@ -48,7 +48,9 @@ function isH3SwallowedErrorBody(body: string): boolean {
 const CSP = [
   "default-src 'self'",
   // TanStack Start writes small inline scripts for hydration, so inline is required here.
-  "script-src 'self' 'unsafe-inline'",
+  // 'wasm-unsafe-eval' lets WebAssembly compile (three's meshopt decoder unpacks the compressed 3D
+  // models with it); JavaScript eval stays blocked.
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https://media.kitsu.app https://media.kitsu.io",
