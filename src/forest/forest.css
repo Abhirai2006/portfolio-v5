@@ -447,3 +447,36 @@
     top: -112px;
   }
 }
+
+/* ---------------------------------------------------------------- footer after the night river */
+/* The forest ends at night, so its footer stays in the dark: no cream band after the finale. */
+.home-forest .teaser {
+  background: #070b10;
+  border-top: 0;
+  padding-top: 24px;
+  padding-bottom: 56px;
+}
+.home-forest .teaser-type {
+  font-size: clamp(26px, 4.2vw, 60px);
+  color: var(--sun);
+  opacity: 0.72;
+  text-shadow: 0 0 34px rgb(214 255 120 / 0.18);
+}
+.home-forest .teaser-side {
+  color: var(--moss);
+}
+.home-forest .teaser-side:hover,
+.home-forest .teaser-side:focus-visible {
+  color: var(--mist);
+}
+.home-forest .footer-base {
+  background: #05080b;
+  color: var(--mist);
+  border-top: 1px solid rgb(238 243 230 / 0.08);
+}
+.home-forest .footer-links a:hover {
+  color: var(--moss);
+}
+.home-forest .honesty a {
+  color: inherit;
+}
