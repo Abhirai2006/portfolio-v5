@@ -115,116 +115,6 @@ export function Finale({ place = "The river at night" }: { place?: string }) {
   );
 }
 
-/** CC BY 4.0 models used in the forest: each must be credited visibly (CREDITS.md has the details). */
-const SCAN_CREDITS = [
-  {
-    what: "blue poison-dart frog",
-    by: "Thomas Flynn",
-    url: "https://sketchfab.com/3d-models/dendrobates-azureus-smoothie-3d-upload-aca98957a62c404aa8a82bd6ec53805c",
-  },
-  {
-    what: "kapok tree",
-    by: "Valery.Li",
-    url: "https://sketchfab.com/3d-models/ceiba-pentandra-tree-9142b8f06e384f1c9554c9b10da79d2a",
-  },
-  {
-    what: "blue morpho butterfly",
-    by: "Qween",
-    url: "https://sketchfab.com/3d-models/morpho-0f2f9980584749fda6875b8ef8617b98",
-  },
-  {
-    what: "leaf-cutter ants",
-    by: "pablocam360",
-    url: "https://sketchfab.com/3d-models/ant-3d2c3ebb27f34bad80c2727421abf962",
-  },
-  {
-    what: "hummingbird",
-    by: "Animal Animator",
-    url: "https://sketchfab.com/3d-models/hummingbird-rigged-6-animations-open-bill-d9b448ac1025485e843d54bebf35390a",
-  },
-  {
-    what: "heliconia",
-    by: "Meownster",
-    url: "https://sketchfab.com/3d-models/heliconia-rostrata-bb7240aecc774cd388304b59dcdc7cdb",
-  },
-  {
-    what: "earth mound",
-    by: "Chaitanya Krishnan",
-    url: "https://sketchfab.com/3d-models/termite-mound-1479964b7e2a4190b107a0d2e0bc2cf8",
-  },
-  {
-    what: "bat",
-    by: "ice9",
-    url: "https://sketchfab.com/3d-models/bat-8719886cf8f645ca9d53d766976baf9c",
-  },
-  // The Sahara (V60).
-  {
-    // Its author asks for this credit and link.
-    what: "fennec fox",
-    by: "animalanimator.com",
-    url: "https://animalanimator.com/free-3d-animated-fennec-fox/",
-  },
-  {
-    what: "jerboa",
-    by: "yanix",
-    url: "https://sketchfab.com/3d-models/jerboa-6363f60e2f7c47cd8ac387469d63ca84",
-  },
-  {
-    what: "dromedary",
-    by: "planeta-elefante",
-    url: "https://sketchfab.com/3d-models/dromedary-3e1ddd35d0f045ab84177f6f68678ef3",
-  },
-  {
-    what: "dung beetle",
-    by: "Erina eka syaharani",
-    url: "https://sketchfab.com/3d-models/dung-beetle-scarabaeus-sacer-946087d0723744958019d559b71fa53c",
-  },
-  {
-    what: "date palm",
-    by: "evolveduk",
-    url: "https://sketchfab.com/3d-models/date-palm-11acf710e6c149daa8d6fb8cdc5d087f",
-  },
-  {
-    what: "fig tree",
-    by: "Valery.Li",
-    url: "https://sketchfab.com/3d-models/chinese-banyan-ficus-microcarpa-2a0dbcdf8f5d48f5ad79987c7a8170ce",
-  },
-  {
-    what: "mahogany tree",
-    by: "Maskable",
-    url: "https://sketchfab.com/3d-models/mahogany-tree-model-49c224f1a46f46b48462b5c0c13022df",
-  },
-  {
-    what: "mango tree",
-    by: "stealth86",
-    url: "https://sketchfab.com/3d-models/mango-tree-4b186052228d43d8b3fbb63213677de8",
-  },
-  {
-    what: "old tree",
-    by: "gelmi.com.br",
-    url: "https://sketchfab.com/3d-models/old-tree-5793911821d04f73926ac4ab1d46727a",
-  },
-  {
-    what: "jungle tree",
-    by: "gelmi.com.br",
-    url: "https://sketchfab.com/3d-models/jungle-tree-b760147faadf41eabb2bb6cb85274d8a",
-  },
-  {
-    what: "palm tree",
-    by: "Next Spring",
-    url: "https://sketchfab.com/3d-models/realistic-palm-tree-4-free-917c18d6b2d04d33950dea6e20bc074f",
-  },
-  {
-    what: "vines",
-    by: "iGauravRajput",
-    url: "https://sketchfab.com/3d-models/vine-branch-plants-3d-model-free-80957507d8274fa7a826a0aad0355590",
-  },
-  {
-    what: "mossy branch scan",
-    by: "ScanForgeFAB",
-    url: "https://sketchfab.com/3d-models/tree-broken-mossy-branch-pbr-photogrammetry-free-d49fb529bcef4e2fbc03c4f5dd96b08f",
-  },
-] as const;
 
 export function Footer() {
   return (
@@ -239,6 +129,7 @@ export function Footer() {
           <Link to="/resume">Résumé</Link>
           <Link to="/anime">Anime shelf</Link>
           <Link to="/reviews">Reviews</Link>
+          <Link to="/credits">Credits</Link>
           <a href={PERSON.github} rel="me noopener" target="_blank">
             GitHub
           </a>
@@ -251,94 +142,9 @@ export function Footer() {
         </nav>
         <p className="honesty">
           The ML and algorithm work is his. The web layer of this site was built with AI as a
-          copilot, and he says so. The worlds use 3D models and scans of real plants and animals by
-          other artists, credited here; the dunes, skies and buildings are drawn in code.
-        </p>
-        <p className="honesty credits-line">
-          3D models (
-          <a
-            href="https://creativecommons.org/licenses/by/4.0/"
-            rel="noopener license"
-            target="_blank"
-          >
-            CC BY 4.0
-          </a>
-          , resized and recompressed):{" "}
-          {SCAN_CREDITS.map((c, i) => (
-            <span key={c.url}>
-              {c.what} by{" "}
-              <a href={c.url} rel="noopener" target="_blank">
-                {c.by}
-              </a>
-              {i < SCAN_CREDITS.length - 1 ? "; " : ". "}
-            </span>
-          ))}
-          Pit viper and tree frog scans by{" "}
-          <a
-            href="https://sketchfab.com/3d-models/cc0-japanese-pit-viper-5ba0e26d08aa4228bcfee60d0c63cf6a"
-            rel="noopener"
-            target="_blank"
-          >
-            ffish.asia / floraZia.com
-          </a>{" "}
-          (CC0). Plants, bark, forest floor and sky from{" "}
-          <a href="https://polyhaven.com/" rel="noopener" target="_blank">
-            Poly Haven
-          </a>{" "}
-          (CC0). Music: &ldquo;Penumbra&rdquo; by{" "}
-          <a
-            href="https://www.scottbuckley.com.au/library/penumbra/"
-            rel="noopener"
-            target="_blank"
-          >
-            Scott Buckley
-          </a>{" "}
-          for the cosmos and &ldquo;Memories of Stone&rdquo; by{" "}
-          <a
-            href="https://www.scottbuckley.com.au/library/memories-of-stone/"
-            rel="noopener"
-            target="_blank"
-          >
-            Scott Buckley
-          </a>{" "}
-          for the forest, and &ldquo;And Then We Rest&rdquo; by{" "}
-          <a
-            href="https://www.scottbuckley.com.au/library/and-then-we-rest/"
-            rel="noopener"
-            target="_blank"
-          >
-            Scott Buckley
-          </a>{" "}
-          for the Sahara (all CC BY 4.0). Desert wind recorded on Fuerteventura by{" "}
-          <a href="https://freesound.org/people/Benbojangles/sounds/457159/" rel="noopener" target="_blank">
-            Benbojangles
-          </a>{" "}
-          and flowing sand by{" "}
-          <a href="https://freesound.org/people/Vrymaa/sounds/825860/" rel="noopener" target="_blank">
-            Vrymaa
-          </a>{" "}
-          (CC0). Rainforest recordings by{" "}
-          <a
-            href="https://freesound.org/people/felix.blume/sounds/676675/"
-            rel="noopener"
-            target="_blank"
-          >
-            Felix Blume
-          </a>{" "}
-          and{" "}
-          <a
-            href="https://freesound.org/people/Cl%C3%A9ment_Baudet/sounds/871624/"
-            rel="noopener"
-            target="_blank"
-          >
-            Cl&eacute;ment Baudet
-          </a>{" "}
-          (CC0). Frogs, wings, the dune's hum and other sound effects are made in code for this site. Planet, Moon
-          and Earth maps:{" "}
-          <a href="https://www.solarsystemscope.com/textures/" rel="noopener" target="_blank">
-            Solar System Scope
-          </a>{" "}
-          (CC BY 4.0, from NASA data).
+          copilot, and he says so. The worlds use free 3D models, music and recordings by other
+          artists, all credited on the <Link to="/credits">credits page</Link>; the dunes, skies,
+          water and buildings are drawn in code.
         </p>
       </div>
     </footer>
@@ -375,6 +181,7 @@ export function SlimFooter() {
         <Link to="/resume">Résumé</Link>
         <Link to="/anime">Anime shelf</Link>
         <Link to="/reviews">Reviews</Link>
+        <Link to="/credits">Credits</Link>
         <a href={`mailto:${CONTACT_EMAIL}`}>Email</a>
         <a href={PERSON.github} rel="me noopener" target="_blank">
           GitHub
