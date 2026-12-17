@@ -309,7 +309,23 @@ export function Footer() {
           >
             Scott Buckley
           </a>{" "}
-          for the forest (both CC BY 4.0). Rainforest recordings by{" "}
+          for the forest, and &ldquo;And Then We Rest&rdquo; by{" "}
+          <a
+            href="https://www.scottbuckley.com.au/library/and-then-we-rest/"
+            rel="noopener"
+            target="_blank"
+          >
+            Scott Buckley
+          </a>{" "}
+          for the Sahara (all CC BY 4.0). Desert wind recorded on Fuerteventura by{" "}
+          <a href="https://freesound.org/people/Benbojangles/sounds/457159/" rel="noopener" target="_blank">
+            Benbojangles
+          </a>{" "}
+          and flowing sand by{" "}
+          <a href="https://freesound.org/people/Vrymaa/sounds/825860/" rel="noopener" target="_blank">
+            Vrymaa
+          </a>{" "}
+          (CC0). Rainforest recordings by{" "}
           <a
             href="https://freesound.org/people/felix.blume/sounds/676675/"
             rel="noopener"
@@ -325,7 +341,7 @@ export function Footer() {
           >
             Cl&eacute;ment Baudet
           </a>{" "}
-          (CC0). Frogs, wings and other sound effects are made in code for this site. Planet, Moon
+          (CC0). Frogs, wings, the dune's hum and other sound effects are made in code for this site. Planet, Moon
           and Earth maps:{" "}
           <a href="https://www.solarsystemscope.com/textures/" rel="noopener" target="_blank">
             Solar System Scope
