@@ -5,13 +5,19 @@ import { duneHeight } from "@/sahara/dunes";
 
 describe("the Sahara (V60)", () => {
   test("its text has no numbers of its own beyond the sourced ones", () => {
-    for (const file of ["src/components/sahara/SaharaStory.tsx", "src/components/sahara/SaharaExperience.tsx"]) {
+    for (const file of [
+      "src/components/sahara/SaharaStory.tsx",
+      "src/components/sahara/SaharaExperience.tsx",
+    ]) {
       // Visible text = what sits between JSX tags (expressions in {…} come from facts.ts / projects.ts).
       const src = fs.readFileSync(file, "utf8");
       const text = [...src.matchAll(/>([^<>{}]+)</g)].map((m) => m[1]).join(" ");
       const numbers = text.match(/\d+(?:[.,]\d+)?/g) ?? [];
       // "10" (10 PM, the same night-shift line as the Amazon) and the chapter labels "01".."09".
-      const allowed = new Set(["10", ...Array.from({ length: 9 }, (_, i) => String(i + 1).padStart(2, "0"))]);
+      const allowed = new Set([
+        "10",
+        ...Array.from({ length: 9 }, (_, i) => String(i + 1).padStart(2, "0")),
+      ]);
       expect(numbers.filter((n) => !allowed.has(n))).toEqual([]);
     }
   });
@@ -20,8 +26,12 @@ describe("the Sahara (V60)", () => {
     const files = fs
       .readdirSync("src/sahara")
       .map((f) => `src/sahara/${f}`)
-      .concat(["src/components/sahara/SaharaStory.tsx", "src/components/sahara/SaharaExperience.tsx"]);
-    for (const f of files) expect(fs.readFileSync(f, "utf8")).not.toMatch(/salary|LPA|lakh|package of|CTC/i);
+      .concat([
+        "src/components/sahara/SaharaStory.tsx",
+        "src/components/sahara/SaharaExperience.tsx",
+      ]);
+    for (const f of files)
+      expect(fs.readFileSync(f, "utf8")).not.toMatch(/salary|LPA|lakh|package of|CTC/i);
   });
 
   test("one day, in order: dawn first, night last", () => {
@@ -57,5 +67,20 @@ describe("the Sahara (V60)", () => {
         worst = Math.max(worst, (Math.atan(Math.hypot(gx, gz)) * 180) / Math.PI);
       }
     expect(worst).toBeLessThan(41);
+  });
+
+  test("every Sahara sound file shipped is credited visibly in the footer", () => {
+    const footer = fs.readFileSync("src/components/site/Chrome.tsx", "utf8");
+    const credits: Record<string, string[]> = {
+      // Scott Buckley, CC BY 4.0: the licence asks for a visible credit.
+      "and-then-we-rest.mp3": ["And Then We Rest", "scottbuckley.com.au/library/and-then-we-rest"],
+      // CC0 recordings, credited as a courtesy.
+      "desert-wind.mp3": ["Benbojangles", "freesound.org/people/Benbojangles/sounds/457159"],
+      "sand-flow.mp3": ["Vrymaa", "freesound.org/people/Vrymaa/sounds/825860"],
+    };
+    for (const f of fs.readdirSync("public/audio/sahara")) {
+      expect(Object.keys(credits)).toContain(f);
+      for (const needle of credits[f]) expect(footer).toContain(needle);
+    }
   });
 });
