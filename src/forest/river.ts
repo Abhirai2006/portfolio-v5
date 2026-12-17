@@ -12,6 +12,7 @@
  */
 import * as THREE from "three";
 import { rng } from "./physics";
+import { makeWater } from "@/lib/water";
 
 export type RiverOpts = {
   /** A point on the stream's centre line, and the direction it runs. */
@@ -23,7 +24,11 @@ export type RiverOpts = {
   understory: (r: number, shrub: boolean) => THREE.Object3D;
 };
 
-const WATER_Y = -0.05;
+const WATER_Y = -0.12;
+/** The bed: banks slope down from the ground to BED m deep in the middle. */
+const BED = 0.55;
+/** Where the bed meets the ground, as a multiple of the half-width (so the water's edge is near HW). */
+const BANK = 1 / Math.sqrt(1 - -WATER_Y / BED);
 const MEANDER = 1.6;
 const WAVE = 0.045;
 const LENGTH = 170;
@@ -79,70 +84,112 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
         sh.fragmentShader
           .replace(
             "#include <clipping_planes_fragment>",
-            "#include <clipping_planes_fragment>\n float rd = inRiverLen(vRiv) ? riverD(vRiv) : 1e4;\n if (rd < uHW) discard;",
+            `#include <clipping_planes_fragment>\n float rd = inRiverLen(vRiv) ? riverD(vRiv) : 1e4;\n if (rd < uHW * ${BANK.toFixed(4)}) discard;`,
           )
           .replace(
             "#include <map_fragment>",
-            "#include <map_fragment>\n diffuseColor.rgb *= mix(0.42, 1.0, smoothstep(uHW, uHW + 1.3, rd));",
+            `#include <map_fragment>\n diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(uHW * ${BANK.toFixed(4)}, uHW * ${BANK.toFixed(4)} + 1.2, rd));`,
           );
     };
     mat.customProgramCacheKey = () => "forest-ground-river";
     mat.needsUpdate = true;
   }
 
-  // ── The water: a ribbon along the stream, a little below the ground, glossy and nearly black ────
+  // ── The bed: the banks slope down under the water (wet mud and litter), so the water meets the
+  // ground along a soft, uneven edge instead of a cut. Same litter texture as the ground, darker.
+  const W = HW * BANK;
   const step = 1.5;
   const rows = Math.floor((LENGTH * 2) / step) + 1;
-  const pos = new Float32Array(rows * 2 * 3);
-  const idx: number[] = [];
+  const cols = 12;
+  const bedY = (d: number) => -BED * (1 - (d / W) ** 2);
+  const bpos = new Float32Array(rows * (cols + 1) * 3);
+  const buv = new Float32Array(rows * (cols + 1) * 2);
+  const bidx: number[] = [];
   const v = new THREE.Vector3();
   for (let i = 0; i < rows; i++) {
     const s = -LENGTH + i * step;
-    at(s, -(HW + 0.5), WATER_Y, v).toArray(pos, i * 6);
-    at(s, HW + 0.5, WATER_Y, v).toArray(pos, i * 6 + 3);
+    for (let k = 0; k <= cols; k++) {
+      const d = -W + (2 * W * k) / cols;
+      // A little unevenness in the bed, so the waterline wanders.
+      const y = bedY(d) + 0.05 * Math.sin(s * 0.9 + d * 2.1) * (1 - Math.abs(d) / W);
+      at(s, d, y, v).toArray(bpos, (i * (cols + 1) + k) * 3);
+      buv[(i * (cols + 1) + k) * 2] = v.x / 500 + 0.5;
+      buv[(i * (cols + 1) + k) * 2 + 1] = 0.5 - v.z / 500;
+      if (i > 0 && k < cols) {
+        const a = (i - 1) * (cols + 1) + k;
+        const b = i * (cols + 1) + k;
+        bidx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+  }
+  const bg = new THREE.BufferGeometry();
+  bg.setAttribute("position", new THREE.BufferAttribute(bpos, 3));
+  bg.setAttribute("uv", new THREE.BufferAttribute(buv, 2));
+  bg.setIndex(bidx);
+  bg.computeVertexNormals();
+  const gm = ground?.material as THREE.MeshStandardMaterial | undefined;
+  const bed = new THREE.Mesh(
+    bg,
+    new THREE.MeshStandardMaterial({
+      map: gm?.map ?? null,
+      normalMap: gm?.normalMap ?? null,
+      color: 0x4a4036,
+      roughness: 0.55,
+      side: THREE.DoubleSide,
+    }),
+  );
+  bed.receiveShadow = true;
+  bed.frustumCulled = false;
+  scene.add(bed);
+
+  // ── The water: a mirror of the forest and the fireflies, rippling as it flows; dark as forest
+  // streams are (tannins from the leaves stain them like tea), clearer only in the shallows.
+  const wpos = new Float32Array(rows * 2 * 3);
+  const widx: number[] = [];
+  for (let i = 0; i < rows; i++) {
+    const s = -LENGTH + i * step;
+    for (let k = 0; k < 2; k++) {
+      at(s, k === 0 ? -W : W, 0, v);
+      // The reflector lies in its own XY plane, turned to lie level: local y is −z.
+      wpos.set([v.x, -v.z, 0], (i * 2 + k) * 3);
+    }
     if (i > 0) {
       const a = (i - 1) * 2;
-      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      widx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
     }
   }
   const wg = new THREE.BufferGeometry();
-  wg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  wg.setIndex(idx);
-  wg.computeVertexNormals(); // (a, a+1, a+2) winds counter-clockwise seen from above: faces up
-  const waterMat = new THREE.MeshStandardMaterial({
-    color: 0x071210,
-    roughness: 0.14,
-    metalness: 0,
-    transparent: true,
-    opacity: 0.86,
+  wg.setAttribute("position", new THREE.BufferAttribute(wpos, 3));
+  wg.setIndex(widx);
+  const riverConst = `
+    float riverD(vec2 p){ vec2 q = p - vec2(${C.x.toFixed(4)}, ${C.z.toFixed(4)}); vec2 A = vec2(${A.x.toFixed(5)}, ${A.z.toFixed(5)});
+      float s = dot(q, A); return abs(dot(q, vec2(-A.y, A.x)) - ${MEANDER.toFixed(2)} * sin(s * ${WAVE.toFixed(3)})); }
+    float waterDepth(vec2 p){
+      float d = riverD(p);
+      if (d >= ${W.toFixed(4)}) return -1.0;
+      float bed = -${BED.toFixed(3)} * (1.0 - (d / ${W.toFixed(4)}) * (d / ${W.toFixed(4)}));
+      return ${WATER_Y.toFixed(3)} - bed;
+    }`;
+  const water = makeWater({
+    geometry: wg,
+    level: WATER_Y,
+    depthGLSL: riverConst,
+    size: opts.lite ? [512, 288] : [1024, 576],
+    ripple: 0.035,
+    flow: [A.x * 0.12, A.z * 0.12],
+    absorb: [2.2, 1.5, 1.6],
+    shore: 0.06,
   });
-  waterMat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, uniforms);
-    sh.vertexShader =
-      "varying vec2 vRiv;\n" +
-      sh.vertexShader.replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\n vRiv = (modelMatrix * vec4(transformed, 1.0)).xz;",
-      );
-    sh.fragmentShader =
-      "varying vec2 vRiv;\nuniform float uTime;\n" +
-      sh.fragmentShader.replace(
-        "#include <normal_fragment_maps>",
-        `#include <normal_fragment_maps>
-        vec2 rp = vRiv;
-        vec3 wn = vec3(
-          0.012 * sin(rp.x * 2.3 + uTime * 0.9) + 0.007 * sin(rp.y * 5.1 - uTime * 1.3),
-          1.0,
-          0.012 * cos(rp.y * 2.7 - uTime * 0.7) + 0.007 * cos(rp.x * 4.3 + uTime * 1.1));
-        normal = normalize(mix(normal, normalize((viewMatrix * vec4(normalize(wn), 0.0)).xyz), 0.6));`,
-      );
-  };
-  waterMat.customProgramCacheKey = () => "forest-river-water";
-  const water = new THREE.Mesh(wg, waterMat);
-  water.renderOrder = 2;
-  water.receiveShadow = true;
-  water.frustumCulled = false;
-  scene.add(water);
+  water.mesh.visible = false;
+  scene.add(water.mesh);
+  const wSun = scene.children.find((o) => (o as THREE.DirectionalLight).isDirectionalLight) as
+    THREE.DirectionalLight | undefined;
+  const wHemi = scene.children.find((o) => (o as THREE.HemisphereLight).isHemisphereLight) as
+    THREE.HemisphereLight | undefined;
+  const wSunDir = new THREE.Vector3();
+  const wSunCol = new THREE.Color();
+  const wFloor = new THREE.Color();
+  const wDeep = new THREE.Color();
 
   // ── Fireflies, and their reflections ───────────────────────────────────────────────────────────
   const count = opts.lite ? 110 : 220;
@@ -301,7 +348,7 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
       }
     });
     for (const o of [...scene.children]) {
-      if (o === ground || o === water || o === flies || o === mirrored || o.userData.riverBank)
+      if (o === ground || o === bed || o === water.mesh || o === flies || o === mirrored || o.userData.riverBank)
         continue;
       if ((o as THREE.Light).isLight || (o as THREE.InstancedMesh).isInstancedMesh) continue;
       if (o.renderOrder === -10) continue; // the sky
@@ -340,9 +387,34 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
     for (const m of flyMats) m.uniforms.uGlow.value = 0.08 + 0.92 * n * n;
   }
 
+  /**
+   * The mirror costs a second render of the forest, so it only runs where the stream is the subject
+   * (the finale); further off it is a dark sheet with the fireflies' reflections drawn as points.
+   */
+  function setReflect(on: boolean) {
+    water.mesh.visible = on;
+    mirrored.visible = !on;
+  }
+  // From afar (the canopy, the walk) the stream is a dark sheet.
+  const farMat = new THREE.MeshStandardMaterial({ color: 0x070d0b, roughness: 0.12, transparent: true, opacity: 0.9 });
+  const far = new THREE.Mesh(wg, farMat);
+  far.rotation.x = -Math.PI / 2;
+  far.position.y = WATER_Y;
+  far.renderOrder = 2;
+  scene.add(far);
+
   /** Per frame: time (s), and the pixel scale of the lens (for the fireflies' size). */
   function update(time: number, camera: THREE.PerspectiveCamera, heightPx: number) {
     uniforms.uTime.value = time;
+    far.visible = !water.mesh.visible;
+    if (water.mesh.visible) {
+      if (wSun) wSunDir.copy(wSun.position).sub(wSun.target.position).normalize();
+      wSunCol.copy(wSun?.color ?? wSunCol).multiplyScalar((wSun?.intensity ?? 0) * 0.5);
+      // Wet mud under the water, lit by the sky; the deep water nearly black, brown-green.
+      wFloor.set(0x3a3128).multiply(wHemi?.color ?? new THREE.Color(1, 1, 1)).multiplyScalar((wHemi?.intensity ?? 1) * 0.6);
+      wDeep.set(0x0a0d08).multiplyScalar((wHemi?.intensity ?? 1) * 0.5);
+      water.update({ time, sunDir: wSunDir, sunCol: wSunCol, floor: wFloor, deep: wDeep, fog: scene.fog as THREE.FogExp2 | null });
+    }
     const px = heightPx / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
     for (const m of flyMats) {
       m.uniforms.uTime.value = time;
@@ -350,5 +422,5 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
     }
   }
 
-  return { at, local, setNight, update, plantBanks, clearBed, addSwarm, nightSky, halfWidth: HW };
+  return { at, local, setNight, setReflect, update, plantBanks, clearBed, addSwarm, nightSky, halfWidth: HW };
 }
