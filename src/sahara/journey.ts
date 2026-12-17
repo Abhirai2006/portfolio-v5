@@ -107,7 +107,11 @@ const smoother = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 /** Yaw/pitch of a direction (Euler YXZ, no roll). */
 function aim(eye: THREE.Vector3, look: THREE.Vector3) {
   const d = look.clone().sub(eye);
-  return { yaw: Math.atan2(-d.x, -d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)), dist: d.length() };
+  return {
+    yaw: Math.atan2(-d.x, -d.z),
+    pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)),
+    dist: d.length(),
+  };
 }
 function lerpAngle(a: number, b: number, t: number) {
   let d = b - a;
@@ -116,7 +120,14 @@ function lerpAngle(a: number, b: number, t: number) {
   return a + d * t;
 }
 
-type Resolved = { eye: THREE.Vector3; yaw: number; pitch: number; dist: number; fov: number; fNumber: number };
+type Resolved = {
+  eye: THREE.Vector3;
+  yaw: number;
+  pitch: number;
+  dist: number;
+  fov: number;
+  fNumber: number;
+};
 
 function resolve(p: Pose, narrow: boolean): Resolved {
   const e = narrow && p.narrow ? p.narrow.eye : p.eye;
@@ -155,7 +166,11 @@ export function placeCamera(camera: THREE.PerspectiveCamera, g: number) {
   const yaw = lerpAngle(from.yaw, to.yaw, t);
   const pitch = THREE.MathUtils.lerp(from.pitch, to.pitch, t);
   const dist = THREE.MathUtils.lerp(from.dist, to.dist, t);
-  const dir = new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+  const dir = new THREE.Vector3(
+    -Math.sin(yaw) * Math.cos(pitch),
+    Math.sin(pitch),
+    -Math.cos(yaw) * Math.cos(pitch),
+  );
   eye.addScaledVector(dir, dist * drift);
   // Between two poses the camera lifts clear of the dunes it crosses (most at mid-move), and is never
   // inside the sand.
