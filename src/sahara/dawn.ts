@@ -1,7 +1,7 @@
 /**
  * Chapters 01 and 02 of the Sahara (V60).
- * 01 · Dawn: a fennec fox on a dune crest, lit by the first sun ("Fennec Fox" by yanix, CC BY, an
- *      untextured sculpt coloured here).
+ * 01 · Dawn: a fennec fox on a dune crest, lit by the first sun (the animated fennec by
+ *      animalanimator.com, CC BY: its own fur and its idle clip, alert and yawning).
  * 02 · Early morning: a jerboa hopping home to its burrow after its night out ("Jerboa" by yanix,
  *      CC BY). Fennecs hunt jerboas, so the two share the dawn.
  * Both are in the scene from the first frame (no pop-in). The jerboa hops in real time, each hop a
@@ -66,69 +66,23 @@ export type Dawn = {
 };
 
 export function buildDawn(scene: THREE.Scene, { fox, jerboa }: { fox: GLTF; jerboa: GLTF }): Dawn {
-  // ----- the fennec: pale sandy fur, darker on the back; thin ears glow when the sun is behind them.
+  // ----- the fennec: the model's own fur cards and textures; its idle clip runs in real time.
   const foxRoot = fox.scene;
-  const sunU = {
-    uSunDir: { value: new THREE.Vector3() },
-    uSunCol: { value: new THREE.Color() },
-    uBaseY: { value: 0 },
-  };
-  const foxMat = new THREE.MeshStandardMaterial({ color: "#d9b583", roughness: 0.88 });
-  foxMat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, sunU);
-    sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vLocal; varying vec3 vWN;")
-      .replace(
-        "#include <worldpos_vertex>",
-        "#include <worldpos_vertex>\nvLocal = position; vWN = normalize(mat3(modelMatrix) * objectNormal);",
-      );
-    sh.fragmentShader = sh.fragmentShader
-      .replace(
-        "#include <common>",
-        "#include <common>\nuniform vec3 uSunDir; uniform vec3 uSunCol; uniform float uBaseY; varying vec3 vLocal; varying vec3 vWN;",
-      )
-      .replace(
-        "#include <color_fragment>",
-        `#include <color_fragment>
-// Cream belly and face, a warmer back.
-diffuseColor.rgb *= mix(vec3(1.08, 1.06, 1.02), vec3(0.86, 0.72, 0.56), smoothstep(-0.2, 0.9, vWN.y));`,
-      )
-      .replace(
-        "#include <emissivemap_fragment>",
-        `#include <emissivemap_fragment>
-{
-  // Light through the ears (thin skin): seen against the sun they glow warm.
-  vec3 V = normalize(cameraPosition - vWorldPosition);
-  float back = pow(max(dot(-V, uSunDir), 0.0), 3.0);
-  float ear = smoothstep(0.2, 0.27, vWorldPosition.y - uBaseY);
-  float rim = pow(1.0 - max(dot(normalize(vWN), V), 0.0), 3.0);
-  totalEmissiveRadiance += uSunCol * (ear * back * 0.9 + rim * 0.12);
-}`,
-      );
-    sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vWorldPosition;")
-      .replace(
-        "#include <worldpos_vertex>",
-        "#include <worldpos_vertex>\nvWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;",
-      );
-    sh.fragmentShader = sh.fragmentShader.replace(
-      "#include <common>",
-      "#include <common>\nvarying vec3 vWorldPosition;",
-    );
-  };
   foxRoot.traverse((o) => {
     const m = o as THREE.Mesh;
     if (m.isMesh) {
-      m.material = foxMat;
       m.castShadow = true;
       m.receiveShadow = true;
+      m.frustumCulled = false;
     }
   });
-  // A fennec stands about 20 cm at the shoulder; with its ears about 30 cm tall.
-  const foxObj = fit(foxRoot, 0.3, "y");
+  const foxMixer = new THREE.AnimationMixer(foxRoot);
+  const idle = fox.animations.find((a) => /Idle/.test(a.name)) ?? fox.animations[0];
+  if (idle) foxMixer.clipAction(idle).play();
+  // A fennec stands about 20 cm at the shoulder; its ears reach about 37 cm.
+  const foxObj = fit(foxRoot, 0.37, "y");
   const fp = ground(FOX_AT, -0.004);
   foxObj.position.copy(fp);
-  sunU.uBaseY.value = fp.y;
   // Face the morning sun (east-north-east), turned a little towards the slope below.
   foxObj.rotation.y = Math.atan2(0.9, -0.42);
   const tilt = new THREE.Quaternion().setFromUnitVectors(
@@ -219,12 +173,9 @@ diffuseColor.rgb *= mix(vec3(1.08, 1.06, 1.02), vec3(0.86, 0.72, 0.56), smoothst
 
   return {
     update(g, dt, sunDir, snap) {
-      sunU.uSunDir.value.copy(sunDir);
-      sunU.uSunCol.value
-        .set("#ffb46a")
-        .multiplyScalar(THREE.MathUtils.smoothstep(sunDir.y, -0.02, 0.06) * 1.4);
-      // Breathing: a few millimetres.
-      foxObj.scale.setScalar(1 + Math.sin((performance.now() / 1000) * 2.6) * 0.004);
+      // The fox lives (looks round, yawns) while it can be seen: the opening and chapter 01.
+      if (g < 2.4) foxMixer.update(snap ? 2.5 : dt);
+      void sunDir;
 
       // Chapter 02 runs over g 2..3: home between 18% and 70% of it, down the hole by 80%.
       const u = g - 2;
