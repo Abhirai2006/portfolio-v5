@@ -18,6 +18,20 @@ const HEIGHT = 15;
 /** Fraction of each dune that is the gentle windward side (the rest is the slip face). */
 const C = 0.7;
 
+/**
+ * The oasis (chapter 07): a hollow in the basin floor where the ground water stands, with an uneven,
+ * wind-shaped outline. Its water lies OASIS.level high, so the shore is wherever the sand meets it.
+ */
+export const OASIS = { x: -165, z: 34, r: 6.8, depth: 1.9, level: -0.98 };
+function oasisDip(x: number, z: number) {
+  const dx = x - OASIS.x;
+  const dz = z - OASIS.z;
+  const a = Math.atan2(dz, dx);
+  const R = OASIS.r * (1 + 0.16 * Math.sin(3 * a + 1.0) + 0.09 * Math.sin(5 * a + 2.3) + 0.05 * Math.sin(8 * a + 0.4));
+  const t = Math.min(1, Math.max(0, (Math.hypot(dx, dz) - R * 0.45) / (R * 1.05)));
+  return OASIS.depth * (1 - t * t * (3 - 2 * t));
+}
+
 /** Height of the sand (metres) at a point. Shared with the GLSL below: keep them identical. */
 export function duneHeight(x: number, z: number) {
   const u = x * WIND[0] + z * WIND[1]; // along the wind
@@ -39,7 +53,7 @@ export function duneHeight(x: number, z: number) {
   const small = 1.3 * (0.6 + 0.4 * Math.sin(v2 * 0.05 + 1.9)) * profile(s2);
   // The whole field swells and sinks gently.
   const swell = 5 * Math.sin(x * 0.0061 + 0.8) * Math.sin(z * 0.0047 + 2.2);
-  return big + small + swell;
+  return big + small + swell - oasisDip(x, z);
 }
 
 function fract(a: number) {
@@ -57,7 +71,7 @@ function profile(s: number) {
   return 1 - q * (0.82 + 0.18 * q);
 }
 
-const GLSL_HEIGHT = /* glsl */ `
+export const GLSL_HEIGHT = /* glsl */ `
 const vec2 WIND = vec2(${WIND[0].toFixed(8)}, ${WIND[1].toFixed(8)});
 float duneProfile(float s){
   if (s < ${C.toFixed(4)}) { float k = sin(s / ${C.toFixed(4)} * 1.5707963); return k * k; }
@@ -77,7 +91,12 @@ float duneHeight(vec2 p){
   float s2 = fract(u2 / 23.0 + 0.4 * sin(v2 * 0.07 + 0.3));
   float small = 1.3 * (0.6 + 0.4 * sin(v2 * 0.05 + 1.9)) * duneProfile(s2);
   float swell = 5.0 * sin(p.x * 0.0061 + 0.8) * sin(p.y * 0.0047 + 2.2);
-  return big + small + swell;
+  vec2 od = p - vec2(${OASIS.x.toFixed(2)}, ${OASIS.z.toFixed(2)});
+  float oa = atan(od.y, od.x);
+  float oR = ${OASIS.r.toFixed(3)} * (1.0 + 0.16 * sin(3.0 * oa + 1.0) + 0.09 * sin(5.0 * oa + 2.3) + 0.05 * sin(8.0 * oa + 0.4));
+  float ot = clamp((length(od) - oR * 0.45) / (oR * 1.05), 0.0, 1.0);
+  float dip = ${OASIS.depth.toFixed(3)} * (1.0 - ot * ot * (3.0 - 2.0 * ot));
+  return big + small + swell - dip;
 }`;
 
 export type Dunes = {
@@ -188,6 +207,9 @@ vec3 duneNormal(vec2 p, float e){
   // Crests are paler (fresh sand), hollows a touch redder and darker.
   float hh = duneHeight(vWorldP.xz);
   diffuseColor.rgb *= mix(vec3(0.86, 0.78, 0.74), vec3(1.05, 1.03, 1.0), smoothstep(-2.0, 14.0, hh));
+  // Wet, darker sand just above the oasis water.
+  float nearOasis = 1.0 - smoothstep(12.0, 16.0, length(vWorldP.xz - vec2(${OASIS.x.toFixed(2)}, ${OASIS.z.toFixed(2)})));
+  diffuseColor.rgb *= 1.0 - 0.45 * nearOasis * (1.0 - smoothstep(${OASIS.level.toFixed(3)}, ${(OASIS.level + 0.35).toFixed(3)}, hh));
 }`,
       )
       .replace(
