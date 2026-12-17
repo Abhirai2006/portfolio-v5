@@ -96,7 +96,7 @@ export function buildBeetle(scene: THREE.Scene, gltf: GLTF): Beetle {
       if (snap) {
         at = target;
       } else {
-        const step = SPEED * dt / L;
+        const step = (SPEED * dt) / L;
         const d = target - at;
         at += Math.sign(d) * Math.min(Math.abs(d), step);
         // Pushes only while it moves; rests otherwise.
