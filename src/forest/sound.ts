@@ -27,8 +27,9 @@ export const FOREST_AUDIO = {
   day: "/audio/forest/amazon-day.mp3",
   night: "/audio/forest/amazon-night.mp3",
 };
-/** Where the day starts to give way to the night (global progress g): the finale, the stream. */
-export const NIGHT_FROM = FINALE_AT;
+/** Where the day starts to give way to the night (global progress g): early in chapter 09, at dusk.
+ *  The night bed has taken over by the time the camera reaches the stream. */
+export const NIGHT_FROM = FINALE_AT - 0.9;
 
 const MASTER = 0.9;
 const MUSIC = 0.5;
@@ -233,7 +234,7 @@ export class ForestSound {
    */
   update(g: number, dt: number, info: { frogNotes?: number[]; slow?: number }) {
     if (this.muted || dt <= 0) return;
-    const night = smooth(NIGHT_FROM, NIGHT_FROM + 0.5, g);
+    const night = smooth(NIGHT_FROM, NIGHT_FROM + 1.1, g);
     this.set(this.dayGain.gain, DAY * (1 - night), 0.4);
     this.set(this.nightGain.gain, NIGHT * night, 0.4);
     // Brighter up in the canopy, a little darker down on the floor.
