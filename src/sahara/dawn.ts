@@ -61,12 +61,11 @@ function fit(root: THREE.Object3D, size: number, axis: "y" | "z") {
   return holder;
 }
 
-export type Dawn = { update: (g: number, dt: number, sunDir: THREE.Vector3, snap: boolean) => void };
+export type Dawn = {
+  update: (g: number, dt: number, sunDir: THREE.Vector3, snap: boolean) => void;
+};
 
-export function buildDawn(
-  scene: THREE.Scene,
-  { fox, jerboa }: { fox: GLTF; jerboa: GLTF },
-): Dawn {
+export function buildDawn(scene: THREE.Scene, { fox, jerboa }: { fox: GLTF; jerboa: GLTF }): Dawn {
   // ----- the fennec: pale sandy fur, darker on the back; thin ears glow when the sun is behind them.
   const foxRoot = fox.scene;
   const sunU = {
@@ -106,10 +105,12 @@ diffuseColor.rgb *= mix(vec3(1.08, 1.06, 1.02), vec3(0.86, 0.72, 0.56), smoothst
   totalEmissiveRadiance += uSunCol * (ear * back * 0.9 + rim * 0.12);
 }`,
       );
-    sh.vertexShader = sh.vertexShader.replace(
-      "#include <common>",
-      "#include <common>\nvarying vec3 vWorldPosition;",
-    ).replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vWorldPosition;")
+      .replace(
+        "#include <worldpos_vertex>",
+        "#include <worldpos_vertex>\nvWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+      );
     sh.fragmentShader = sh.fragmentShader.replace(
       "#include <common>",
       "#include <common>\nvarying vec3 vWorldPosition;",
@@ -130,7 +131,10 @@ diffuseColor.rgb *= mix(vec3(1.08, 1.06, 1.02), vec3(0.86, 0.72, 0.56), smoothst
   sunU.uBaseY.value = fp.y;
   // Face the morning sun (east-north-east), turned a little towards the slope below.
   foxObj.rotation.y = Math.atan2(0.9, -0.42);
-  const tilt = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), sandNormal(FOX_AT.x, FOX_AT.y));
+  const tilt = new THREE.Quaternion().setFromUnitVectors(
+    new THREE.Vector3(0, 1, 0),
+    sandNormal(FOX_AT.x, FOX_AT.y),
+  );
   foxObj.quaternion.premultiply(tilt);
   foxObj.userData.keep = true;
   scene.add(foxObj);
@@ -151,7 +155,12 @@ diffuseColor.rgb *= mix(vec3(1.08, 1.06, 1.02), vec3(0.86, 0.72, 0.56), smoothst
   const jObj = fit(jRoot, 0.3, "z");
   scene.add(jObj);
 
-  const burrowMat = new THREE.MeshStandardMaterial({ color: "#1a0e06", roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 });
+  const burrowMat = new THREE.MeshStandardMaterial({
+    color: "#1a0e06",
+    roughness: 1,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+  });
   const hole = new THREE.Mesh(sandPatch(BURROW_AT.x, BURROW_AT.y, 0.045, 20, 0.003), burrowMat);
   hole.scale.set(1, 1, 1);
   scene.add(hole);
@@ -170,7 +179,14 @@ diffuseColor.rgb *= mix(vec3(1.08, 1.06, 1.02), vec3(0.86, 0.72, 0.56), smoothst
   const L = JERBOA_FROM.distanceTo(BURROW_AT);
   const HOP = 0.32;
   const n = Math.floor(L / HOP);
-  const printMat = new THREE.MeshStandardMaterial({ color: "#7a4a26", roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, transparent: true, opacity: 0.55 });
+  const printMat = new THREE.MeshStandardMaterial({
+    color: "#7a4a26",
+    roughness: 1,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    transparent: true,
+    opacity: 0.55,
+  });
   const dir = BURROW_AT.clone().sub(JERBOA_FROM).normalize();
   const side = new THREE.Vector2(-dir.y, dir.x);
   const prints: { mesh: THREE.Mesh; s: number }[] = [];
@@ -204,9 +220,11 @@ diffuseColor.rgb *= mix(vec3(1.08, 1.06, 1.02), vec3(0.86, 0.72, 0.56), smoothst
   return {
     update(g, dt, sunDir, snap) {
       sunU.uSunDir.value.copy(sunDir);
-      sunU.uSunCol.value.set("#ffb46a").multiplyScalar(THREE.MathUtils.smoothstep(sunDir.y, -0.02, 0.06) * 1.4);
+      sunU.uSunCol.value
+        .set("#ffb46a")
+        .multiplyScalar(THREE.MathUtils.smoothstep(sunDir.y, -0.02, 0.06) * 1.4);
       // Breathing: a few millimetres.
-      foxObj.scale.setScalar(1 + Math.sin(performance.now() / 1000 * 2.6) * 0.004);
+      foxObj.scale.setScalar(1 + Math.sin((performance.now() / 1000) * 2.6) * 0.004);
 
       // Chapter 02 runs over g 2..3: home between 18% and 70% of it, down the hole by 80%.
       const u = g - 2;
