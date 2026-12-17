@@ -893,6 +893,8 @@ export async function buildDescent(
 
   /** Places the camera for progress g; returns false while the opening still owns it (g ≤ 1). */
   function placeCamera(g: number, time: number, lens: Lens) {
+    // The stream's mirror runs only once the camera is coming down to it (late dusk and the finale).
+    river.setReflect(g > FINALE_AT - 0.35);
     inCh3 = g > 3 && g <= 4;
     inCh5 = g > 5 && g <= 6;
     chapter6 = 0;
