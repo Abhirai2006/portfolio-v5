@@ -5,6 +5,7 @@
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { Optics, type Lens } from "@/forest/optics";
 import { adaptiveResolution } from "@/lib/tier";
 import { buildDunes } from "./dunes";
@@ -79,7 +80,7 @@ export class SaharaStage {
 
     const manager = new THREE.LoadingManager();
     manager.onProgress = (_u, loaded, total) => opts.onProgress?.(loaded / Math.max(1, total));
-    const gltf = new GLTFLoader(manager);
+    const gltf = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
     const renderer = this.renderer;
     this.ready = (async () => {
       const [fox, jerboa, camel, scarab, palm] = await Promise.all([
@@ -96,7 +97,6 @@ export class SaharaStage {
       buildArch(this.scene, { lite });
       const oasis = buildOasis(this.scene, palm, { lite });
       buildGranary(this.scene);
-      const skyCol = new THREE.Color();
       const sunCol = new THREE.Color();
       const info: FrameInfo = { stray: { x: 0, y: 0, visible: false }, tongues: 0 };
       const v = new THREE.Vector3();
@@ -112,9 +112,14 @@ export class SaharaStage {
         caravan.update(p, dt, this.snapNext);
         avalanche.update(p, dt, this.snapNext);
         beetle.update(p, dt, this.snapNext);
-        skyCol.copy(sky.haze).lerp(sky.hemi.color, 0.5);
         sunCol.copy(sky.sun.color).multiplyScalar(sky.sun.visible ? sky.sun.intensity * 0.4 : 0);
-        oasis.update(t, skyCol, sunCol, sunDir, sky.hemi.color.clone().add(sunCol));
+        oasis.update({
+          time: t,
+          sunDir,
+          sunCol,
+          light: sky.hemi.color.clone().add(sunCol),
+          fog: this.scene.fog as THREE.FogExp2,
+        });
         this.snapNext = false;
         // The stray camel's label: above its hump, while chapter 03's words are up.
         caravan.stray.getWorldPosition(v);
