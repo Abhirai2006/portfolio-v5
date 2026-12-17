@@ -28,8 +28,8 @@ describe("the cosmos is honest", () => {
 });
 
 describe("the cosmos sound is credited", () => {
-  test("every music file shipped is credited visibly in the footer", () => {
-    const footer = fs.readFileSync("src/components/site/Chrome.tsx", "utf8");
+  test("every music file shipped is credited visibly (home footer and the credits page)", () => {
+    const footer = fs.readFileSync("src/components/site/Chrome.tsx", "utf8") + fs.readFileSync("src/lib/credits.ts", "utf8");
     const files = fs.existsSync("public/audio/cosmos") ? fs.readdirSync("public/audio/cosmos") : [];
     // Penumbra by Scott Buckley, CC BY 4.0: the licence asks for a visible credit.
     for (const f of files) {
@@ -49,8 +49,8 @@ describe("the cosmos sound is credited", () => {
     expect(footer).not.toContain("ESO/S. Brunier");
   });
 
-  test("the planet maps are credited visibly in the footer", () => {
-    const footer = fs.readFileSync("src/components/site/Chrome.tsx", "utf8");
+  test("the planet maps are credited visibly (home footer and the credits page)", () => {
+    const footer = fs.readFileSync("src/components/site/Chrome.tsx", "utf8") + fs.readFileSync("src/lib/credits.ts", "utf8");
     const maps = fs.readdirSync("public/3d/solar");
     // Solar System Scope textures, CC BY 4.0.
     expect(maps.length).toBeGreaterThan(0);
