@@ -117,7 +117,11 @@ export function buildCaravan(scene: THREE.Scene, camel: GLTF): Caravan {
           2 * e,
           duneHeight(x, z - e) - duneHeight(x, z + e),
         ).normalize();
-        m4.compose(ground(x, z, 0.004), new THREE.Quaternion().setFromUnitVectors(up, nrm), new THREE.Vector3(1, 1, 1));
+        m4.compose(
+          ground(x, z, 0.004),
+          new THREE.Quaternion().setFromUnitVectors(up, nrm),
+          new THREE.Vector3(1, 1, 1),
+        );
         prints.setMatrixAt(n, m4);
         printS[n] = s;
         n++;
@@ -144,7 +148,8 @@ export function buildCaravan(scene: THREE.Scene, camel: GLTF): Caravan {
       // The model faces +z; turn it along the way it walks.
       c.obj.rotation.y = Math.atan2(q.x - p.x, q.y - p.y);
     }
-    for (let idx = 0; idx < n; idx++) prints.setMatrixAt(idx, printS[idx] <= walked - 0.6 ? stored[idx] : hidden);
+    for (let idx = 0; idx < n; idx++)
+      prints.setMatrixAt(idx, printS[idx] <= walked - 0.6 ? stored[idx] : hidden);
     prints.instanceMatrix.needsUpdate = true;
   };
   place();
