@@ -16,6 +16,7 @@ import { Route as CosmosRouteImport } from './routes/cosmos'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as ResumeRouteImport } from './routes/resume'
 import { Route as ReviewsRouteImport } from './routes/reviews'
+import { Route as SaharaRouteImport } from './routes/sahara'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ThankYouRouteImport } from './routes/thank-you'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
@@ -57,6 +58,11 @@ const ReviewsRoute = ReviewsRouteImport.update({
   path: '/reviews',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SaharaRoute = SaharaRouteImport.update({
+  id: '/sahara',
+  path: '/sahara',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -91,6 +97,7 @@ export interface FileRoutesByFullPath {
   '/llms.txt': typeof LlmsDottxtRoute
   '/resume': typeof ResumeRoute
   '/reviews': typeof ReviewsRoute
+  '/sahara': typeof SaharaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/thank-you': typeof ThankYouRoute
   '/api/chat': typeof ApiChatRoute
@@ -105,6 +112,7 @@ export interface FileRoutesByTo {
   '/llms.txt': typeof LlmsDottxtRoute
   '/resume': typeof ResumeRoute
   '/reviews': typeof ReviewsRoute
+  '/sahara': typeof SaharaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/thank-you': typeof ThankYouRoute
   '/api/chat': typeof ApiChatRoute
@@ -120,6 +128,7 @@ export interface FileRoutesById {
   '/llms.txt': typeof LlmsDottxtRoute
   '/resume': typeof ResumeRoute
   '/reviews': typeof ReviewsRoute
+  '/sahara': typeof SaharaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/thank-you': typeof ThankYouRoute
   '/api/chat': typeof ApiChatRoute
@@ -136,6 +145,7 @@ export interface FileRouteTypes {
     | '/llms.txt'
     | '/resume'
     | '/reviews'
+    | '/sahara'
     | '/sitemap.xml'
     | '/thank-you'
     | '/api/chat'
@@ -150,6 +160,7 @@ export interface FileRouteTypes {
     | '/llms.txt'
     | '/resume'
     | '/reviews'
+    | '/sahara'
     | '/sitemap.xml'
     | '/thank-you'
     | '/api/chat'
@@ -164,6 +175,7 @@ export interface FileRouteTypes {
     | '/llms.txt'
     | '/resume'
     | '/reviews'
+    | '/sahara'
     | '/sitemap.xml'
     | '/thank-you'
     | '/api/chat'
@@ -179,6 +191,7 @@ export interface RootRouteChildren {
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   ResumeRoute: typeof ResumeRoute
   ReviewsRoute: typeof ReviewsRoute
+  SaharaRoute: typeof SaharaRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ThankYouRoute: typeof ThankYouRoute
   ApiChatRoute: typeof ApiChatRoute
@@ -237,6 +250,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReviewsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sahara': {
+      id: '/sahara'
+      path: '/sahara'
+      fullPath: '/sahara'
+      preLoaderRoute: typeof SaharaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -283,6 +303,7 @@ const rootRouteChildren: RootRouteChildren = {
   LlmsDottxtRoute: LlmsDottxtRoute,
   ResumeRoute: ResumeRoute,
   ReviewsRoute: ReviewsRoute,
+  SaharaRoute: SaharaRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ThankYouRoute: ThankYouRoute,
   ApiChatRoute: ApiChatRoute,
