@@ -6,13 +6,18 @@
  *
  * Debug / screenshots: ?p=5.5 pins the walk at that progress; ?tier=lite|static forces a tier.
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { SpeakerIcon } from "@/components/site/Chrome";
+import type { SaharaSound } from "@/sahara/sound";
 import { pickTier } from "@/lib/tier";
 import { PERSON, QUICK_FACTS } from "@/lib/facts";
 import { getProject } from "@/lib/projects";
 import { CHAPTERS, FINALE_AT, progressAt, sectionVh } from "@/sahara/layout";
 
 type Phase = "off" | "loading" | "on";
+type SoundState = "off" | "waiting" | "on";
+/** Shared with the cosmos and the Amazon: sound turned on anywhere stays on in every world. */
+const SOUND_KEY = "aw-sound";
 
 // Every figure is read from the sources (no number about him is written here by hand).
 const CHURN = getProject("customer-churn-intelligence-system");
@@ -38,7 +43,54 @@ export function SaharaExperience() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const strayTag = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>("off");
+  const [sound, setSound] = useState("off" as SoundState);
+  const soundRef = useRef<SaharaSound | null>(null);
   const [loaded, setLoaded] = useState(0);
+
+  // Must run inside a tap, click or key press (or after one on this page): browsers' rule for sound.
+  const startSound = useCallback(async () => {
+    setSound("on");
+    try {
+      localStorage.setItem(SOUND_KEY, "on");
+    } catch {}
+    if (soundRef.current) return soundRef.current.setMuted(false);
+    const { SaharaSound } = await import("@/sahara/sound");
+    soundRef.current ??= new SaharaSound();
+  }, []);
+  const stopSound = useCallback(() => {
+    soundRef.current?.setMuted(true);
+    setSound("off");
+    try {
+      localStorage.setItem(SOUND_KEY, "off");
+    } catch {}
+  }, []);
+  useEffect(() => {
+    let remembered = false;
+    try {
+      remembered = localStorage.getItem(SOUND_KEY) === "on";
+    } catch {}
+    if (!remembered) return;
+    const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } })
+      .userActivation;
+    if (ua?.hasBeenActive) {
+      void startSound();
+      return;
+    }
+    setSound("waiting");
+    const go = (e: Event) => {
+      if ((e.target as Element | null)?.closest?.(".forest-sound")) return;
+      off();
+      void startSound();
+    };
+    const off = () => {
+      removeEventListener("pointerdown", go);
+      removeEventListener("keydown", go);
+    };
+    addEventListener("pointerdown", go);
+    addEventListener("keydown", go);
+    return off;
+  }, [startSound]);
+  useEffect(() => () => soundRef.current?.dispose(), []);
 
   useEffect(() => {
     const tier = pickTier();
@@ -62,10 +114,14 @@ export function SaharaExperience() {
       if (!alive || !canvas.current || !section.current) return;
       gsap.registerPlugin(ScrollTrigger);
       const pinned = new URLSearchParams(location.search).get("p");
+      let lastFrame = performance.now();
       const stage = new SaharaStage(canvas.current, {
         tier,
         onProgress: (f) => setLoaded(f),
-        onFrame: (info) => {
+        onFrame: (info, p) => {
+          const now = performance.now();
+          soundRef.current?.update(p, Math.min(0.1, (now - lastFrame) / 1000), info);
+          lastFrame = now;
           const st = strayTag.current;
           if (!st) return;
           st.style.setProperty("--x", `${(info.stray.x * 100).toFixed(2)}%`);
@@ -122,7 +178,12 @@ export function SaharaExperience() {
             { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.07 },
             0.48,
           )
-          .fromTo(c(`.ch-${k} .ch-tag, .ch-${k} .ch-link`), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.62)
+          .fromTo(
+            c(`.ch-${k} .ch-tag, .ch-${k} .ch-link`),
+            { autoAlpha: 0 },
+            { autoAlpha: 1, duration: 0.06 },
+            0.62,
+          )
           .to(c(`.ch-${k}`), { autoAlpha: 0, duration: 0.05 }, 0.96);
       });
       const fin = mk()
@@ -179,6 +240,7 @@ export function SaharaExperience() {
   }, []);
 
   return (
+    <>
     <section
       ref={section}
       className="opening sahara-walk"
@@ -343,7 +405,8 @@ export function SaharaExperience() {
             <b>{WL?.title}.</b> {WL?.hook}
           </p>
           <p className="ch-line">
-            <b>{WL_PHOTOS?.value}</b> {WL_PHOTOS?.label}, and one candle. Out here, the stars come out by themselves.
+            <b>{WL_PHOTOS?.value}</b> {WL_PHOTOS?.label}, and one candle. Out here, the stars come
+            out by themselves.
           </p>
           <a className="ch-link" href="/projects/wonderland" tabIndex={-1}>
             Read the case study →
@@ -364,5 +427,18 @@ export function SaharaExperience() {
         </div>
       </div>
     </section>
+    <button
+      type="button"
+      className="forest-sound"
+      data-on={phase === "on" ? "1" : "0"}
+      data-state={sound}
+      aria-pressed={sound === "on"}
+      aria-label={sound === "on" ? "Mute sound" : "Turn sound on"}
+      title={sound === "on" ? "Mute" : sound === "waiting" ? "Sound starts when you tap" : "Sound on"}
+      onClick={sound === "on" ? stopSound : () => void startSound()}
+    >
+      <SpeakerIcon on={sound === "on"} />
+    </button>
+    </>
   );
 }
