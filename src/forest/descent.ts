@@ -18,6 +18,8 @@ import { buildChorus } from "./chorus";
 import { buildHummingbird } from "./humming";
 import { buildRiver } from "./river";
 import { buildHollow } from "./hollow";
+import { buildBeam, buildGlasswings } from "./glasswing";
+import { buildMound } from "./mound";
 import { FINALE_AT } from "./layout";
 
 export { CHAPTERS } from "./layout";
@@ -418,15 +420,44 @@ export async function buildDescent(
     .addScaledVector(awayFromStream, wayDir.length() * 0.35)
     .setY(0);
   const doorIn = flowerEye5.clone().sub(hollowC).setY(0).normalize();
-  const doorOut = finaleEye.clone().sub(hollowC).setY(0).normalize();
+  // ── 07–09 · upstream of the fig, before the bank (V57–V59) ────────────────────────────
+  // In the stream's own frame (s along it, d out from its middle towards the flower): the fig stands
+  // at about s −12, d 17. The walk goes out of the fig to a shaft of sun (07), on to the mound (08),
+  // back towards the water as the light goes (09), then down to the bank (the finale, s −12, d 5.4).
+  // The sun comes from upstream (+s) and high: seen from the stream side, the shaft slants up across
+  // the frame with the forest behind it.
+  // Glasswings are 6 cm across: the lens comes to within a metre of them.
+  const beamAt = river.at(-15.8, 14.6, 0);
+  const eye7 = river.at(-15.8, 13.85, 0.62);
+  const look7 = beamAt.clone().setY(0.52);
+  const eye7Narrow = river.at(-15.8, 13.45, 1.05);
+  const moundAt = river.at(-23.5, 12.5, 0);
+  const MOUND_H = 1.6;
+  const eye8 = river.at(-19.1, 11.7, 1.3);
+  const look8 = moundAt.clone().setY(MOUND_H * 0.55);
+  const eye8Narrow = moundAt.clone().lerp(eye8, 1.4).setY(1.35);
+  // On a wide screen the caption is on the left: aim a little left of the mound so it stands to the right.
+  const look8Wide = (() => {
+    const f = moundAt.clone().sub(eye8).setY(0).normalize();
+    return look8.clone().add(new THREE.Vector3(f.z, 0, -f.x).multiplyScalar(1.8));
+  })();
+  const eye9 = river.at(-17.5, 8.6, 1.35);
+  const swarmAt = river.at(-20.5, 7.4, 0);
+  const look9 = river.at(-20.5, 6.8, 0.9);
+  const doorOut = eye7.clone().sub(hollowC).setY(0).normalize();
   const acrossHollow = new THREE.Vector3(-doorIn.z, 0, doorIn.x);
   // The way now bends at the fig: flower → hollow → bank. The glade keeps its plants off it.
   finaleWay.length = 0;
-  finaleWay.push(
-    [flowerEye5, hollowC.clone().setY(flowerEye5.y)],
-    [hollowC.clone().setY(finaleEye.y), finaleEye],
-    [hollowC.clone().setY(finaleEyeNarrow.y), finaleEyeNarrow],
-  );
+  const walk: [THREE.Vector3, THREE.Vector3][] = [
+    [hollowC.clone(), eye7],
+    [eye7, eye8],
+    [eye7Narrow, eye8Narrow],
+    [eye8, eye9],
+    [eye8Narrow, eye9],
+    [eye9, finaleEye],
+    [eye9, finaleEyeNarrow],
+  ];
+  finaleWay.push([flowerEye5, hollowC.clone().setY(flowerEye5.y)], ...walk);
   finaleWay.push([
     hollowC.clone().addScaledVector(acrossHollow, -1.7),
     hollowC.clone().addScaledVector(acrossHollow, 1.7),
@@ -451,10 +482,62 @@ export async function buildDescent(
       })
       .catch((e) => console.warn("hollow failed to load", e)),
   );
-  river.plantBanks([
-    [hollowC.clone().setY(finaleEye.y), finaleEye],
-    [hollowC.clone().setY(finaleEyeNarrow.y), finaleEyeNarrow],
-  ]);
+  river.plantBanks(walk);
+
+  // 07 · a shaft of sun through a gap in the canopy, a few broad leaves in it, glasswings gathering.
+  const sunLight = scene.children.find((o) => (o as THREE.DirectionalLight).isDirectionalLight) as
+    | THREE.DirectionalLight
+    | undefined;
+  const sunFrom = sunLight
+    ? sunLight.position.clone().sub(sunLight.target.position).normalize()
+    : new THREE.Vector3(0.3, 1, 0.2).normalize();
+  const beam = buildBeam(scene, beamAt, sunFrom, lite);
+  const perchPlants: THREE.Object3D[] = [];
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.4;
+    const o = ctx.understory(0.15 + i * 0.21, false);
+    o.position.copy(beamAt).add(new THREE.Vector3(Math.cos(a) * 0.3, 0, Math.sin(a) * 0.3));
+    o.rotation.y = a * 2.3;
+    o.scale.setScalar(1.0 + (i % 2) * 0.25);
+    o.userData.keep = true;
+    scene.add(o);
+    perchPlants.push(o);
+  }
+  // Behind the shaft, as seen from the lens: a bank of shrubs, so the wings show against green, not bare floor.
+  {
+    const back = beamAt.clone().sub(eye7).setY(0).normalize();
+    const side = new THREE.Vector3(-back.z, 0, back.x);
+    for (let i = 0; i < 7; i++) {
+      const o = ctx.understory(0.11 + i * 0.13, i % 3 !== 0);
+      o.position
+        .copy(beamAt)
+        .addScaledVector(back, 1.6 + (i % 3) * 0.9)
+        .addScaledVector(side, (i - 3) * 0.75);
+      o.rotation.y = i * 1.7;
+      o.scale.setScalar(i % 3 !== 0 ? 1.1 : 1.6);
+      o.userData.keep = true;
+      scene.add(o);
+    }
+  }
+  const glasswings = buildGlasswings(scene, {
+    center: beamAt,
+    sunDir: sunFrom.clone().negate(),
+    perchOn: perchPlants,
+    lite,
+  });
+
+  // 08 · the mound.
+  pending.push(
+    load
+      .gltf("/3d/forest/termite_mound.glb")
+      .then((g) => {
+        buildMound(scene, g, { at: moundAt, faceTo: eye8, height: MOUND_H });
+      })
+      .catch((e) => console.warn("mound failed to load", e)),
+  );
+
+  // 09 · fireflies waking in the undergrowth as the light goes (the same fireflies as the stream's).
+  river.addSwarm(swarmAt, 3.2, lite ? 40 : 80);
   pending.push(
     Promise.all([load.gltf("/3d/forest/hummingbird.glb"), load.gltf("/3d/forest/heliconia.glb")])
       .then(([g, hel]) => {
@@ -686,37 +769,119 @@ export async function buildDescent(
     scene.environmentIntensity = shot6Light.env;
   }
 
-  /** The finale · one straight move from the hollow to the stream's bank, as night falls. */
-  function shotFinale(u: number, lens: Lens) {
-    shot6(1, scratchLens);
+  // ── Light, handed on from chapter to chapter: day in the fig, the shaft of sun, late afternoon at the
+  // mound, dusk as the fireflies wake, night on the stream. Each shot starts from the last one's end.
+  type Light = { sun: number; env: number; fog: number; night: number; beam: number };
+  const lightOf = (shot6End: { sun: number; env: number }): Light => ({
+    sun: shot6End.sun,
+    env: shot6End.env,
+    fog: 1,
+    night: 0,
+    beam: 1,
+  });
+  const L7: Light = { sun: sunBase * 0.9, env: envBase * 0.75, fog: 1, night: 0, beam: 1 };
+  const L8: Light = { sun: sunBase * 0.7, env: envBase * 0.7, fog: 1.05, night: 0.08, beam: 0.55 };
+  const L9: Light = { sun: sunBase * 0.22, env: envBase * 0.2, fog: 1.12, night: 0.72, beam: 0 };
+  const LN: Light = { sun: sunBase * 0.16, env: envBase * 0.12, fog: 1.15, night: 1, beam: 0 };
+  const mixLight = (a: Light, b: Light, t: number): Light => ({
+    sun: lerp(a.sun, b.sun, t),
+    env: lerp(a.env, b.env, t),
+    fog: lerp(a.fog, b.fog, t),
+    night: lerp(a.night, b.night, t),
+    beam: lerp(a.beam, b.beam, t),
+  });
+  function applyLight(L: Light) {
+    river.setNight(L.night);
+    beam.setStrength(L.beam);
+    if (sun) {
+      sun.intensity = L.sun;
+      sun.color.copy(sunColorBase).lerp(moon, L.night);
+    }
+    scene.environmentIntensity = L.env;
+    if (fog) {
+      fog.density = fogBase * L.fog;
+      fog.color.copy(fogColorBase).lerp(river.nightSky, L.night);
+    }
+  }
+
+  /** One chapter's move: a straight line from the last chapter's end pose to `eye`, the heading coming
+   *  round to `look` once moving, the lens and the light easing with it. */
+  function move(
+    u: number,
+    lens: Lens,
+    from: (lens: Lens) => Light,
+    eye: THREE.Vector3,
+    look: THREE.Vector3,
+    o: { fov: number; fNumber: number; light: Light; goEnd?: number; lightEnd?: number },
+  ): Light {
+    const L0 = from(scratchLens);
+    const focus0 = scratchLens.focus;
+    const fn0 = scratchLens.fNumber;
     const p0 = camPos.clone();
     const pitch0 = camera.rotation.x;
     const yaw0b = camera.rotation.y;
     const fov0 = camera.fov;
-    const narrow = camera.aspect < 0.8;
-    const eye = narrow ? finaleEyeNarrow : finaleEye;
-    const look = narrow ? finaleLook5Narrow : finaleLook;
-    const go = smoothEase(clamp01(u / 0.55));
+    const go = smoothEase(clamp01(u / (o.goEnd ?? 0.5)));
     camPos.copy(p0).lerp(eye, go);
     const a1 = anglesTo(eye, look);
-    const turn = smoothEase(clamp01((u - 0.04) / 0.5));
+    const turn = smoothEase(clamp01((u - 0.05) / 0.5));
     camera.rotation.set(lerp(pitch0, a1.pitch, turn), blendYaw(yaw0b, a1.yaw, turn), 0, "YXZ");
-    camera.fov = lerp(fov0, 46, go);
-    lens.focus = lerp(scratchLens.focus, eye.distanceTo(look), smoothEase(clamp01(u / 0.45)));
-    lens.fNumber = lerp(scratchLens.fNumber, 5.6, go);
+    camera.fov = lerp(fov0, o.fov, go);
+    lens.focus = lerp(focus0, eye.distanceTo(look), smoothEase(clamp01((u - 0.15) / 0.45)));
+    lens.fNumber = lerp(fn0, o.fNumber, go);
+    const L = mixLight(L0, o.light, smoothEase(clamp01(u / (o.lightEnd ?? 0.7))));
+    applyLight(L);
+    return L;
+  }
+
+  /** 07 · out of the fig through its far gap, to the glasswings in the shaft of sun. */
+  function shot7(u: number, lens: Lens) {
+    return move(
+      u,
+      lens,
+      (l) => {
+        shot6(1, l);
+        return lightOf(shot6Light);
+      },
+      // On a narrow screen the caption fills the lower half: stand a little higher and further back and
+      // look down onto the leaves, so the wings sit in the upper half.
+      camera.aspect < 0.8 ? eye7Narrow : eye7,
+      camera.aspect < 0.8 ? beamAt.clone().setY(0.3) : look7,
+      { fov: 32, fNumber: 4, light: L7 },
+    );
+  }
+  /** 08 · on to the mound. */
+  function shot8(u: number, lens: Lens) {
+    const narrow = camera.aspect < 0.8;
+    const eye = narrow ? eye8Narrow : eye8;
+    return move(u, lens, (l) => shot7(1, l), eye, narrow ? look8 : look8Wide, {
+      fov: 42,
+      fNumber: 4,
+      light: L8,
+      lightEnd: 1,
+    });
+  }
+  /** 09 · back towards the water as the light goes; fireflies begin in the undergrowth. */
+  function shot9(u: number, lens: Lens) {
+    return move(u, lens, (l) => shot8(1, l), eye9, look9, {
+      fov: 50,
+      fNumber: 2.8,
+      light: L9,
+      goEnd: 0.55,
+      lightEnd: 0.95,
+    });
+  }
+  /** The finale · down to the stream's bank, into the night. */
+  function shotFinale(u: number, lens: Lens) {
+    const narrow = camera.aspect < 0.8;
+    move(u, lens, (l) => shot9(1, l), narrow ? finaleEyeNarrow : finaleEye, narrow ? finaleLook5Narrow : finaleLook, {
+      fov: 46,
+      fNumber: 5.6,
+      light: LN,
+      goEnd: 0.55,
+      lightEnd: 0.5,
+    });
     chapter5 = 1;
-    // Night falls on the way: the sun becomes a dim, cold moon, the air goes dark blue.
-    const night = smoothEase(clamp01(u / 0.5));
-    river.setNight(night);
-    if (sun) {
-      sun.intensity = lerp(shot6Light.sun, sunBase * 0.16, night);
-      sun.color.copy(sunColorBase).lerp(moon, night);
-    }
-    scene.environmentIntensity = lerp(shot6Light.env, envBase * 0.12, night);
-    if (fog) {
-      fog.density = lerp(fogBase * 0.2, fogBase * 1.15, night);
-      fog.color.copy(fogColorBase).lerp(river.nightSky, night);
-    }
   }
 
   function update(g: number, time: number, lens: Lens) {
@@ -737,6 +902,7 @@ export async function buildDescent(
     }
     sun?.color.copy(sunColorBase);
     river.setNight(0);
+    beam.setStrength(1);
     if (g <= 1) {
       if (sun) sun.intensity = sunBase;
       scene.environmentIntensity = envBase;
@@ -799,9 +965,18 @@ export async function buildDescent(
       chapter3 = 1;
       chapter6 = 0;
       shot5(clamp01(g - 5), lens);
-    } else if (g <= FINALE_AT) {
+    } else if (g <= 7) {
       chapter3 = 1;
       shot6(clamp01(g - 6), lens);
+    } else if (g <= 8) {
+      chapter3 = 1;
+      shot7(clamp01(g - 7), lens);
+    } else if (g <= 9) {
+      chapter3 = 1;
+      shot8(clamp01(g - 8), lens);
+    } else if (g <= FINALE_AT) {
+      chapter3 = 1;
+      shot9(clamp01(g - 9), lens);
     } else {
       chapter3 = 1;
       shotFinale(clamp01(g - FINALE_AT), lens);
@@ -833,6 +1008,8 @@ export async function buildDescent(
     chorus?.update(dt, time, chapter4);
     bird?.update(dt, time, chapter5);
     hollow?.update(dt, time, chapter6);
+    glasswings.update(dt, time);
+    beam.update(time);
     river.update(time, camera, innerHeight * Math.min(devicePixelRatio, 1.25));
     for (const m of morphos) {
       const t = time + m.phase;
@@ -871,6 +1048,48 @@ export async function buildDescent(
   /** How slowed down time is in chapter 05 (0 = real time, 1 = fully slowed), for its DOM tag. */
   const slow = () => (inCh5 && bird ? bird.state.slow : 0);
 
+  /** Take anything tall out of the camera's straight lines (and round two chapter spots), so no move
+   *  passes through a trunk or a plant. Low ground cover stays: the floor does not show a path. */
+  function clearWalk(segs: [THREE.Vector3, THREE.Vector3][], r: number, spots: [THREE.Vector3, number][]) {
+    const near = (x: number, z: number) =>
+      spots.some(([c, rr]) => Math.hypot(x - c.x, z - c.z) < rr) ||
+      segs.some(([a, b]) => {
+        const abx = b.x - a.x;
+        const abz = b.z - a.z;
+        const t = clamp01(((x - a.x) * abx + (z - a.z) * abz) / Math.max(1e-6, abx * abx + abz * abz));
+        return Math.hypot(x - (a.x + abx * t), z - (a.z + abz * t)) < r;
+      });
+    const own = (o: THREE.Object3D) => o.userData.keep || o.userData.hollow;
+    const m = new THREE.Matrix4();
+    const p = new THREE.Vector3();
+    const sc = new THREE.Vector3();
+    const q = new THREE.Quaternion();
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    scene.traverse((o) => {
+      const inst = o as THREE.InstancedMesh;
+      if (!inst.isInstancedMesh || own(inst)) return;
+      if (!inst.geometry.boundingSphere) inst.geometry.computeBoundingSphere();
+      const R = inst.geometry.boundingSphere!.radius;
+      inst.updateMatrixWorld(true);
+      let changed = false;
+      for (let i = 0; i < inst.count; i++) {
+        inst.getMatrixAt(i, m);
+        m.premultiply(inst.matrixWorld).decompose(p, q, sc);
+        if (R * Math.max(sc.x, sc.y, sc.z) < 0.5) continue; // ground cover
+        if (near(p.x, p.z)) {
+          inst.setMatrixAt(i, zero);
+          changed = true;
+        }
+      }
+      if (changed) inst.instanceMatrix.needsUpdate = true;
+    });
+    for (const o of scene.children) {
+      if (own(o) || (o as THREE.Light).isLight || (o as THREE.InstancedMesh).isInstancedMesh) continue;
+      if (o.renderOrder === -10 || o.position.lengthSq() === 0) continue;
+      if (near(o.position.x, o.position.z)) o.visible = false;
+    }
+  }
+
   /** Frog notes begun since the last frame (their place across the arc), for the sound. */
   const frogNotes = () => (chorus ? chorus.takeNotes() : []);
 
@@ -882,6 +1101,7 @@ export async function buildDescent(
     ready: Promise.all(pending).then(() => {
       river.clearBed();
       hollow?.clearGround();
+      clearWalk(walk, 0.9, [[beamAt, 1.0], [moundAt, 2.0]]);
     }),
   };
 }
