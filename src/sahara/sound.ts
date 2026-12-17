@@ -200,7 +200,9 @@ export class SaharaSound {
     const n = Math.min(5, info.tongues);
     this.set(this.sandGain.gain, SAND * near * Math.sqrt(n / 5), 0.3);
     this.set(this.humGain.gain, HUM * near, 0.4);
-    this.humVoices.forEach((v, i) => this.set(v.gain, i < n ? 1 / Math.sqrt(Math.max(1, n)) : 0, 0.8));
+    this.humVoices.forEach((v, i) =>
+      this.set(v.gain, i < n ? 1 / Math.sqrt(Math.max(1, n)) : 0, 0.8),
+    );
   }
 
   dispose() {
