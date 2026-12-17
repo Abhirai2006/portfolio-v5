@@ -25,12 +25,28 @@ export type GlasswingOpts = {
 
 // ── The wing outlines, in cm: x along the body (head +x), y out from the body. ───────────────────────
 const FORE: [number, number][] = [
-  [0.25, 0.05], [0.55, 0.9], [0.85, 1.9], [1.0, 2.65], [0.8, 3.05], [0.35, 3.1],
-  [-0.15, 2.75], [-0.45, 2.1], [-0.6, 1.3], [-0.5, 0.5], [-0.15, 0.05],
+  [0.25, 0.05],
+  [0.55, 0.9],
+  [0.85, 1.9],
+  [1.0, 2.65],
+  [0.8, 3.05],
+  [0.35, 3.1],
+  [-0.15, 2.75],
+  [-0.45, 2.1],
+  [-0.6, 1.3],
+  [-0.5, 0.5],
+  [-0.15, 0.05],
 ];
 const HIND: [number, number][] = [
-  [-0.05, 0.05], [-0.35, 0.75], [-0.8, 1.45], [-1.35, 1.85], [-1.85, 1.75], [-2.05, 1.25],
-  [-1.85, 0.6], [-1.3, 0.15], [-0.6, 0.0],
+  [-0.05, 0.05],
+  [-0.35, 0.75],
+  [-0.8, 1.45],
+  [-1.35, 1.85],
+  [-1.85, 1.75],
+  [-2.05, 1.25],
+  [-1.85, 0.6],
+  [-1.3, 0.15],
+  [-0.6, 0.0],
 ];
 
 function outline(pts: [number, number][]) {
@@ -63,8 +79,29 @@ function wingTexture(fore: THREE.Shape, hind: THREE.Shape) {
   };
   const vein = "rgba(43,27,16,1)";
   for (const [sh, root, tips] of [
-    [fore, [0.05, 0.1], [[0.95, 2.6], [0.55, 3.0], [0.1, 2.95], [-0.35, 2.5], [-0.55, 1.7], [-0.5, 0.9]]],
-    [hind, [-0.3, 0.1], [[-0.7, 1.4], [-1.3, 1.8], [-1.85, 1.6], [-1.95, 1.0], [-1.6, 0.4]]],
+    [
+      fore,
+      [0.05, 0.1],
+      [
+        [0.95, 2.6],
+        [0.55, 3.0],
+        [0.1, 2.95],
+        [-0.35, 2.5],
+        [-0.55, 1.7],
+        [-0.5, 0.9],
+      ],
+    ],
+    [
+      hind,
+      [-0.3, 0.1],
+      [
+        [-0.7, 1.4],
+        [-1.3, 1.8],
+        [-1.85, 1.6],
+        [-1.95, 1.0],
+        [-1.6, 0.4],
+      ],
+    ],
   ] as [THREE.Shape, number[], number[][]][]) {
     // The clear pane: almost no colour, a faint alpha so the glass layer knows where it is.
     path(sh);
@@ -96,7 +133,7 @@ function wingTexture(fore: THREE.Shape, hind: THREE.Shape) {
         [-0.2, 2.35, 0.15],
       ]) {
         g.beginPath();
-        g.ellipse(...px(x, y), (r / W) * S, (r * 0.7 / H) * S, 0.4, 0, Math.PI * 2);
+        g.ellipse(...px(x, y), (r / W) * S, ((r * 0.7) / H) * S, 0.4, 0, Math.PI * 2);
         g.fill();
       }
     }
@@ -188,7 +225,9 @@ export function buildGlasswings(scene: THREE.Scene, opts: GlasswingOpts) {
   const bodyMat = new THREE.MeshStandardMaterial({ color: 0x24170e, roughness: 0.7 });
 
   const thorax = new THREE.SphereGeometry(0.0032, 10, 8).scale(1.4, 1, 1);
-  const abdomen = new THREE.CapsuleGeometry(0.0018, 0.012, 4, 8).rotateZ(Math.PI / 2).translate(-0.0105, -0.0006, 0);
+  const abdomen = new THREE.CapsuleGeometry(0.0018, 0.012, 4, 8)
+    .rotateZ(Math.PI / 2)
+    .translate(-0.0105, -0.0006, 0);
   const head = new THREE.SphereGeometry(0.0022, 8, 6).translate(0.0052, 0.0004, 0);
   const antenna = (side: number) => {
     const pts = [
@@ -222,7 +261,9 @@ export function buildGlasswings(scene: THREE.Scene, opts: GlasswingOpts) {
   while (perches.length < N + 2) {
     const a = rand() * Math.PI * 2;
     perches.push({
-      p: opts.center.clone().add(new THREE.Vector3(Math.cos(a) * 0.3, 0.35 + rand() * 0.3, Math.sin(a) * 0.3)),
+      p: opts.center
+        .clone()
+        .add(new THREE.Vector3(Math.cos(a) * 0.3, 0.35 + rand() * 0.3, Math.sin(a) * 0.3)),
       n: new THREE.Vector3(0, 1, 0),
     });
   }
@@ -238,7 +279,8 @@ export function buildGlasswings(scene: THREE.Scene, opts: GlasswingOpts) {
   for (let i = 0; i < N; i++) {
     const root = new THREE.Group();
     const body = new THREE.Group();
-    for (const g of [thorax, abdomen, head, antenna(1), antenna(-1)]) body.add(new THREE.Mesh(g, bodyMat));
+    for (const g of [thorax, abdomen, head, antenna(1), antenna(-1)])
+      body.add(new THREE.Mesh(g, bodyMat));
     root.add(body);
     const mk = (side: number) => {
       const w = new THREE.Group();
@@ -291,7 +333,9 @@ export function buildGlasswings(scene: THREE.Scene, opts: GlasswingOpts) {
     taken.add(next);
     f.from.copy(
       fromAir
-        ? opts.center.clone().add(new THREE.Vector3((rand() - 0.5) * 0.8, 0.4 + rand() * 0.5, (rand() - 0.5) * 0.8))
+        ? opts.center
+            .clone()
+            .add(new THREE.Vector3((rand() - 0.5) * 0.8, 0.4 + rand() * 0.5, (rand() - 0.5) * 0.8))
         : f.to,
     );
     f.to.copy(perches[next].p);
@@ -375,7 +419,12 @@ export function buildGlasswings(scene: THREE.Scene, opts: GlasswingOpts) {
  * where you look through its middle, fading at its edges and up into the canopy), a spotlight down it
  * so the leaves and wings inside are lit, and dust motes drifting in it.
  */
-export function buildBeam(scene: THREE.Scene, at: THREE.Vector3, sunFrom: THREE.Vector3, lite: boolean) {
+export function buildBeam(
+  scene: THREE.Scene,
+  at: THREE.Vector3,
+  sunFrom: THREE.Vector3,
+  lite: boolean,
+) {
   const L = 16;
   const geo = new THREE.CylinderGeometry(0.5, 0.62, L, 28, 1, true);
   geo.translate(0, L / 2, 0); // foot at the origin, up the column along +y
@@ -426,7 +475,11 @@ export function buildBeam(scene: THREE.Scene, at: THREE.Vector3, sunFrom: THREE.
     const h = Math.pow(rand(), 1.5) * 3.2;
     const a = rand() * Math.PI * 2;
     const r = Math.sqrt(rand()) * (0.5 + h * 0.01);
-    const q = at.clone().addScaledVector(sunFrom, h / Math.max(0.3, sunFrom.y)).addScaledVector(u, Math.cos(a) * r).addScaledVector(v, Math.sin(a) * r);
+    const q = at
+      .clone()
+      .addScaledVector(sunFrom, h / Math.max(0.3, sunFrom.y))
+      .addScaledVector(u, Math.cos(a) * r)
+      .addScaledVector(v, Math.sin(a) * r);
     q.toArray(p, i * 3);
     sd[i] = rand() * 100;
   }
