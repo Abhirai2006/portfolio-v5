@@ -45,7 +45,13 @@ void main(){
 }`;
 
 export type Oasis = {
-  update: (time: number, sky: THREE.Color, sun: THREE.Color, sunDir: THREE.Vector3, light: THREE.Color) => void;
+  update: (
+    time: number,
+    sky: THREE.Color,
+    sun: THREE.Color,
+    sunDir: THREE.Vector3,
+    light: THREE.Color,
+  ) => void;
 };
 
 export function buildOasis(scene: THREE.Scene, palm: GLTF, { lite }: { lite: boolean }): Oasis {
@@ -95,7 +101,8 @@ export function buildOasis(scene: THREE.Scene, palm: GLTF, { lite }: { lite: boo
     new THREE.CircleGeometry(POOL_R, 64).rotateX(-Math.PI / 2),
     new THREE.ShaderMaterial({
       uniforms,
-      vertexShader: "varying vec3 vWP; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+      vertexShader:
+        "varying vec3 vWP; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
       fragmentShader: WATER_FRAG,
       transparent: true,
     }),
