@@ -17,6 +17,7 @@ export function llmsTxt(site: string): string {
     "",
     `- [Portfolio home](${site}/): "Abhishek's World", a journey from the Big Bang to Earth, where you choose a world, with his contact`,
     `- [The Amazon](${site}/amazon): his story as a walk down through a real rainforest, with every project, his skills and contact`,
+    `- [The Sahara](${site}/sahara): the same story as one day's walk across the dunes, from dawn to the Milky Way`,
     `- [Résumé](${site}/resume): education, internship, projects and skills`,
     "",
     "## Main projects",
