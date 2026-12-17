@@ -137,6 +137,11 @@ const SCAN_CREDITS = [
     url: "https://sketchfab.com/3d-models/heliconia-rostrata-bb7240aecc774cd388304b59dcdc7cdb",
   },
   {
+    what: "earth mound",
+    by: "Chaitanya Krishnan",
+    url: "https://sketchfab.com/3d-models/termite-mound-1479964b7e2a4190b107a0d2e0bc2cf8",
+  },
+  {
     what: "bat",
     by: "ice9",
     url: "https://sketchfab.com/3d-models/bat-8719886cf8f645ca9d53d766976baf9c",
