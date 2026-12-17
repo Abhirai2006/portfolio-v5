@@ -1740,3 +1740,75 @@ html.forest-on .home-forest .finale {
     padding-bottom: 80px; /* clear of the fixed sound button */
   }
 }
+
+/* ------------------------------------------------------------------ credits (V64) */
+.credits-honesty {
+  font: 500 15px/1.5 var(--ui);
+  max-width: 40em;
+  margin: 0 0 36px;
+  color: var(--graphite);
+}
+.credits-group {
+  margin: 0 0 40px;
+}
+.credits-group h2 {
+  font: 800 clamp(24px, 3.4vw, 34px) / 1.1 var(--display);
+  margin: 0 0 6px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--ink);
+}
+.credits-intro {
+  font: 500 14px/1.5 var(--ui);
+  color: var(--graphite);
+  margin: 8px 0 6px;
+}
+.credits-list,
+.credits-made {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.credits-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 92px;
+  gap: 4px 18px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-bottom: 1px solid rgb(14 14 16 / 0.12);
+  font: 500 15px/1.4 var(--ui);
+}
+.credits-what {
+  font-weight: 700;
+}
+.credits-by a,
+.credits-licence {
+  color: var(--blue-ink);
+}
+.credits-licence {
+  font: 700 11px var(--ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-align: right;
+}
+.credits-made li {
+  padding: 9px 0;
+  border-bottom: 1px solid rgb(14 14 16 / 0.12);
+  font: 500 15px/1.4 var(--ui);
+}
+@media (max-width: 640px) {
+  .credits-list li {
+    grid-template-columns: 1fr 76px;
+  }
+  .credits-by {
+    grid-column: 1;
+  }
+  .credits-licence {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+.honesty a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
