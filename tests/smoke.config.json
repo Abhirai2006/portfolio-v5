@@ -12,13 +12,14 @@
         "Choose a world",
         "Amazon rainforest",
         "/amazon",
-        "SOMETHING",
         "https://github.com/Abhirai2006",
         "https://www.linkedin.com/in/abhishek-rai-a-00067238b/",
         "Anime shelf",
         "Reviews",
         "Solar System Scope",
-        "Scott Buckley"
+        "Scott Buckley",
+        "/credits",
+        "/sahara"
       ]
     },
     {
@@ -47,11 +48,23 @@
         "SOMETHING",
         "Anime shelf",
         "Reviews",
-        "Thomas Flynn",
-        "Valery.Li",
-        "Poly Haven"
+        "/credits"
       ],
       "forestCheck": true
+    },
+    {
+      "path": "/sahara",
+      "a11yChecks": true,
+      "settleMs": 2500,
+      "mustContain": [
+        "Abhishek Rai A",
+        "looking for ML internships",
+        "Where it starts",
+        "Customer Churn Intelligence System",
+        "Wonderland",
+        "Under the Milky Way",
+        "/credits"
+      ]
     },
     {
       "path": "/resume",
@@ -116,6 +129,20 @@
         "GitHub",
         "telco-churn-intelligence-system",
         "BreadcrumbList"
+      ]
+    },
+    {
+      "path": "/credits",
+      "a11yChecks": false,
+      "settleMs": 1500,
+      "mustContain": [
+        "Credits",
+        "Thomas Flynn",
+        "Valery.Li",
+        "Poly Haven",
+        "animalanimator.com",
+        "Scott Buckley",
+        "CC BY 4.0"
       ]
     }
   ]
