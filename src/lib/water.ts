@@ -29,6 +29,11 @@ export type WaterOptions = {
   absorb: [number, number, number];
   /** Depth (metres) over which the water fades in from the shore. */
   shore: number;
+  /**
+   * false: no mirror render (cheap; for water seen from afar or while the camera is elsewhere). The
+   * surface then reflects the sky's colour, with the same ripples, depth and soft shore.
+   */
+  mirror?: boolean;
 };
 
 const VERT = /* glsl */ `
@@ -47,7 +52,7 @@ uniform vec3 color;
 uniform sampler2D tDiffuse;
 uniform float uTime, uRipple, uShore, uFogDensity;
 uniform vec2 uFlow;
-uniform vec3 uSunDir, uSunCol, uFloor, uDeep, uAbsorb, uFogColor;
+uniform vec3 uSunDir, uSunCol, uFloor, uDeep, uAbsorb, uFogColor, uSky;
 varying vec4 vUv;
 varying vec3 vWP;
 ${depthGLSL}
@@ -72,9 +77,13 @@ void main() {
   float cosT = max(dot(N, V), 0.0);
   float F = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);
   // The mirror image, shifted by the ripples.
+#ifdef NO_MIRROR
+  vec3 refl = uSky * (0.75 + 0.25 * N.y);
+#else
   vec4 uv = vUv;
   uv.xy += N.xz * uv.w * 0.035;
   vec3 refl = texture2DProj(tDiffuse, uv).rgb;
+#endif
   // Looking into the water: the floor, seen through the water's colour along the light's path.
   float path = depth / max(cosT, 0.2);
   vec3 through = exp(-uAbsorb * path);
@@ -89,7 +98,7 @@ void main() {
 }`;
 
 export type Water = {
-  mesh: Reflector;
+  mesh: THREE.Mesh;
   uniforms: Record<string, THREE.IUniform>;
   /** Per frame: time, light (direction towards it, colour × strength), the floor's lit colour, fog. */
   update: (o: {
@@ -99,6 +108,8 @@ export type Water = {
     floor: THREE.Color;
     deep: THREE.Color;
     fog?: THREE.Fog | THREE.FogExp2 | null;
+    /** What the surface reflects when it has no mirror. */
+    sky?: THREE.Color;
   }) => void;
 };
 
@@ -118,13 +129,27 @@ export function makeWater(o: WaterOptions): Water {
     uAbsorb: { value: new THREE.Vector3(...o.absorb) },
     uFogColor: { value: new THREE.Color() },
     uFogDensity: { value: 0 },
+    uSky: { value: new THREE.Color() },
   };
-  const mesh = new Reflector(o.geometry, {
-    textureWidth: o.size[0],
-    textureHeight: o.size[1],
-    clipBias: 0.003,
-    shader: { name: "Water", uniforms, vertexShader: VERT, fragmentShader: FRAG(o.depthGLSL) },
-  });
+  let mesh: THREE.Mesh;
+  if (o.mirror === false) {
+    uniforms.textureMatrix.value = new THREE.Matrix4() as unknown as null;
+    mesh = new THREE.Mesh(
+      o.geometry,
+      new THREE.ShaderMaterial({
+        uniforms,
+        vertexShader: VERT,
+        fragmentShader: "#define NO_MIRROR\n" + FRAG(o.depthGLSL),
+      }),
+    );
+  } else {
+    mesh = new Reflector(o.geometry, {
+      textureWidth: o.size[0],
+      textureHeight: o.size[1],
+      clipBias: 0.003,
+      shader: { name: "Water", uniforms, vertexShader: VERT, fragmentShader: FRAG(o.depthGLSL) },
+    });
+  }
   const mat = mesh.material as THREE.ShaderMaterial;
   mat.transparent = true;
   mat.depthWrite = false;
@@ -135,8 +160,9 @@ export function makeWater(o: WaterOptions): Water {
   return {
     mesh,
     uniforms: u,
-    update({ time, sunDir, sunCol, floor, deep, fog }) {
+    update({ time, sunDir, sunCol, floor, deep, fog, sky }) {
       u.uTime.value = time;
+      if (sky) (u.uSky.value as THREE.Color).copy(sky);
       (u.uSunDir.value as THREE.Vector3).copy(sunDir);
       (u.uSunCol.value as THREE.Color).copy(sunCol);
       (u.uFloor.value as THREE.Color).copy(floor);
