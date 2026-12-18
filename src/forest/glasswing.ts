@@ -456,7 +456,7 @@ export function buildBeam(
   column.userData.keep = true;
   scene.add(column);
 
-  const spot = new THREE.SpotLight(0xfff0d0, 6, 0, Math.atan(0.8 / 12), 0.5, 0);
+  const spot = new THREE.SpotLight(0xfff0d0, 3.2, 0, Math.atan(0.8 / 12), 0.5, 0);
   spot.position.copy(at).addScaledVector(sunFrom, 12);
   spot.target.position.copy(at);
   spot.userData.keep = true;
