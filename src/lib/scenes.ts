@@ -48,7 +48,7 @@ const SCENES: Record<string, Scene> = {
   },
   ittige: {
     still: "/media/stills/ittige.webp",
-    alt: "The ruined ksar of Kenadsa beside an oasis, against the sunset",
+    alt: "The ruined ksar of Kenadsa beyond an oasis pool and its palms, against the sunset",
     tone: "sahara",
     seen: [amazon("08 · The mound"), sahara("08 · Sunset")],
   },
