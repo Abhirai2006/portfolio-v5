@@ -348,7 +348,7 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
       }
     });
     for (const o of [...scene.children]) {
-      if (o === ground || o === bed || o === water.mesh || o === flies || o === mirrored || o.userData.riverBank)
+      if (o === ground || o === bed || o === water.mesh || o.userData.water || o === flies || o === mirrored || o.userData.riverBank)
         continue;
       if ((o as THREE.Light).isLight || (o as THREE.InstancedMesh).isInstancedMesh) continue;
       if (o.renderOrder === -10) continue; // the sky
@@ -395,25 +395,39 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
     water.mesh.visible = on;
     mirrored.visible = !on;
   }
-  // From afar (the canopy, the walk) the stream is a dark sheet.
-  const farMat = new THREE.MeshStandardMaterial({ color: 0x070d0b, roughness: 0.12, transparent: true, opacity: 0.9 });
-  const far = new THREE.Mesh(wg, farMat);
-  far.rotation.x = -Math.PI / 2;
-  far.position.y = WATER_Y;
-  far.renderOrder = 2;
+  // While the mirror is off, the same water without it: ripples, depth, soft shore, the sky's colour.
+  const farWater = makeWater({
+    geometry: wg,
+    level: WATER_Y,
+    depthGLSL: riverConst,
+    size: [1, 1],
+    ripple: 0.035,
+    flow: [A.x * 0.12, A.z * 0.12],
+    absorb: [2.2, 1.5, 1.6],
+    shore: 0.06,
+    mirror: false,
+  });
+  const far = farWater.mesh;
+  far.userData.water = true;
   scene.add(far);
+  const wSky = new THREE.Color();
 
   /** Per frame: time (s), and the pixel scale of the lens (for the fireflies' size). */
   function update(time: number, camera: THREE.PerspectiveCamera, heightPx: number) {
     uniforms.uTime.value = time;
     far.visible = !water.mesh.visible;
-    if (water.mesh.visible) {
+    {
       if (wSun) wSunDir.copy(wSun.position).sub(wSun.target.position).normalize();
       wSunCol.copy(wSun?.color ?? wSunCol).multiplyScalar((wSun?.intensity ?? 0) * 0.5);
       // Wet mud under the water, lit by the sky; the deep water nearly black, brown-green.
       wFloor.set(0x3a3128).multiply(wHemi?.color ?? new THREE.Color(1, 1, 1)).multiplyScalar((wHemi?.intensity ?? 1) * 0.6);
       wDeep.set(0x0a0d08).multiplyScalar((wHemi?.intensity ?? 1) * 0.5);
-      water.update({ time, sunDir: wSunDir, sunCol: wSunCol, floor: wFloor, deep: wDeep, fog: scene.fog as THREE.FogExp2 | null });
+      const fog = scene.fog as THREE.FogExp2 | null;
+      // Without the mirror the surface shows the forest's light: the sky seen through the canopy.
+      wSky.copy(wHemi?.color ?? wSky).multiplyScalar((wHemi?.intensity ?? 1) * 0.35);
+      if (fog) wSky.lerp(fog.color, 0.5);
+      const w = water.mesh.visible ? water : farWater;
+      w.update({ time, sunDir: wSunDir, sunCol: wSunCol, floor: wFloor, deep: wDeep, fog, sky: wSky });
     }
     const px = heightPx / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
     for (const m of flyMats) {
