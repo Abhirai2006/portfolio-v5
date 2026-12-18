@@ -32,8 +32,31 @@ function oasisDip(x: number, z: number) {
   return OASIS.depth * (1 - t * t * (3 - 2 * t));
 }
 
+/**
+ * The ruined ksar's bed (V70). The scan's open bottom edge lies on a plane that falls about 21 degrees
+ * towards its face (measured from the model: slopes below, within 0.28 m). Around the ruin the sand
+ * rises to that plane, never falls, so the edge meets the sand all round: a rise of drifted sand
+ * against the ruin, level with the dunes at its front and about 2 m up at its back.
+ */
+export const KSAR = { x: -190, z: 27, slopeX: -0.3851, slopeZ: -0.1548, r0: 5.2, r1: 12 };
+/** Height of the edge plane over the ruin's centre: the natural sand there plus the drop to its front. */
+export const KSAR_Y = naturalHeight(KSAR.x, KSAR.z) + 1.08;
+function ksarBed(x: number, z: number, h: number) {
+  const d = Math.hypot(x - KSAR.x, z - KSAR.z);
+  if (d >= KSAR.r1) return h;
+  const t = Math.min(1, Math.max(0, (d - KSAR.r0) / (KSAR.r1 - KSAR.r0)));
+  const w = 1 - t * t * (3 - 2 * t);
+  const bed = KSAR_Y + 0.2 + KSAR.slopeX * (x - KSAR.x) + KSAR.slopeZ * (z - KSAR.z);
+  return h + (Math.max(h, bed) - h) * w;
+}
+
 /** Height of the sand (metres) at a point. Shared with the GLSL below: keep them identical. */
 export function duneHeight(x: number, z: number) {
+  return ksarBed(x, z, naturalHeight(x, z));
+}
+
+/** The dunes as the wind made them, before the ruin's bed. */
+function naturalHeight(x: number, z: number) {
   const u = x * WIND[0] + z * WIND[1]; // along the wind
   const v = -x * WIND[1] + z * WIND[0]; // along the crests
   // Crests wander: three slow waves along them.
@@ -78,7 +101,7 @@ float duneProfile(float s){
   float q = (s - ${C.toFixed(4)}) / ${(1 - C).toFixed(4)};
   return 1.0 - q * (0.82 + 0.18 * q);
 }
-float duneHeight(vec2 p){
+float naturalHeight(vec2 p){
   float u = p.x * WIND.x + p.y * WIND.y;
   float v = -p.x * WIND.y + p.y * WIND.x;
   float warp = 0.55 * sin(v * 0.006 + 1.3) + 0.3 * sin(v * 0.013 + u * 0.004 + 0.4)
@@ -97,6 +120,12 @@ float duneHeight(vec2 p){
   float ot = clamp((length(od) - oR * 0.45) / (oR * 1.05), 0.0, 1.0);
   float dip = ${OASIS.depth.toFixed(3)} * (1.0 - ot * ot * (3.0 - 2.0 * ot));
   return big + small + swell - dip;
+}
+float duneHeight(vec2 p){
+  float h = naturalHeight(p);
+  float w = 1.0 - smoothstep(${KSAR.r0.toFixed(2)}, ${KSAR.r1.toFixed(2)}, length(p - vec2(${KSAR.x.toFixed(2)}, ${KSAR.z.toFixed(2)})));
+  float bed = ${(KSAR_Y + 0.2).toFixed(4)} + ${KSAR.slopeX.toFixed(4)} * (p.x - ${KSAR.x.toFixed(2)}) + ${KSAR.slopeZ.toFixed(4)} * (p.y - ${KSAR.z.toFixed(2)});
+  return h + (max(h, bed) - h) * w;
 }`;
 
 export type Dunes = {
