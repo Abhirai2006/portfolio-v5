@@ -55,7 +55,7 @@ export type Avalanche = {
 export function buildAvalanche(scene: THREE.Scene, { lite }: { lite: boolean }): Avalanche {
   // Freshly moved sand is a little darker and rougher than the wind-packed face.
   const mat = new THREE.MeshStandardMaterial({
-    color: "#b47a48",
+    color: "#8f5a31",
     roughness: 1,
     vertexColors: true,
     transparent: true,
@@ -83,7 +83,7 @@ export function buildAvalanche(scene: THREE.Scene, { lite }: { lite: boolean }):
         const x2 = p.x + side.x * o;
         const z2 = p.z + side.z * o;
         pos.set([x2, duneHeight(x2, z2) + 0.03, z2], (i * 3 + k) * 3);
-        col.set([1, 1, 1, k === 1 ? 0.6 : 0], (i * 3 + k) * 4);
+        col.set([1, 1, 1, k === 1 ? 0.75 : 0], (i * 3 + k) * 4);
       }
       if (i < n - 1) {
         const a = i * 3;
