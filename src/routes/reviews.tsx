@@ -104,8 +104,8 @@ function ReviewsPage() {
         <p className="page-kicker">A small guestbook</p>
         <h1 className="page-title">Leave a note. Keep it real.</h1>
         <p className="page-lede">
-          No account. No email. Just your honest take on the work, the projects, or the walk
-          through the worlds.
+          No account. No email. Just your honest take on the work, the projects, or the walk through
+          the worlds.
         </p>
         <div className="grid-2" style={{ alignItems: "start" }}>
           <section className="ink-box" aria-labelledby="review-form-title">
@@ -130,15 +130,7 @@ function ReviewsPage() {
                 />
               </div>
               <fieldset className="form-row" style={{ border: 0, padding: 0 }}>
-                <legend
-                  style={{
-                    font: "700 12px var(--ui)",
-                    letterSpacing: "0.12em",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Rating
-                </legend>
+                <legend>Rating</legend>
                 <div className="filters" style={{ margin: 0 }}>
                   {[1, 2, 3, 4, 5].map((n) => (
                     <button
@@ -175,10 +167,8 @@ function ReviewsPage() {
               </button>
             </form>
           </section>
-          <section aria-labelledby="wall-title">
-            <h2 id="wall-title" style={{ font: "800 28px var(--display)", margin: "0 0 16px" }}>
-              The review wall
-            </h2>
+          <section className="ink-box" aria-labelledby="wall-title">
+            <h2 id="wall-title">The review wall</h2>
             {loading ? (
               <p>Loading reviews…</p>
             ) : reviews.length === 0 ? (
