@@ -94,6 +94,11 @@ describe("the Sahara (V60)", () => {
       "dromedary.glb": "planeta-elefante",
       "dung_beetle.glb": "Erina eka syaharani",
       "date_palm.glb": "evolveduk",
+      "kenadsa.glb": "mtamali",
+      // Poly Haven's "Cliff Side" rock scan (CC0), on the arch.
+      "cliff_side_diff.webp": "polyhaven.com/a/cliff_side",
+      "cliff_side_nor.webp": "polyhaven.com/a/cliff_side",
+      "cliff_side_arm.webp": "polyhaven.com/a/cliff_side",
     };
     for (const f of fs.readdirSync("public/3d/sahara")) {
       expect(Object.keys(authors)).toContain(f);
