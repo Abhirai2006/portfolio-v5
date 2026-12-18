@@ -202,7 +202,7 @@ function ResumePage() {
                 <Link
                   to="/projects/$slug"
                   params={{ slug: p.slug }}
-                  style={{ fontFamily: "var(--display)", fontWeight: 800, fontSize: 20 }}
+                  className="rs-project"
                 >
                   {p.title}
                   {p.client ? " (paid client project)" : ""}
@@ -215,16 +215,7 @@ function ResumePage() {
               </p>
             </div>
           ))}
-          <h3
-            style={{
-              fontFamily: "var(--ui)",
-              fontSize: 12,
-              letterSpacing: "0.2em",
-              textTransform: "uppercase",
-            }}
-          >
-            Also built
-          </h3>
+          <h3 className="rs-sub">Also built</h3>
           <ul>
             {SIDE_STORIES.map((p) => (
               <li key={p.slug}>
@@ -254,13 +245,8 @@ function ResumePage() {
 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section style={{ marginTop: 26 }}>
-      <h2
-        className="page-kicker"
-        style={{ borderBottom: "2px solid var(--ink)", paddingBottom: 6 }}
-      >
-        {title}
-      </h2>
+    <section className="rs-block">
+      <h2 className="rs-h">{title}</h2>
       <div>{children}</div>
     </section>
   );
@@ -278,7 +264,7 @@ function Row({ left, right, sub }: { left: string; right: string; sub: string })
           gap: 8,
         }}
       >
-        <b style={{ fontFamily: "var(--display)", fontSize: 18 }}>{left}</b>
+        <b className="rs-row">{left}</b>
         <span style={{ fontFamily: "var(--mono)", fontSize: 12 }}>{right}</span>
       </p>
       <p style={{ margin: 0 }}>{sub}</p>
@@ -296,11 +282,7 @@ function SkillRow({ label, items }: { label: string; items: string[] }) {
         marginBottom: 8,
       }}
     >
-      <b
-        style={{ fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", paddingTop: 4 }}
-      >
-        {label}
-      </b>
+      <b className="rs-level">{label}</b>
       <ul className="chips" style={{ margin: 0 }}>
         {items.map((i) => (
           <li key={i}>{i}</li>
