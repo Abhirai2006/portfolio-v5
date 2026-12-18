@@ -16,7 +16,7 @@ import { buildAvalanche } from "./avalanche";
 import { buildBeetle } from "./beetle";
 import { buildArch } from "./arch";
 import { buildOasis } from "./oasis";
-import { buildGranary } from "./granary";
+import { buildKsar } from "./ksar";
 import { placeCamera } from "./journey";
 import { hourAt, sunDirection, TOTAL } from "./layout";
 
@@ -83,20 +83,32 @@ export class SaharaStage {
     const gltf = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
     const renderer = this.renderer;
     this.ready = (async () => {
-      const [fox, jerboa, camel, scarab, palm] = await Promise.all([
+      const texLoader = new THREE.TextureLoader(manager);
+      const rockTex = (name: string, srgb = false) =>
+        texLoader.loadAsync(`/3d/sahara/cliff_side_${name}.webp`).then((t) => {
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          t.anisotropy = 4;
+          if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+          return t;
+        });
+      const [fox, jerboa, camel, scarab, palm, ruin, rockDiff, rockNor, rockArm] = await Promise.all([
         gltf.loadAsync("/3d/sahara/fennec.glb"),
         gltf.loadAsync("/3d/sahara/jerboa.glb"),
         gltf.loadAsync("/3d/sahara/dromedary.glb"),
         gltf.loadAsync("/3d/sahara/dung_beetle.glb"),
         gltf.loadAsync("/3d/sahara/date_palm.glb"),
+        gltf.loadAsync("/3d/sahara/kenadsa.glb"),
+        rockTex("diff", true),
+        rockTex("nor"),
+        rockTex("arm"),
       ]);
       const dawn = buildDawn(this.scene, { fox, jerboa });
       const caravan = buildCaravan(this.scene, camel);
       const avalanche = buildAvalanche(this.scene, { lite });
       const beetle = buildBeetle(this.scene, scarab);
-      buildArch(this.scene, { lite });
+      buildArch(this.scene, { lite, rock: { diff: rockDiff, nor: rockNor, arm: rockArm } });
       const oasis = buildOasis(this.scene, palm, { lite });
-      buildGranary(this.scene);
+      buildKsar(this.scene, ruin);
       const sunCol = new THREE.Color();
       const info: FrameInfo = { stray: { x: 0, y: 0, visible: false }, tongues: 0 };
       const v = new THREE.Vector3();
