@@ -1,8 +1,8 @@
 /**
  * Chapter 06 of the Sahara (V60), "A house you walk into": a sandstone arch standing out of the sand,
  * like those the wind has carved in the Sahara's plateaus (Tassili n'Ajjer, Ennedi). The camera walks
- * through it on the way to the oasis. Drawn in code: a thick tube along an arched curve, roughened,
- * with sandstone layers in the shader, and a few fallen blocks at its feet.
+ * through it on the way to the oasis. Its shape is drawn in code (a thick tube along an arched curve,
+ * roughened, and a few fallen blocks at its feet); its surface is a real rock scan (V68, see RockMaps).
  */
 import * as THREE from "three";
 import { duneHeight } from "./dunes";
@@ -21,45 +21,84 @@ function bumps(x: number, y: number, z: number) {
   );
 }
 
+/** Real rock on a drawn shape: Poly Haven's "Cliff Side" photo-scan (CC0), 1.83 m across, laid on in
+ *  world space from three sides (triplanar), so it needs no UVs and never stretches over the curve. */
+export type RockMaps = { diff: THREE.Texture; nor: THREE.Texture; arm: THREE.Texture };
+const ROCK_METRES = 1.83;
+
 const STONE_GLSL = /* glsl */ `
 varying vec3 vWP;
-float h3(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+varying vec3 vWN;
+uniform sampler2D rockDiff;
+uniform sampler2D rockNor;
+uniform sampler2D rockArm;
+vec3 triW(vec3 n){ vec3 w = pow(abs(n), vec3(4.0)); return w / (w.x + w.y + w.z); }
+vec4 tri(sampler2D t, vec3 p, vec3 w){
+  return texture2D(t, p.zy) * w.x + texture2D(t, p.xz) * w.y + texture2D(t, p.xy) * w.z;
+}
 `;
 
-function stoneMaterial() {
+function stoneMaterial(rock: RockMaps) {
   const mat = new THREE.MeshStandardMaterial({
-    color: "#b8683a",
-    roughness: 0.95,
+    color: "#ffffff",
+    roughness: 1,
     side: THREE.DoubleSide,
   });
   mat.onBeforeCompile = (sh) => {
+    sh.uniforms.rockDiff = { value: rock.diff };
+    sh.uniforms.rockNor = { value: rock.nor };
+    sh.uniforms.rockArm = { value: rock.arm };
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vWP;")
+      .replace("#include <common>", "#include <common>\nvarying vec3 vWP;\nvarying vec3 vWN;")
       .replace(
         "#include <worldpos_vertex>",
-        "#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+        "#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvWN = normalize(mat3(modelMatrix) * objectNormal);",
       );
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>\n${STONE_GLSL}`)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
+vec3 rw = triW(normalize(vWN));
+vec3 rp = vWP / ${ROCK_METRES.toFixed(2)};
+vec3 rArm = tri(rockArm, rp, rw).rgb;
 {
-  // Bedding layers, a few centimetres to half a metre thick, paler and redder by turns.
+  // The scanned rock, warmed toward the Sahara's red sandstone, with faint bedding layers so the
+  // repeat of the 1.83 m scan does not show.
+  vec3 rock = tri(rockDiff, rp, rw).rgb;
   float y = vWP.y + 0.4 * sin(vWP.x * 0.3 + vWP.z * 0.2);
-  float band = sin(y * 7.0) * 0.5 + sin(y * 2.3 + 1.1) * 0.5;
-  vec3 tint = mix(vec3(0.82, 0.66, 0.58), vec3(1.08, 1.0, 0.92), band * 0.5 + 0.5);
-  float speck = h3(floor(vWP * 40.0));
-  diffuseColor.rgb *= tint * (0.92 + 0.12 * speck);
+  float band = sin(y * 2.3 + 1.1) * 0.5 + 0.5;
+  vec3 tint = mix(vec3(1.36, 0.98, 0.74), vec3(1.5, 1.14, 0.88), band);
+  diffuseColor.rgb *= rock * tint * mix(1.0, rArm.r, 0.7);
   // Desert varnish: darker where rain once ran down.
-  diffuseColor.rgb *= 1.0 - 0.18 * smoothstep(0.6, 1.0, sin(vWP.x * 2.0 + vWP.z * 1.3) * 0.5 + 0.5);
+  diffuseColor.rgb *= 1.0 - 0.16 * smoothstep(0.6, 1.0, sin(vWP.x * 2.0 + vWP.z * 1.3) * 0.5 + 0.5);
+}`,
+      )
+      .replace(
+        "#include <roughnessmap_fragment>",
+        "#include <roughnessmap_fragment>\nroughnessFactor *= clamp(rArm.g, 0.55, 1.0);",
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+{
+  // Triplanar normals (whiteout blend), from the scan's OpenGL-style normal map, into view space.
+  vec3 n = normalize(vWN);
+  vec3 tx = texture2D(rockNor, rp.zy).xyz * 2.0 - 1.0;
+  vec3 ty = texture2D(rockNor, rp.xz).xyz * 2.0 - 1.0;
+  vec3 tz = texture2D(rockNor, rp.xy).xyz * 2.0 - 1.0;
+  tx = vec3(tx.xy + n.zy, abs(tx.z) * n.x);
+  ty = vec3(ty.xy + n.xz, abs(ty.z) * n.y);
+  tz = vec3(tz.xy + n.xy, abs(tz.z) * n.z);
+  vec3 wn = normalize(tx.zyx * rw.x + ty.xzy * rw.y + tz.xyz * rw.z);
+  normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz) * (gl_FrontFacing ? 1.0 : -1.0);
 }`,
       );
   };
   return mat;
 }
 
-export function buildArch(scene: THREE.Scene, { lite }: { lite: boolean }) {
+export function buildArch(scene: THREE.Scene, { lite, rock }: { lite: boolean; rock: RockMaps }) {
   const group = new THREE.Group();
   const side = new THREE.Vector2(-THROUGH.y, THROUGH.x); // across the way through
   const base = duneHeight(ARCH_AT.x, ARCH_AT.y);
@@ -110,7 +149,7 @@ export function buildArch(scene: THREE.Scene, { lite }: { lite: boolean }) {
   tube.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   tube.setIndex(idx);
   tube.computeVertexNormals();
-  const stone = stoneMaterial();
+  const stone = stoneMaterial(rock);
   const arch = new THREE.Mesh(tube, stone);
   arch.castShadow = true;
   arch.receiveShadow = true;
