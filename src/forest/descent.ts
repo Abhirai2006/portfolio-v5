@@ -847,7 +847,8 @@ export async function buildDescent(
       // look down onto the leaves, so the wings sit in the upper half.
       camera.aspect < 0.8 ? eye7Narrow : eye7,
       camera.aspect < 0.8 ? beamAt.clone().setY(0.3) : look7,
-      { fov: 32, fNumber: 4, light: L7 },
+      // f/7: enough depth that the leaves and wings around the focus read, not just a blur.
+      { fov: 32, fNumber: 7, light: L7 },
     );
   }
   /** 08 · on to the mound. */
@@ -893,8 +894,9 @@ export async function buildDescent(
 
   /** Places the camera for progress g; returns false while the opening still owns it (g ≤ 1). */
   function placeCamera(g: number, time: number, lens: Lens) {
-    // The stream's mirror runs only once the camera is coming down to it (late dusk and the finale).
-    river.setReflect(g > FINALE_AT - 0.35);
+    // The stream's mirror runs where the camera is near it: the frogs' chorus by the water (04), and
+    // from dusk (09) through the finale. Elsewhere it is the same water without the mirror.
+    river.setReflect((g > 3.7 && g < 5.3) || g > FINALE_AT - 1.25);
     inCh3 = g > 3 && g <= 4;
     inCh5 = g > 5 && g <= 6;
     chapter6 = 0;
