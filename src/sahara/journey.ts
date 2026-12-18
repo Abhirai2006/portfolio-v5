@@ -58,7 +58,7 @@ export const POSES: Pose[] = [
   // 04 late morning: below a 16 m slip face, looking up it; the tongues of sand to the right.
   {
     eye: [-42.3, -5.5, 1.6],
-    look: [-32.7, -26.3, 1.0],
+    look: [-32.0, -24.5, -1.5],
     fov: 46,
     fNumber: 8,
     narrow: { eye: [-45, -1.8, 1.8], look: [-29.5, -24, 1.0], fov: 52 },
@@ -88,7 +88,7 @@ export const POSES: Pose[] = [
     fNumber: 5.6,
     narrow: { eye: [-152.5, 33.8, 3.2], look: [-165, 34.5, 0.0], fov: 46 },
   },
-  // 08 sunset: towards the west, the granary dark against the glow, the oasis palms beyond.
+  // 08 sunset: towards the west, the ruined ksar dark against the glow, the oasis palms beyond.
   {
     eye: [-118, 30, 1.6],
     look: [-142, 29.9, 3.5],
