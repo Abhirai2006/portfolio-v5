@@ -19,7 +19,7 @@ import { SITE } from "@/lib/site";
 const OG_IMAGE = `${SITE}/anime-og-cover.jpg`;
 const TITLE = "Abhi's Anime Shelf | 3,600+ Episodes Watched";
 const DESC =
-  "Every anime Abhi has watched, as a manga-shelf of covers: 3,600+ episodes, a mood curator, and an open slot for your recommendation.";
+  "Every anime Abhi has watched, as a shelf of covers: 3,600+ episodes, a mood curator, and an open slot for your recommendation.";
 
 export const Route = createFileRoute("/anime")({
   head: () => ({
@@ -204,7 +204,7 @@ function ShelfPage() {
     <div className="page">
       <PageNav />
       <main className="page-wrap">
-        <p className="page-kicker">Side quest · the anime shelf</p>
+        <p className="page-kicker">Off the trail · the anime shelf</p>
         <h1 className="page-title">Abhi's anime shelf</h1>
         <p className="page-lede">
           {shelf.length} series and films, {nf.format(totalEpisodes)} episodes, about{" "}
