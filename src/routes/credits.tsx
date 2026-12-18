@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PageNav, Footer } from "@/components/site/Chrome";
+import { Crest, PageNav, Footer } from "@/components/site/Chrome";
 import { CREDIT_GROUPS, LICENCE_URL, MADE_IN_CODE } from "@/lib/credits";
 import { PERSON } from "@/lib/facts";
 import { SITE } from "@/lib/site";
@@ -30,6 +30,7 @@ function CreditsPage() {
     <div className="page">
       <PageNav />
       <main className="page-wrap credits">
+        <Crest size={200} className="credits-crest" />
         <p className="page-kicker">Abhishek's World</p>
         <h1 className="page-title">Credits</h1>
         <p className="page-lede">
@@ -56,7 +57,12 @@ function CreditsPage() {
                       {c.by}
                     </a>
                   </span>
-                  <a className="credits-licence" href={LICENCE_URL[c.licence]} rel="noopener license" target="_blank">
+                  <a
+                    className="credits-licence"
+                    href={LICENCE_URL[c.licence]}
+                    rel="noopener license"
+                    target="_blank"
+                  >
                     {c.licence}
                   </a>
                 </li>
