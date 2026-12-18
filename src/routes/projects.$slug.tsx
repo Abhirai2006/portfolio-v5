@@ -1,19 +1,24 @@
 import { useState } from "react";
-import { firstShotUrl, pickShot, type Shot } from "@/lib/shots";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { firstShotUrl, pickShot, type Shot } from "@/lib/shots";
 import { getProject, PROJECTS, type ProjectEntry } from "@/lib/projects";
+import { sceneFor } from "@/lib/scenes";
 import { mailto } from "@/lib/contact";
 import { PageNav, Footer } from "@/components/site/Chrome";
 import { SITE } from "@/lib/site";
 
+// A case study (V65): it opens on a still from the project's own scene in the worlds, then reads
+// like a field journal entry: what the problem was, what had to hold, what was built, the decisions,
+// what came of it. Every fact comes from src/lib/projects.ts.
+
 const KIND_LABEL: Record<ProjectEntry["kind"], string> = {
-  ml: "ML Engineer",
-  product: "Product Builder",
-  algo: "Problem Solver",
+  ml: "Machine learning",
+  product: "Product",
+  algo: "Algorithms",
   practice: "Practice",
 };
 
-function ShotGrid({ title, shots }: { title: string; shots: Shot[] }) {
+function Screens({ title, shots }: { title: string; shots: Shot[] }) {
   const [failed, setFailed] = useState<string[]>([]);
   const urls = shots
     .map((shot) => pickShot(shot, false, failed))
@@ -25,11 +30,14 @@ function ShotGrid({ title, shots }: { title: string; shots: Shot[] }) {
         <figure key={src} style={i === 0 ? { gridColumn: "1 / -1" } : undefined}>
           <img
             src={src}
-            alt={`${title} screenshot ${i + 1}`}
+            alt={`${title}, screen ${i + 1}`}
             loading="lazy"
             decoding="async"
             onError={() => setFailed((f) => (f.includes(src) ? f : [...f, src]))}
           />
+          <figcaption>
+            fig. {i + 1} · {title}
+          </figcaption>
         </figure>
       ))}
     </div>
@@ -44,10 +52,11 @@ export const Route = createFileRoute("/projects/$slug")({
   },
   head: ({ params, loaderData }) => {
     const p = loaderData?.project;
-    const title = p ? `${p.title}: Case study · Abhishek Rai A` : "Case study · Abhishek Rai A";
+    const title = p ? `${p.title}: case study · Abhishek Rai A` : "Case study · Abhishek Rai A";
     const desc = p?.caseStudy.summary ?? "Project case study by Abhishek Rai A.";
     const url = `${SITE}/projects/${params.slug}`;
-    const first = firstShotUrl(p?.images?.[0]);
+    const still = p ? sceneFor(p.slug)?.still : undefined;
+    const first = still ?? firstShotUrl(p?.images?.[0]);
     const img = first ? `${SITE}${first}` : undefined;
     return {
       meta: [
@@ -74,7 +83,7 @@ export const Route = createFileRoute("/projects/$slug")({
                 "@context": "https://schema.org",
                 "@type": p.repo ? ["CreativeWork", "SoftwareSourceCode"] : "CreativeWork",
                 name: p.title,
-                headline: `${p.title}: Case study`,
+                headline: `${p.title}: case study`,
                 description: p.caseStudy.summary,
                 url,
                 ...(p.repo ? { codeRepository: p.repo } : {}),
@@ -90,12 +99,7 @@ export const Route = createFileRoute("/projects/$slug")({
                 "@type": "BreadcrumbList",
                 itemListElement: [
                   { "@type": "ListItem", position: 1, name: "Home", item: `${SITE}/` },
-                  {
-                    "@type": "ListItem",
-                    position: 2,
-                    name: "Enter the system",
-                    item: `${SITE}/#system`,
-                  },
+                  { "@type": "ListItem", position: 2, name: "The Amazon", item: `${SITE}/amazon` },
                   { "@type": "ListItem", position: 3, name: p.title, item: url },
                 ],
               }),
@@ -110,165 +114,168 @@ export const Route = createFileRoute("/projects/$slug")({
 function CaseStudyPage() {
   const { project: p } = Route.useLoaderData() as { project: ProjectEntry };
   const cs = p.caseStudy;
+  const scene = sceneFor(p.slug);
   const i = PROJECTS.findIndex((o) => o.slug === p.slug);
   const prev = PROJECTS[i - 1];
   const next = PROJECTS[i + 1];
   return (
-    <div className="page">
+    <div className={`page case scene-${scene?.tone ?? "amazon"}`}>
       <PageNav />
-      <main className="page-wrap">
+      <main>
         <article>
-          {/* Live site + GitHub first, before anything else (DESIGN.md §5 beat 10) */}
-          <div className="case-actions" aria-label="Project links">
-            {p.live && (
-              <a className="btn-ink primary" href={p.live} target="_blank" rel="noreferrer">
-                {p.client ? "Live demo ↗" : "Live site ↗"}
-              </a>
-            )}
-            {p.repo && (
-              <a className="btn-ink" href={p.repo} target="_blank" rel="noreferrer">
-                GitHub ↗
-              </a>
-            )}
-            {p.pendingRepo &&
-              (p.pendingRepo.isPublic ? (
-                <a className="btn-ink" href={p.pendingRepo.url} target="_blank" rel="noreferrer">
-                  {p.pendingRepo.label} ↗
+          <header className="case-hero">
+            {scene && <img src={scene.still} alt={scene.alt} width={1600} height={900} />}
+            <div className="case-hero-text">
+              <p className="case-meta">
+                {KIND_LABEL[p.kind]} · {p.tag} · {p.year}
+              </p>
+              <h1 className="page-title">{p.title}</h1>
+              <p className="case-hook">{p.hook}</p>
+            </div>
+          </header>
+
+          <div className="case-body">
+            <div className="case-links" aria-label="Project links">
+              {p.live && (
+                <a className="btn-ink primary" href={p.live} target="_blank" rel="noreferrer">
+                  {p.client ? "Live demo ↗" : "Live site ↗"}
                 </a>
-              ) : (
+              )}
+              {p.repo && (
+                <a className="btn-ink" href={p.repo} target="_blank" rel="noreferrer">
+                  Code on GitHub ↗
+                </a>
+              )}
+              {p.pendingRepo &&
+                (p.pendingRepo.isPublic ? (
+                  <a className="btn-ink" href={p.pendingRepo.url} target="_blank" rel="noreferrer">
+                    {p.pendingRepo.label} ↗
+                  </a>
+                ) : (
+                  <span className="btn-ink" aria-disabled="true">
+                    {p.pendingRepo.label}: going public soon
+                  </span>
+                ))}
+              {!p.live && !p.repo && (
                 <span className="btn-ink" aria-disabled="true">
-                  {p.pendingRepo.label}: internship repo going public soon
+                  Private project: no public link
                 </span>
-              ))}
-            {!p.live && !p.repo && (
-              <span className="btn-ink" aria-disabled="true">
-                Private project: no public link
-              </span>
+              )}
+              {p.client && <span className="badge">Paid client project · {p.client.name}</span>}
+            </div>
+
+            {p.metrics.length > 0 && (
+              <dl className="case-facts">
+                {p.metrics.map((m) => (
+                  <div key={m.label}>
+                    <dt>{m.label}</dt>
+                    <dd>{m.value}</dd>
+                  </div>
+                ))}
+              </dl>
             )}
-            <a className="btn-ink" href="/amazon">
-              ← Back to the story
-            </a>
-          </div>
 
-          <p className="page-kicker">
-            {`Ep. ${i + 1}`} · {KIND_LABEL[p.kind]} · {p.tag} · {p.year}
-            {p.client && (
-              <span className="badge" style={{ marginLeft: 10 }}>
-                Paid client project
-              </span>
+            <p className="case-summary">{cs.summary}</p>
+            {scene && scene.seen.length > 0 && (
+              <p className="case-seen">
+                In the worlds:{" "}
+                {scene.seen.map((s, k) => (
+                  <span key={s.href}>
+                    {k > 0 && " · "}
+                    <a href={s.href}>{s.world}</a>, {s.chapter}
+                  </span>
+                ))}
+              </p>
             )}
-          </p>
-          <h1 className="page-title">{p.title}</h1>
-          <p className="page-lede">{cs.summary}</p>
-          {p.client && <p>Client: {p.client.name}</p>}
 
-          <dl className="metrics">
-            {p.metrics.map((m) => (
-              <div key={m.label}>
-                <dt className="sr-only">{m.label}</dt>
-                <dd style={{ margin: 0 }}>
-                  <b>{m.value}</b>
-                  <span>{m.label}</span>
-                </dd>
-              </div>
-            ))}
-          </dl>
+            <Screens title={p.title} shots={p.images ?? []} />
 
-          <ShotGrid title={p.title} shots={p.images ?? []} />
+            <div className="prose">
+              <h2>The problem</h2>
+              <p>{cs.problem}</p>
+              <h2>What had to hold</h2>
+              <ul>
+                {cs.constraints.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+              <h2>What I built</h2>
+              <ul>
+                {cs.built.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+              {p.snippet && (
+                <figure style={{ margin: "32px 0" }}>
+                  <pre className="code-block">{p.snippet.lines.join("\n")}</pre>
+                  <figcaption className="case-seen" style={{ marginTop: 10 }}>
+                    {p.snippet.title}
+                  </figcaption>
+                </figure>
+              )}
+              <h2>Decisions</h2>
+              <ul className="case-decisions">
+                {cs.tradeoffs.map((t) => (
+                  <li key={t.choice}>
+                    <b>{t.choice}</b>
+                    <span>{t.why}</span>
+                  </li>
+                ))}
+              </ul>
+              <h2>What came of it</h2>
+              <ul>
+                {cs.outcome.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+              <h2>Built with</h2>
+              <ul className="chips">
+                {cs.stack.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </div>
 
-          {p.prequel && (
-            <div className="ink-box" style={{ margin: "24px 0" }}>
-              <p className="page-kicker">Prequel</p>
-              <h2>
-                Before {p.title}, there was {p.prequel.title}
-              </h2>
-              <p>{p.prequel.story}</p>
-              <a href={p.prequel.repo} target="_blank" rel="noreferrer">
-                {p.prequel.title} on GitHub (
-                {p.prequel.repo.replace("https://github.com/Abhirai2006/", "")}) ↗
+            {p.prequel && (
+              <aside className="case-aside">
+                <h2>Where it came from: {p.prequel.title}</h2>
+                <p>{p.prequel.story}</p>
+                <a href={p.prequel.repo} target="_blank" rel="noreferrer">
+                  {p.prequel.title} on GitHub ↗
+                </a>
+              </aside>
+            )}
+
+            <div className="case-close">
+              <p>Want the long version? I'm happy to walk you through the decisions.</p>
+              <a className="btn-ink primary" href={mailto("internship")}>
+                Email Abhishek
               </a>
             </div>
-          )}
 
-          {p.snippet && (
-            <figure style={{ margin: "24px 0" }}>
-              <figcaption className="page-kicker">{p.snippet.title}</figcaption>
-              <pre className="code-block">{p.snippet.lines.join("\n")}</pre>
-            </figure>
-          )}
-
-          <div className="prose">
-            <h2>The problem</h2>
-            <p>{cs.problem}</p>
-            <h2>Constraints</h2>
-            <ul>
-              {cs.constraints.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-            <h2>What was built</h2>
-            <ul>
-              {cs.built.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-            <h2>Trade-offs</h2>
-            <div className="grid-2">
-              {cs.tradeoffs.map((t) => (
-                <div key={t.choice} className="ink-box">
-                  <h3>{t.choice}</h3>
-                  <p style={{ margin: 0 }}>{t.why}</p>
-                </div>
-              ))}
-            </div>
-            <h2>Outcome</h2>
-            <ul>
-              {cs.outcome.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-            <h2>Stack</h2>
-            <ul className="chips">
-              {cs.stack.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
+            <nav aria-label="More case studies" className="pager">
+              {prev ? (
+                <Link to="/projects/$slug" params={{ slug: prev.slug }}>
+                  {sceneFor(prev.slug) && (
+                    <img src={sceneFor(prev.slug)!.still} alt="" loading="lazy" decoding="async" />
+                  )}
+                  <small>← Previous</small>
+                  <span>{prev.title}</span>
+                </Link>
+              ) : (
+                <span />
+              )}
+              {next && (
+                <Link to="/projects/$slug" params={{ slug: next.slug }}>
+                  {sceneFor(next.slug) && (
+                    <img src={sceneFor(next.slug)!.still} alt="" loading="lazy" decoding="async" />
+                  )}
+                  <small>Next →</small>
+                  <span>{next.title}</span>
+                </Link>
+              )}
+            </nav>
           </div>
-
-          <div
-            className="ink-box"
-            style={{
-              marginTop: 40,
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 16,
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <div>
-              <h2 style={{ margin: 0 }}>Want the long version?</h2>
-              <p style={{ margin: 0 }}>Happy to walk through the decisions live.</p>
-            </div>
-            <a className="btn-ink primary" href={mailto("internship")}>
-              Email Abhishek
-            </a>
-          </div>
-
-          <nav aria-label="More episodes" className="pager">
-            {prev ? (
-              <Link to="/projects/$slug" params={{ slug: prev.slug }} className="btn-ink">
-                ← Ep. {i}: {prev.title}
-              </Link>
-            ) : (
-              <span />
-            )}
-            {next && (
-              <Link to="/projects/$slug" params={{ slug: next.slug }} className="btn-ink">
-                Ep. {i + 2}: {next.title} →
-              </Link>
-            )}
-          </nav>
         </article>
       </main>
       <Footer />
