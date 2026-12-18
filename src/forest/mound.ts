@@ -81,6 +81,15 @@ export function buildMound(scene: THREE.Scene, g: GLTF, opts: MoundOpts) {
     metalness: 0,
     side: THREE.DoubleSide,
   });
+  // The scan's orange is the colour of dry earth in full sun; in the forest's shade, wet soil is duller.
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      "#include <map_fragment>",
+      `#include <map_fragment>
+      { float l = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+        diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, 0.5) * vec3(0.92, 0.9, 0.86); }`,
+    );
+  };
   const mound = new THREE.Mesh(geo, mat);
   mound.castShadow = true;
   mound.receiveShadow = true;
