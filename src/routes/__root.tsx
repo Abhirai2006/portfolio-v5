@@ -24,11 +24,11 @@ function NotFoundComponent() {
         <p className="page-kicker">Error · 404</p>
         <h1 className="page-title">Page not found</h1>
         <p className="page-lede" style={{ margin: "0 auto 24px" }}>
-          This panel was never drawn. The story is still where you left it.
+          Nothing out here but sand and stars. The worlds are where you left them.
         </p>
         <div className="case-actions" style={{ justifyContent: "center" }}>
-          <Link to="/amazon" className="btn-ink primary">
-            Back to the story
+          <Link to="/" hash="worlds" className="btn-ink primary">
+            Back to the worlds
           </Link>
           <a href="/#contact" className="btn-ink">
             Contact
