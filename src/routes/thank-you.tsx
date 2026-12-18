@@ -49,7 +49,7 @@ function ThankYouPage() {
             Read the review wall
           </Link>
         </div>
-        <p style={{ font: "italic 400 34px var(--swash)", color: "var(--blue-deep)" }}>Abhishek</p>
+        <p style={{ font: "italic 400 34px var(--swash)", color: "var(--firefly)" }}>Abhishek</p>
       </main>
       <Footer />
     </div>
