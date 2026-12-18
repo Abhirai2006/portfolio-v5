@@ -13,6 +13,7 @@ import { pickTier } from "@/lib/tier";
 import { PERSON, QUICK_FACTS } from "@/lib/facts";
 import { getProject } from "@/lib/projects";
 import { CHAPTERS, FINALE_AT, progressAt, sectionVh } from "@/sahara/layout";
+import { crossing, impactFrame } from "@/lib/impact";
 
 type Phase = "off" | "loading" | "on";
 type SoundState = "off" | "waiting" | "on";
@@ -115,6 +116,8 @@ export function SaharaExperience() {
       gsap.registerPlugin(ScrollTrigger);
       const pinned = new URLSearchParams(location.search).get("p");
       let lastFrame = performance.now();
+      // Where the straying camel is on screen (for the impact frame as it leaves the trail).
+      const strayAt = { x: 0.6, y: 0.55 };
       const stage = new SaharaStage(canvas.current, {
         tier,
         onProgress: (f) => setLoaded(f),
@@ -124,6 +127,8 @@ export function SaharaExperience() {
           lastFrame = now;
           const st = strayTag.current;
           if (!st) return;
+          strayAt.x = info.stray.x;
+          strayAt.y = Math.min(0.9, info.stray.y + 0.12);
           st.style.setProperty("--x", `${(info.stray.x * 100).toFixed(2)}%`);
           st.style.setProperty("--y", `${(info.stray.y * 100).toFixed(2)}%`);
           st.dataset.on = info.stray.visible ? "1" : "0";
@@ -192,7 +197,12 @@ export function SaharaExperience() {
         .to(c(".ch-night .ch-tag"), { autoAlpha: 0, duration: 0.06 }, 0.54);
 
       const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+      // Impact frames (V67): the camel turning off the trail (03), the first slide of the dune (04).
+      const strayHit = crossing(3.5, () => impactFrame(strayAt), 0.2);
+      const duneHit = crossing(4.2, () => impactFrame({ x: 0.66, y: 0.32 }), 0.15);
       const drive = (g: number) => {
+        strayHit(g);
+        duneHit(g);
         stage.setProgress(g);
         open.progress(clamp01(g));
         chapters.forEach((t, i) => t.progress(clamp01(g - 1 - i)));
@@ -395,7 +405,7 @@ export function SaharaExperience() {
           <a className="ch-link" href="/projects/ittige" tabIndex={-1}>
             Read the case study →
           </a>
-          <p className="ch-tag">A mud-brick granary at sunset</p>
+          <p className="ch-tag">The ruined ksar of Kenadsa, Algeria, at sunset</p>
         </div>
 
         <div className="ch ch-09">
