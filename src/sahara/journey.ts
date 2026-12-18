@@ -88,13 +88,14 @@ export const POSES: Pose[] = [
     fNumber: 5.6,
     narrow: { eye: [-152.5, 33.8, 3.2], look: [-165, 34.5, 0.0], fov: 46 },
   },
-  // 08 sunset: towards the west, the ruined ksar dark against the glow, the oasis palms beyond.
+  // 08 sunset: back from the pool, still looking west: the ruined ksar beyond the water, dark against
+  // the glow, palms either side. The walk stays east of the ruin, on the side the scan photographed.
   {
-    eye: [-118, 30, 1.6],
-    look: [-142, 29.9, 3.5],
-    fov: 40,
+    eye: [-149, 31, 1.7],
+    look: [-190, 28.6, 2.2],
+    fov: 30,
     fNumber: 8,
-    narrow: { eye: [-112, 30, 1.8], look: [-141, 25, 3.6], fov: 46 },
+    narrow: { eye: [-147, 26.5, 2.0], look: [-190, 26.8, 2.2], fov: 40 },
   },
   // 09 dusk: back up on the big dune's crest, the basin and the afterglow to the west.
   { eye: [-74, 30, 1.7], look: [-140, 32, 6], fov: 50, fNumber: 11 },
