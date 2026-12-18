@@ -12,6 +12,7 @@ import type { ForestSound } from "@/forest/sound";
 import { PERSON, QUICK_FACTS } from "@/lib/facts";
 import { getProject } from "@/lib/projects";
 import { FINALE_AT, progressAt, sectionVh } from "@/forest/layout";
+import { crossing, impactFrame } from "@/lib/impact";
 
 type Phase = "off" | "loading" | "on";
 type SoundState = "off" | "waiting" | "on";
@@ -117,6 +118,8 @@ export function ForestExperience() {
       gsap.registerPlugin(ScrollTrigger);
       const pinned = new URLSearchParams(location.search).get("p");
       let lastFrame = performance.now();
+      // Where the frog is on screen (for the impact frame of its leap).
+      const frogAt = { x: 0.5, y: 0.6 };
 
       const stage = new ForestStage(canvas.current, {
         tier,
@@ -134,6 +137,8 @@ export function ForestExperience() {
           }
           const sl = slowTag.current;
           if (sl) sl.dataset.on = (info.slow ?? 0) > 0.5 ? "1" : "0";
+          frogAt.x = info.frog.x;
+          frogAt.y = info.frog.y;
           const el = frogTag.current;
           if (!el) return;
           el.style.setProperty("--x", `${(info.frog.x * 100).toFixed(2)}%`);
@@ -165,7 +170,10 @@ export function ForestExperience() {
       const ch8 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const ch9 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const fin = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+      // Impact frame (V67): the frog leaves its leaf (the crouch ends at p 0.2, opening.ts).
+      const frogHit = crossing(0.2, () => impactFrame(frogAt), 0.08);
       const drive = (g: number) => {
+        frogHit(g);
         stage.setProgress(g);
         tl.progress(Math.min(1, Math.max(0, g)));
         ch1.progress(Math.min(1, Math.max(0, g - 1)));
