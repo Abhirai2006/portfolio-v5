@@ -16,6 +16,7 @@ import { PERSON } from "@/lib/facts";
 import { BANG_VH, COSMIC_NOTES, GALAXY_VH, SOLAR_VH } from "@/cosmos/timeline";
 import { SpeakerIcon } from "@/components/site/Chrome";
 import { WORLDS, type World } from "@/cosmos/worlds";
+import { crossing, impactFrame } from "@/lib/impact";
 
 /** "Penumbra" by Scott Buckley (CC BY 4.0), V39; streamed only once sound is on. */
 const MUSIC = "/audio/cosmos/penumbra.mp3";
@@ -173,9 +174,12 @@ export function CosmosExperience() {
         .to(q(".cz-title"), { autoAlpha: 0, y: -24, filter: "blur(8px)", duration: 0.04 }, 0.03)
         .to(q(".cz-sub"), { autoAlpha: 0, y: -12, duration: 0.03 }, 0.028);
       // The notes are drawn in space by the stage (V40, words.ts); the list below stays as text.
+      // Impact frame (V67): the Big Bang's flash, where the rising sweep in the sound ends.
+      const bangHit = crossing(0.095, () => impactFrame({ x: 0.5, y: 0.5 }), 0.06);
       const drive = (j: number) => {
         stage.setProgress(j);
         tl.progress(Math.min(1, j));
+        bangHit(j);
       };
       (window as unknown as { __cosmosDrive: unknown }).__cosmosDrive = drive;
       if (pinned !== undefined) drive(pinned);
@@ -241,6 +245,8 @@ export function CosmosExperience() {
     e.preventDefault();
     setDiving(true);
     setFocused(w.id);
+    // Impact frame (V67): the moment the dive into a world begins.
+    impactFrame({ x: 0.5, y: 0.5 });
     stage.diveTo(w.id).then(() => navigate({ to: w.href! }));
   };
 
