@@ -104,8 +104,8 @@ function ReviewsPage() {
         <p className="page-kicker">A small guestbook</p>
         <h1 className="page-title">Leave a note. Keep it real.</h1>
         <p className="page-lede">
-          No account. No email. Just your honest take on the work, the projects, or the experience
-          of reading this comic.
+          No account. No email. Just your honest take on the work, the projects, or the walk
+          through the worlds.
         </p>
         <div className="grid-2" style={{ alignItems: "start" }}>
           <section className="ink-box" aria-labelledby="review-form-title">
