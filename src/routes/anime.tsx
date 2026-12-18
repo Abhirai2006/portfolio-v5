@@ -285,7 +285,7 @@ function ShelfPage() {
               <img
                 src={open.cover}
                 alt={`${open.title} cover`}
-                style={{ width: "100%", border: "2px solid var(--ink)" }}
+                style={{ width: "100%", border: "1px solid var(--rule)" }}
               />
             ) : (
               <span />
@@ -355,12 +355,8 @@ function ShelfPage() {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search an anime…"
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  border: "1.5px solid var(--ink)",
-                  padding: "10px 12px",
-                }}
+                className="field"
+                style={{ flex: 1, minWidth: 0 }}
               />
               <button className="btn-ink" type="submit">
                 Search
@@ -419,10 +415,8 @@ function ShelfPage() {
             )}
             {recMsg && <p role="status">{recMsg}</p>}
           </section>
-          <section aria-labelledby="recs-h">
-            <h2 id="recs-h" style={{ font: "800 28px var(--display)", margin: "0 0 12px" }}>
-              Recommended by readers
-            </h2>
+          <section className="ink-box" aria-labelledby="recs-h">
+            <h2 id="recs-h">Recommended by readers</h2>
             {recs.length === 0 ? (
               <p>No recommendations yet.</p>
             ) : (
@@ -441,7 +435,7 @@ function ShelfPage() {
                           alt=""
                           width={48}
                           height={72}
-                          style={{ border: "1.5px solid var(--ink)" }}
+                          style={{ border: "1px solid var(--rule)" }}
                         />
                       )}
                       <div style={{ flex: 1 }}>
