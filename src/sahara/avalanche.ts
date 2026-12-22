@@ -39,8 +39,21 @@ function fallLine(x: number, z: number) {
   return pts;
 }
 
+/** Width of a tongue `s` metres down the slope. */
+const widthAt = (s: number) => Math.min(3.6, 0.4 + s * 0.16);
+/** Unit vector across the flow at point i. */
+function sideAt(pts: THREE.Vector3[], i: number) {
+  const a = pts[Math.max(0, i - 1)];
+  const b = pts[Math.min(pts.length - 1, i + 1)];
+  const d = new THREE.Vector3().subVectors(b, a).setY(0);
+  if (d.lengthSq() < 1e-9) d.set(1, 0, 0);
+  d.normalize();
+  return new THREE.Vector3(-d.z, 0, d.x);
+}
+
 type Tongue = {
-  geo: THREE.BufferGeometry;
+  /** How far the toe has come (m), read by the tongue's shader. */
+  head: { value: number };
   length: number; // metres along the fall line
   pts: THREE.Vector3[];
   started: number; // seconds since it started (−1: not yet)
@@ -53,54 +66,79 @@ export type Avalanche = {
 };
 
 export function buildAvalanche(scene: THREE.Scene, { lite }: { lite: boolean }): Avalanche {
-  // Freshly moved sand is a little darker and rougher than the wind-packed face.
-  const mat = new THREE.MeshStandardMaterial({
-    color: "#8f5a31",
-    roughness: 1,
-    vertexColors: true,
-    transparent: true,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -3,
-    side: THREE.DoubleSide,
-  });
+  // Freshly moved sand: a little darker and rougher than the wind-packed face. The front of each tongue
+  // is a rounded toe that feathers out (a grain flow ends in a lobe, not a straight edge).
+  const COLS = 9;
+  const makeMat = (head: { value: number }) => {
+    const mat = new THREE.MeshStandardMaterial({
+      color: "#a56b3c",
+      roughness: 1,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      side: THREE.DoubleSide,
+    });
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uHead = head;
+      sh.vertexShader = sh.vertexShader
+        .replace(
+          "#include <common>",
+          "#include <common>\nattribute vec2 aFlow; varying vec2 vFlow;",
+        )
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFlow = aFlow;");
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform float uHead; varying vec2 vFlow;")
+        .replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+{
+  float s = vFlow.x, l = vFlow.y;
+  float wob = 0.16 * sin(s * 2.3 + l * 3.0) + 0.1 * sin(s * 5.1 - l * 7.0);
+  float across = 1.0 - smoothstep(0.35, 0.95, abs(l + wob * 0.5));
+  float toe = 1.0 - smoothstep(uHead - 2.2, uHead - 0.05, s + 1.5 * l * l + wob);
+  float streak = 0.93 + 0.07 * sin(l * 17.0 + 2.5 * sin(s * 0.7) + s * 0.4);
+  diffuseColor.a *= across * toe * streak * smoothstep(0.0, 1.2, s) * 0.62;
+}`,
+        );
+    };
+    return mat;
+  };
   const tongues: Tongue[] = STARTS.map(([x, z]) => {
     const pts = fallLine(x, z);
     const n = pts.length;
-    const pos = new Float32Array(n * 3 * 3);
-    const col = new Float32Array(n * 3 * 4);
+    const pos = new Float32Array(n * COLS * 3);
+    const flow = new Float32Array(n * COLS * 2);
     const idx: number[] = [];
     for (let i = 0; i < n; i++) {
       const p = pts[i];
-      const q = pts[Math.min(n - 1, i + 1)];
-      const d = new THREE.Vector3().subVectors(q, p).setY(0).normalize();
-      if (d.lengthSq() === 0) d.set(1, 0, 0);
-      const side = new THREE.Vector3(-d.z, 0, d.x);
+      const side = sideAt(pts, i);
       // Narrow at the brink, fanning out down the face.
-      const w = Math.min(4.4, 0.35 + i * 0.4 * 0.17);
-      for (let k = 0; k < 3; k++) {
-        const o = (k - 1) * w * 0.5;
-        const x2 = p.x + side.x * o;
-        const z2 = p.z + side.z * o;
-        pos.set([x2, duneHeight(x2, z2) + 0.03, z2], (i * 3 + k) * 3);
-        col.set([1, 1, 1, k === 1 ? 0.75 : 0], (i * 3 + k) * 4);
+      const w = widthAt(i * 0.4);
+      for (let k = 0; k < COLS; k++) {
+        const l = (k / (COLS - 1)) * 2 - 1;
+        const x2 = p.x + side.x * l * w * 0.5;
+        const z2 = p.z + side.z * l * w * 0.5;
+        pos.set([x2, duneHeight(x2, z2) + 0.035, z2], (i * COLS + k) * 3);
+        flow.set([i * 0.4, l], (i * COLS + k) * 2);
       }
-      if (i < n - 1) {
-        const a = i * 3;
-        idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4, a + 1, a + 4, a + 2, a + 2, a + 4, a + 5);
-      }
+      if (i < n - 1)
+        for (let k = 0; k < COLS - 1; k++) {
+          const a = i * COLS + k;
+          idx.push(a, a + COLS, a + 1, a + 1, a + COLS, a + COLS + 1);
+        }
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute("color", new THREE.BufferAttribute(col, 4));
+    geo.setAttribute("aFlow", new THREE.BufferAttribute(flow, 2));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    geo.setDrawRange(0, 0);
-    const mesh = new THREE.Mesh(geo, mat);
+    const head = { value: 0 };
+    const mesh = new THREE.Mesh(geo, makeMat(head));
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     scene.add(mesh);
-    return { geo, length: (n - 1) * 0.4, pts, started: -1 };
+    return { head, length: (n - 1) * 0.4, pts, started: -1 };
   });
 
   // Grains at each tongue's moving head.
@@ -115,7 +153,7 @@ export function buildAvalanche(scene: THREE.Scene, { lite }: { lite: boolean }):
     ggeo,
     new THREE.PointsMaterial({
       color: "#e2b07a",
-      size: 0.035,
+      size: 0.02,
       sizeAttenuation: true,
       transparent: true,
       opacity: 0.9,
@@ -127,15 +165,14 @@ export function buildAvalanche(scene: THREE.Scene, { lite }: { lite: boolean }):
   const reset = () => {
     for (const t of tongues) {
       t.started = -1;
-      t.geo.setDrawRange(0, 0);
+      t.head.value = 0;
     }
   };
   const place = (time: number) => {
     let gi = 0;
     for (const t of tongues) {
       const head = t.started < 0 ? 0 : Math.min(t.length, t.started * SPEED);
-      const seg = Math.floor(head / 0.4);
-      t.geo.setDrawRange(0, Math.max(0, seg) * 12);
+      t.head.value = head;
       for (let j = 0; j < per; j++, gi++) {
         const s = gseed[gi];
         if (t.started < 0 || head >= t.length - 0.01) {
@@ -145,12 +182,16 @@ export function buildAvalanche(scene: THREE.Scene, { lite }: { lite: boolean }):
         // Grains tumble in the last metre or so above the head.
         const back = ((s * 7.3 + time * 1.7) % 1) * 1.4;
         const at = Math.max(0, head - back) / 0.4;
-        const i0 = Math.min(t.pts.length - 1, Math.floor(at));
+        const i0 = Math.min(t.pts.length - 2, Math.floor(at));
+        const f = Math.min(1, at - i0);
         const p = t.pts[i0];
-        const w = Math.min(4.4, 0.35 + i0 * 0.4 * 0.17);
-        const lat = (((s * 13.1) % 1) - 0.5) * w * 0.8;
+        const p1 = t.pts[i0 + 1];
+        const sd = sideAt(t.pts, i0);
+        const lat = (((s * 13.1) % 1) - 0.5) * widthAt(at * 0.4) * 0.75;
+        const x = p.x + (p1.x - p.x) * f + sd.x * lat;
+        const z = p.z + (p1.z - p.z) * f + sd.z * lat;
         const bounce = Math.abs(Math.sin(time * 9 + s * 40)) * 0.05;
-        gpos.set([p.x + lat * 0.7, p.y + 0.03 + bounce, p.z + lat * 0.7], gi * 3);
+        gpos.set([x, duneHeight(x, z) + 0.02 + bounce, z], gi * 3);
       }
     }
     ggeo.attributes.position.needsUpdate = true;
