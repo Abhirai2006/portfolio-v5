@@ -99,6 +99,7 @@ describe("the Sahara (V60)", () => {
       "cliff_side_diff.webp": "polyhaven.com/a/cliff_side",
       "cliff_side_nor.webp": "polyhaven.com/a/cliff_side",
       "cliff_side_arm.webp": "polyhaven.com/a/cliff_side",
+      "cliff_side_disp.webp": "polyhaven.com/a/cliff_side",
       // The plateau round the arch: a mesa scan (CC BY) and Poly Haven's Namaqualand stones (CC0).
       "sandstone_outcrop.glb": "GoochFauxRock",
       "boulder_a.glb": "polyhaven.com/a/namaqualand_boulder_02",
