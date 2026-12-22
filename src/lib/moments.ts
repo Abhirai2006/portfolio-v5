@@ -30,6 +30,8 @@ export const MOMENT_SOUNDS = {
   shimmer: "/audio/moments/shimmer.mp3",
   drop: "/audio/moments/drop.mp3",
   sand: "/audio/sahara/sand-flow.mp3",
+  plunge: "/audio/moments/plunge.mp3",
+  strike: "/audio/moments/strike.mp3",
 } as const;
 export type MomentSound = keyof typeof MOMENT_SOUNDS;
 
@@ -82,7 +84,10 @@ export class MomentAudio {
   }
 
   /** Play a recording once: gain, delay (s), playback rate (below 1 is slower and lower). */
-  play(n: MomentSound, o: { gain?: number; delay?: number; rate?: number; fadeAfter?: number } = {}) {
+  play(
+    n: MomentSound,
+    o: { gain?: number; delay?: number; rate?: number; fadeAfter?: number } = {},
+  ) {
     const b = this.buffers.get(n);
     if (!b) return;
     const t = this.ctx.currentTime + (o.delay ?? 0);
@@ -143,7 +148,9 @@ const ease = (x: number) => {
 };
 
 function reducedMotion() {
-  return typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return (
+    typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }
 
 /** How deep into a window [from, to] of progress p is, with soft edges (0 outside, 1 inside). */
