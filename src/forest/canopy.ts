@@ -4,12 +4,13 @@
  * stream and a few small gaps; tall, straight, mostly unbranched trunks with buttressed feet carry them;
  * the giant kapok stands clear above the rest. From above (01) it is what you look down on; from below
  * (03 to 09) it is why the floor is dim, lit by flecks and shafts of sun (atmosphere.ts draws the light
- * pattern on every surface; the shafts here stand in the same places).
+ * pattern on every surface, and lib/air.ts the same pattern in the air).
  *
  * All drawn in code. Each crown is a cluster of lobes covered in cards of leaves, with the normals of a
  * whole crown, so it takes the light as one soft mass.
  */
 import * as THREE from "three";
+import { windTime } from "./wind";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { rng } from "./physics";
 import { fleckAt } from "./atmosphere";
@@ -361,6 +362,24 @@ export function buildCanopy(
     envMapIntensity: 0.85,
   });
   leafMat.onBeforeCompile = (sh) => {
+    // Every crown and shrub sways: gusts cross the forest, and the leaves on its outside shiver.
+    sh.uniforms.uTime = windTime;
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float uTime;")
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+#ifdef USE_INSTANCING
+{
+  vec3 at = instanceMatrix[3].xyz; float up = 0.55 + 0.45 * position.y;
+  float gust = 0.6 + 0.4 * sin(uTime * 0.23 + at.x * 0.02 + at.z * 0.03);
+  float sway = sin(uTime * 0.8 + at.x * 0.11 + at.z * 0.07) + 0.5 * sin(uTime * 1.43 - at.x * 0.17 + at.z * 0.2);
+  transformed.xz += vec2(sway, sway * 0.4) * 0.022 * gust * up;
+  float ph = dot(position, vec3(11.0, 7.0, 13.0)) + at.x;
+  transformed += vec3(sin(uTime * 3.7 + ph), sin(uTime * 4.9 + ph * 1.7), cos(uTime * 3.1 + ph)) * 0.006 * gust * dot(position, position);
+}
+#endif`,
+      );
     // Cards are lit as one crown whichever way they face, and thin leaves glow a little when lit from behind.
     sh.fragmentShader = sh.fragmentShader.replace(
       "#include <normal_fragment_begin>",
@@ -623,6 +642,7 @@ diffuseColor.a = 1.0;`,
         inst.computeBoundingSphere();
         inst.userData.keep = true;
         inst.userData.patch = 34;
+        inst.receiveShadow = !lite;
         scene.add(inst);
       });
     }
@@ -661,64 +681,9 @@ diffuseColor.a = 1.0;`,
     scene.add(inst);
   });
 
-  // ── Shafts of sun: where the light pattern on the floor has a wide fleck, a beam stands above it ─────
-  const shaftU = { uStrength: { value: 0 } };
-  const L = 26;
-  const geo = new THREE.PlaneGeometry(1, L, 1, 1);
-  geo.translate(0, L / 2, 0);
-  const cross = mergeGeometries([
-    geo,
-    geo.clone().rotateY(Math.PI / 3),
-    geo.clone().rotateY((2 * Math.PI) / 3),
-  ])!;
-  const shaftMat = new THREE.ShaderMaterial({
-    uniforms: shaftU,
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-    vertexShader: `varying vec2 vUv; varying float vD; varying float vK; void main(){ vUv = uv; vK = instanceMatrix[3].x * 7.0;
-      vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform float uStrength; varying vec2 vUv; varying float vD; varying float vK;
-      void main(){ float x = (vUv.x - 0.5) * 2.0; float a = exp(-x * x * 5.0) - 0.0067;
-        // Leaves high up break each beam into a bundle of finer rays.
-        a *= 0.62 + 0.38 * sin(x * 9.0 + vK) * sin(x * 17.0 + vK * 2.7);
-        a *= smoothstep(0.0, 0.05, vUv.y) * (1.0 - smoothstep(0.3, 1.0, vUv.y));
-        a *= smoothstep(3.0, 13.0, vD) * exp(-vD * 0.014);
-        gl_FragColor = vec4(vec3(1.0, 0.93, 0.74) * a * uStrength, 1.0); }`,
-  });
-  const found: { x: number; z: number; w: number }[] = [];
-  for (let i = 0; i < 9000 && found.length < (lite ? 16 : 34); i++) {
-    const x = 12 + (rand() * 2 - 1) * 42;
-    const z = -96 + (rand() * 2 - 1) * 34;
-    if (fleckAt(x, z) < 0.9 || fleckAt(x + 0.35, z) < 0.7 || fleckAt(x, z + 0.35) < 0.7) continue;
-    if (found.some((f) => Math.hypot(f.x - x, f.z - z) < 3.2)) continue;
-    if (clear.walk.some((s) => distToSeg2(x, z, s) < 1.2)) continue;
-    if (Math.hypot(x - giant.x, z - giant.z) < 7) continue;
-    found.push({ x, z, w: 1.8 + rand() * 2.4 });
-  }
-  const shafts = new THREE.InstancedMesh(cross, shaftMat, Math.max(1, found.length));
-  q.setFromUnitVectors(up, sunDir);
-  found.forEach((f, i) =>
-    shafts.setMatrixAt(
-      i,
-      m.compose(new THREE.Vector3(f.x, 0, f.z), q, new THREE.Vector3(f.w, 1, f.w)),
-    ),
-  );
-  shafts.frustumCulled = false;
-  shafts.renderOrder = 4;
-  shafts.userData.keep = true;
-  shafts.userData.ownVisibility = true;
-  scene.add(shafts);
-
   return {
     setHeight(y: number) {
       if (horizon) horizon.visible = y > 5;
-    },
-    /** How strong the shafts of sun are (0 at night and above the trees). */
-    setShafts(v: number) {
-      shaftU.uStrength.value = v;
-      shafts.visible = v > 0.001;
     },
     trees: trees.length,
   };
