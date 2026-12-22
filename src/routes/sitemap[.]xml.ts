@@ -7,6 +7,8 @@ const PAGES: { path: string; priority: string }[] = [
   { path: "/", priority: "1.0" },
   { path: "/amazon", priority: "0.9" },
   { path: "/sahara", priority: "0.9" },
+  { path: "/reef", priority: "0.9" },
+  { path: "/everest", priority: "0.9" },
   { path: "/resume", priority: "0.9" },
   { path: "/anime", priority: "0.7" },
   { path: "/reviews", priority: "0.6" },
