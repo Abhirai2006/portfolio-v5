@@ -30,9 +30,13 @@ export const simplifierReady: Promise<void> = MeshoptSimplifier.ready;
 
 const done = new Map<string, THREE.BufferGeometry>();
 /** The same geometry with about `ratio` of its triangles (points and textures shared). Await `simplifierReady` first. */
-export function thinned(geo: THREE.BufferGeometry, ratio: number): THREE.BufferGeometry {
+export function thinned(
+  geo: THREE.BufferGeometry,
+  ratio: number,
+  error = 0.014,
+): THREE.BufferGeometry {
   if (!geo.index || !MeshoptSimplifier.supported) return geo;
-  const key = `${geo.uuid}:${ratio}`;
+  const key = `${geo.uuid}:${ratio}:${error}`;
   const had = done.get(key);
   if (had) return had;
   const p = geo.getAttribute("position");
@@ -44,7 +48,7 @@ export function thinned(geo: THREE.BufferGeometry, ratio: number): THREE.BufferG
     xyz,
     3,
     target,
-    0.014,
+    error,
   );
   const out = new THREE.BufferGeometry();
   for (const [name, a] of Object.entries(geo.attributes)) out.setAttribute(name, a);
