@@ -28,6 +28,8 @@ export type HollowOpts = {
 
 /** Height of the lattice (m), and of the arch over each gap. */
 export const HOLLOW_H = 17;
+/** How far its limbs rise above the lattice into the crown. */
+const LIMBS = 5.4;
 const ARCH = 2.6;
 const DOOR = 0.46; // half-width of a gap, radians
 /** A bat's wingspan in the model, in model units (measured), and in life (m): a large leaf-nosed bat
@@ -142,7 +144,11 @@ export function buildHollow(scene: THREE.Scene, batG: GLTF, opts: HollowOpts) {
     Math.abs(angDiff(a, aIn)) < DOOR || Math.abs(angDiff(a, aOut)) < DOOR;
   /** Radius of the lattice at height y: flared at the foot, narrowing a little upward. */
   const R = (y: number) =>
-    1.2 + 0.55 * Math.exp(-Math.max(0, y) / 0.7) - 0.18 * smooth(0, HOLLOW_H, y);
+    // Above the lattice the roots become the fig's own limbs, spreading into its crown (canopy.ts).
+    3.6 * Math.pow(Math.max(0, y - HOLLOW_H) / LIMBS, 1.5) +
+    1.2 +
+    0.55 * Math.exp(-Math.max(0, y) / 0.7) -
+    0.18 * smooth(0, HOLLOW_H, y);
 
   // ── The lattice ─────────────────────────────────────────────────────────────────────────────────
   type Strand = { a0: number; tw: number; ph: number; r: number };
@@ -169,21 +175,25 @@ export function buildHollow(scene: THREE.Scene, batG: GLTF, opts: HollowOpts) {
     st.a0 + st.tw * Math.max(0, y - ARCH) + 0.05 * Math.sin(y * 1.7 + st.ph);
   const strandAt = (st: Strand, y: number, out = new THREE.Vector3()) => {
     const a = angleAt(st, y);
-    const r = R(y);
+    // One set of roots runs inside the other, so where they cross one lies over the next.
+    const r = R(y) + (st.tw > 0 ? 0.09 : 0) * smooth(ARCH - 1, ARCH + 1, y);
     return out.set(C.x + Math.cos(a) * r, y, C.z + Math.sin(a) * r);
   };
   const strandRadius = (st: Strand, y: number) =>
-    st.r * (1 + 1.5 * Math.exp(-Math.max(0, y) / 0.45)) * (1 - 0.3 * smooth(4, HOLLOW_H, y));
+    st.r *
+    (1 + 1.5 * Math.exp(-Math.max(0, y) / 0.45)) *
+    (1 - 0.3 * smooth(4, HOLLOW_H, y)) *
+    (1 - 0.72 * smooth(HOLLOW_H, HOLLOW_H + LIMBS, y));
   const geos: THREE.BufferGeometry[] = [];
   const seg = opts.lite ? 40 : 64;
   const radial = opts.lite ? 6 : 8;
   for (const st of strands) {
     const pts: THREE.Vector3[] = [];
-    for (let y = -0.15; y <= HOLLOW_H; y += 0.6) pts.push(strandAt(st, y));
+    for (let y = -0.15; y <= HOLLOW_H + LIMBS; y += 0.6) pts.push(strandAt(st, y));
     geos.push(tube(pts, (_t, y) => strandRadius(st, y), C, seg, radial));
   }
   // Fusions: short sideways roots where neighbouring strands meet and grow together.
-  const nFuse = opts.lite ? 40 : 70;
+  const nFuse = opts.lite ? 70 : 130;
   for (let i = 0; i < nFuse; i++) {
     const k = Math.floor(rand() * K);
     const A = strands[k];
@@ -191,9 +201,10 @@ export function buildHollow(scene: THREE.Scene, batG: GLTF, opts: HollowOpts) {
     const y = ARCH + 0.6 + rand() * (HOLLOW_H - ARCH - 1.5);
     const aA = angleAt(A, y);
     let d = angDiff(angleAt(B, y), aA);
-    // Only bridge short spans: a long one would run across a gap.
-    if (Math.abs(d) > 0.9) d = Math.sign(d) * 0.9 * rand();
+    // Only bridge short spans: a long one would run across a gap, and one cut short would end in the air.
+    if (Math.abs(d) > 0.75) continue;
     const tilt = (rand() - 0.5) * 0.7;
+    d = angDiff(angleAt(B, y + tilt * 0.5), aA);
     const pts: THREE.Vector3[] = [];
     for (let j = 0; j <= 5; j++) {
       const t = j / 5;
@@ -203,7 +214,7 @@ export function buildHollow(scene: THREE.Scene, batG: GLTF, opts: HollowOpts) {
       pts.push(new THREE.Vector3(C.x + Math.cos(aa) * rr, yy, C.z + Math.sin(aa) * rr));
     }
     const r0 = Math.min(strandRadius(A, y), strandRadius(B, y)) * (0.6 + rand() * 0.3);
-    geos.push(tube(pts, (t) => r0 * (1 - 0.25 * Math.sin(Math.PI * t)), C, 10, radial - 2));
+    geos.push(tube(pts, (t) => r0 * (1.05 - 0.45 * Math.sin(Math.PI * t)), C, 10, radial - 2));
   }
   const lattice = mergeGeometries(geos);
   for (const g of geos) g.dispose();
