@@ -1,8 +1,11 @@
 /**
- * Chapter 07 · glasswings in a sunbeam (DECISIONS V57). Glasswing butterflies (Greta oto) have clear
- * wing panes between dark veins and a dark border; the forewing has white marks near its tip, and the
- * border can be tinted orange. About 6 cm across the wings. They rest with their wings closed above
- * the body. No free model of one exists, so each is drawn here in code: body, four wings, antennae.
+ * Chapter 07 · clearwings in a sunbeam (DECISIONS V57, V75). Clearwing butterflies (the Ithomiini, a
+ * large group of the American tropics, many of them in the Amazon) have clear wing panes between dark
+ * veins and a dark border; the forewing has white marks near its tip, and the border can be tinted
+ * orange. About 6 cm across the wings. They rest with their wings closed above the body and gather in
+ * numbers in patches of light in the understory. (The best known one, the glasswing Greta oto, lives
+ * mainly in Central America, so the caption does not name it.) Each is drawn here in code: body, four
+ * wings, antennae.
  *
  *   wings    two layers on the same shape: the veins, border and white marks (opaque, so they keep
  *            their depth for the lens blur), and the clear pane (transparent, it only shows the
@@ -239,14 +242,14 @@ export function buildGlasswings(scene: THREE.Scene, opts: GlasswingOpts) {
   };
 
   const flies: Fly[] = [];
-  const N = opts.lite ? 8 : 13;
+  const N = opts.lite ? 10 : 18;
   // Perches: drop rays onto the leaves in the beam, keep the ones that face up.
   const perches: { p: THREE.Vector3; n: THREE.Vector3 }[] = [];
   const ray = new THREE.Raycaster();
   for (const o of opts.perchOn) o.updateMatrixWorld(true);
-  for (let i = 0; i < 160 && perches.length < N * 2; i++) {
+  for (let i = 0; i < 900 && perches.length < N * 3; i++) {
     const a = rand() * Math.PI * 2;
-    const r = Math.sqrt(rand()) * 0.42;
+    const r = Math.sqrt(rand()) * 0.36;
     const from = opts.center.clone().add(new THREE.Vector3(Math.cos(a) * r, 3, Math.sin(a) * r));
     ray.set(from, new THREE.Vector3(0, -1, 0));
     const hit = ray.intersectObjects(opts.perchOn, true)[0];
@@ -254,7 +257,7 @@ export function buildGlasswings(scene: THREE.Scene, opts: GlasswingOpts) {
     const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
     if (n.y < 0) n.negate();
     if (n.y < 0.55) continue;
-    if (perches.some((q) => q.p.distanceTo(hit.point) < 0.05)) continue;
+    if (perches.some((q) => q.p.distanceTo(hit.point) < 0.042)) continue;
     perches.push({ p: hit.point.clone(), n });
   }
   // Without leaves to land on (should not happen), they settle on the air at leaf height.
@@ -266,6 +269,17 @@ export function buildGlasswings(scene: THREE.Scene, opts: GlasswingOpts) {
         .add(new THREE.Vector3(Math.cos(a) * 0.3, 0.35 + rand() * 0.3, Math.sin(a) * 0.3)),
       n: new THREE.Vector3(0, 1, 0),
     });
+  }
+  // They crowd onto a few leaves, as such gatherings do: the perches closest to the best one.
+  {
+    const around = (q: { p: THREE.Vector3 }) =>
+      perches
+        .map((o) => o.p.distanceTo(q.p))
+        .sort((a, b) => a - b)
+        .slice(0, N)
+        .reduce((a, b) => a + b, 0);
+    const best = perches.reduce((a, b) => (around(b) < around(a) ? b : a));
+    perches.sort((a, b) => a.p.distanceTo(best.p) - b.p.distanceTo(best.p)).splice(N + 3);
   }
   const taken = new Set<number>();
   const freePerch = () => {
@@ -343,8 +357,8 @@ export function buildGlasswings(scene: THREE.Scene, opts: GlasswingOpts) {
     f.perch = next;
     // They stay in the light: short, looping hops up through the shaft and down to another leaf.
     const up = 0.15 + rand() * 0.45;
-    f.c1.copy(f.from).add(new THREE.Vector3((rand() - 0.5) * 0.7, up, (rand() - 0.5) * 0.7));
-    f.c2.copy(f.to).add(new THREE.Vector3((rand() - 0.5) * 0.7, up * 0.8, (rand() - 0.5) * 0.7));
+    f.c1.copy(f.from).add(new THREE.Vector3((rand() - 0.5) * 0.4, up * 0.7, (rand() - 0.5) * 0.4));
+    f.c2.copy(f.to).add(new THREE.Vector3((rand() - 0.5) * 0.4, up * 0.6, (rand() - 0.5) * 0.4));
     f.dur = f.t = 1.8 + rand() * 2.4;
     f.state = "fly";
   }
@@ -382,7 +396,7 @@ export function buildGlasswings(scene: THREE.Scene, opts: GlasswingOpts) {
         const s = 1 - Math.max(0, f.t) / f.dur;
         if (f.t <= 0) {
           f.state = "rest";
-          f.t = 1.5 + rand() * 5;
+          f.t = 3 + rand() * 8;
           f.heading = rand() * Math.PI * 2;
         }
         bez(f, s, p);
@@ -411,7 +425,12 @@ export function buildGlasswings(scene: THREE.Scene, opts: GlasswingOpts) {
     }
   }
 
-  return { update, perches: perches.length };
+  /** The middle of the leaves they settle on that are nearest to a lens at `eye`. */
+  const heart = (eye: THREE.Vector3) => {
+    const near = [...perches].sort((a, b) => a.p.distanceTo(eye) - b.p.distanceTo(eye)).slice(0, 9);
+    return near.reduce((s, q) => s.add(q.p), new THREE.Vector3()).divideScalar(near.length);
+  };
+  return { update, heart };
 }
 
 /**
