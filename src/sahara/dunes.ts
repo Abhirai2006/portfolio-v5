@@ -1,5 +1,5 @@
 /**
- * The erg: a sea of transverse dunes, all drawn in code (V60).
+ * The erg: a sea of transverse dunes between chains of megadunes, all drawn in code (V60, V72).
  *
  * The central Sahara's dry-season wind, the Harmattan, blows from the north-east, so the crests run
  * north-west to south-east, with the long gentle side facing the wind and the steep slip face on the
@@ -12,9 +12,11 @@ import * as THREE from "three";
 
 /** Unit vector the wind blows towards (from the north-east to the south-west): +x east, +z south. */
 export const WIND: [number, number] = [-Math.SQRT1_2, Math.SQRT1_2];
-/** Spacing and height of the big dunes, metres. */
+/** Spacing and height of the dunes on the valley floor, metres. */
 const LAMBDA = 96;
 const HEIGHT = 15;
+/** Half-width of the valley the walk goes along, before the megadunes rise (metres). */
+const DRAA_IN = 125;
 /** Fraction of each dune that is the gentle windward side (the rest is the slip face). */
 const C = 0.7;
 
@@ -27,7 +29,12 @@ function oasisDip(x: number, z: number) {
   const dx = x - OASIS.x;
   const dz = z - OASIS.z;
   const a = Math.atan2(dz, dx);
-  const R = OASIS.r * (1 + 0.16 * Math.sin(3 * a + 1.0) + 0.09 * Math.sin(5 * a + 2.3) + 0.05 * Math.sin(8 * a + 0.4));
+  const R =
+    OASIS.r *
+    (1 +
+      0.16 * Math.sin(3 * a + 1.0) +
+      0.09 * Math.sin(5 * a + 2.3) +
+      0.05 * Math.sin(8 * a + 0.4));
   const t = Math.min(1, Math.max(0, (Math.hypot(dx, dz) - R * 0.45) / (R * 1.05)));
   return OASIS.depth * (1 - t * t * (3 - 2 * t));
 }
@@ -55,6 +62,24 @@ export function duneHeight(x: number, z: number) {
   return ksarBed(x, z, naturalHeight(x, z));
 }
 
+/**
+ * The megadunes (draa, V72). A real erg is dunes on dunes: chains 80 to 130 m high here (the Grand Erg
+ * Oriental's largest star dunes pass 200 m), hundreds of metres apart, with valleys between them where
+ * the dunes stay small. The walk goes along one such valley, open to the sunrise and the sunset; a
+ * chain winds along each side of it, its crest sharp, its peaks and saddles uneven, with side arms.
+ */
+export function draaHeight(x: number, z: number) {
+  const dz = z - 20 - 22 * Math.sin(x * 0.0046 + 0.6);
+  const side = dz < 0 ? -1 : 1;
+  const d = Math.abs(dz);
+  if (d < DRAA_IN) return 0;
+  const crest = 455 + 30 * Math.sin(x * 0.0083 + side * 1.7) + 9 * Math.sin(x * 0.027 + side * 0.9);
+  const peak = 0.8 + 0.2 * Math.sin(x * 0.0112 + side * 2.3) + 0.07 * Math.sin(x * 0.031 + side);
+  const H = 122 * peak;
+  if (d < crest) return H * Math.pow((d - DRAA_IN) / (crest - DRAA_IN), 1.32);
+  return Math.max(0.3 * H, H - (d - crest) * 0.58);
+}
+
 /** The dunes as the wind made them, before the ruin's bed. */
 function naturalHeight(x: number, z: number) {
   const u = x * WIND[0] + z * WIND[1]; // along the wind
@@ -76,7 +101,10 @@ function naturalHeight(x: number, z: number) {
   const small = 1.3 * (0.6 + 0.4 * Math.sin(v2 * 0.05 + 1.9)) * profile(s2);
   // The whole field swells and sinks gently.
   const swell = 5 * Math.sin(x * 0.0061 + 0.8) * Math.sin(z * 0.0047 + 2.2);
-  return big + small + swell - oasisDip(x, z);
+  // On the megadunes' flanks the small dunes shrink (the slope is already near repose).
+  const draa = draaHeight(x, z);
+  const flank = 1 - 0.86 * Math.min(1, draa / 45);
+  return draa + (big + small) * flank + swell - oasisDip(x, z);
 }
 
 function fract(a: number) {
@@ -101,6 +129,17 @@ float duneProfile(float s){
   float q = (s - ${C.toFixed(4)}) / ${(1 - C).toFixed(4)};
   return 1.0 - q * (0.82 + 0.18 * q);
 }
+float draaHeight(vec2 p){
+  float dz = p.y - 20.0 - 22.0 * sin(p.x * 0.0046 + 0.6);
+  float side = dz < 0.0 ? -1.0 : 1.0;
+  float d = abs(dz);
+  if (d < ${DRAA_IN.toFixed(1)}) return 0.0;
+  float crest = 455.0 + 30.0 * sin(p.x * 0.0083 + side * 1.7) + 9.0 * sin(p.x * 0.027 + side * 0.9);
+  float peak = 0.8 + 0.2 * sin(p.x * 0.0112 + side * 2.3) + 0.07 * sin(p.x * 0.031 + side);
+  float H = 122.0 * peak;
+  if (d < crest) return H * pow((d - ${DRAA_IN.toFixed(1)}) / (crest - ${DRAA_IN.toFixed(1)}), 1.32);
+  return max(0.3 * H, H - (d - crest) * 0.58);
+}
 float naturalHeight(vec2 p){
   float u = p.x * WIND.x + p.y * WIND.y;
   float v = -p.x * WIND.y + p.y * WIND.x;
@@ -119,7 +158,9 @@ float naturalHeight(vec2 p){
   float oR = ${OASIS.r.toFixed(3)} * (1.0 + 0.16 * sin(3.0 * oa + 1.0) + 0.09 * sin(5.0 * oa + 2.3) + 0.05 * sin(8.0 * oa + 0.4));
   float ot = clamp((length(od) - oR * 0.45) / (oR * 1.05), 0.0, 1.0);
   float dip = ${OASIS.depth.toFixed(3)} * (1.0 - ot * ot * (3.0 - 2.0 * ot));
-  return big + small + swell - dip;
+  float draa = draaHeight(p);
+  float flank = 1.0 - 0.86 * min(1.0, draa / 45.0);
+  return draa + (big + small) * flank + swell - dip;
 }
 float duneHeight(vec2 p){
   float h = naturalHeight(p);
@@ -246,7 +287,7 @@ vec3 duneNormal(vec2 p, float e){
         `#include <normal_fragment_maps>
 {
   float dist = length(vWorldP - cameraPosition);
-  vec3 nW = duneNormal(vWorldP.xz, 0.25);
+  vec3 nW = duneNormal(vWorldP.xz, 0.25 + dist * 0.004);
   // Wind ripples: about 10 cm apart, crests across the wind; gone on the steep slip faces and far away.
   vec2 w = WIND;
   float ph = dot(vWorldP.xz, w) / 0.11 + 2.0 * sin(dot(vWorldP.xz, vec2(-w.y, w.x)) * 0.9);
