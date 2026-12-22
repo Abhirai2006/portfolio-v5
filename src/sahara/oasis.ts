@@ -7,6 +7,7 @@ import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { duneHeight, GLSL_HEIGHT, OASIS } from "./dunes";
 import { makeWater } from "@/lib/water";
+import { sways } from "./grass";
 
 export const POOL_AT = new THREE.Vector2(OASIS.x, OASIS.z);
 /** Rough radius of the water, for placing things round it. */
@@ -53,6 +54,16 @@ export function buildOasis(scene: THREE.Scene, palm: GLTF, { lite }: { lite: boo
       mat.alphaTest = 0.5;
       mat.transparent = false;
       mat.side = THREE.DoubleSide;
+      // The crowns stir in the evening wind; the trunks hardly give.
+      m.geometry.computeBoundingBox();
+      const b = m.geometry.boundingBox!;
+      const tall = b.max.y - b.min.y;
+      sways(
+        mat,
+        `(position.y - ${b.min.y.toFixed(4)}) / ${tall.toFixed(4)}`,
+        `${(tall * 0.012).toFixed(5)}`,
+        "sahara-palm",
+      );
     }
   });
   // Angle round the pool (0 = east, towards the walk), distance, height. None on the east side, so the
@@ -71,7 +82,11 @@ export function buildOasis(scene: THREE.Scene, palm: GLTF, { lite }: { lite: boo
   ];
   /** Out along angle a from the pool until the sand is dry (well above the water). */
   const dry = (a: number, r: number) => {
-    while (duneHeight(POOL_AT.x + Math.cos(a) * r, POOL_AT.y + Math.sin(a) * r) < OASIS.level + 0.25) r += 0.5;
+    while (
+      duneHeight(POOL_AT.x + Math.cos(a) * r, POOL_AT.y + Math.sin(a) * r) <
+      OASIS.level + 0.25
+    )
+      r += 0.5;
     return r;
   };
   for (const [a, r0, hgt] of lite ? spots.filter((_, i) => i % 2 === 0) : spots) {
