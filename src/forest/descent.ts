@@ -12,7 +12,6 @@ import { clamp01, lerp, rng } from "./physics";
 import type { Lens } from "./optics";
 import type { Load, Tier } from "./opening";
 import { buildBranch } from "./boa";
-import { buildViper, restingCoil } from "./viper";
 import { buildAnts } from "./ants";
 import { buildChorus } from "./chorus";
 import { buildHummingbird } from "./humming";
@@ -23,6 +22,7 @@ import { buildNest } from "./nest";
 import { buildCanopy } from "./canopy";
 import { buildFall } from "./fall";
 import { buildVine } from "./vine";
+import { buildConstrictor, constrictorFrame } from "./constrictor";
 import { cullTiny, offMirror, patches, simplifierReady } from "./economy";
 import { FINALE_AT } from "./layout";
 
@@ -216,25 +216,33 @@ export async function buildDescent(
   pending.push(morphoReady);
 
   // ── 02 · the understory ───────────────────────────────────────────────────────
-  // A tall jungle tree under the kapok's crown (bare trunk, crown high above); 9 m up, a branch
-  // reaches out into clear air, and a pit viper lies coiled on it. Under the crown most of the sun is blocked: the light drops as the camera descends.
+  // A tall jungle tree under the kapok's crown (bare trunk, crown high above); 9 m up a dead
+  // limb reaches out into clear air with a big snake wound round it; a live branch, all ferns, grows behind. Under the crown most of the sun is blocked: the light drops as the camera descends.
   const boaSite = new THREE.Vector3(treeSpot.x + 22, 0, treeSpot.z - 4);
-  const branchDir = new THREE.Vector3(-1, 0, 0.7).normalize();
+  const limbDir = new THREE.Vector3(-1, 0, 0.7).normalize();
+  const branchDir = new THREE.Vector3(-0.4, 0, -0.92).normalize();
   const branchYaw = Math.atan2(-branchDir.z, branchDir.x);
   const branchGroup = new THREE.Group();
   branchGroup.rotation.y = branchYaw;
   const thickEnd = new THREE.Vector3(-3.2 * 0.55, -0.12, 0).applyEuler(branchGroup.rotation);
   branchGroup.position
     .copy(boaSite)
-    .add(new THREE.Vector3(0, 9, 0))
+    .add(new THREE.Vector3(0, 8.4, 0))
     .sub(thickEnd);
   branchGroup.updateMatrixWorld(true);
-  // A little above the branch, so the head resting on top of the coils is in view.
-  const boaEye = new THREE.Vector3(0.2, 0.5, 0.62).applyMatrix4(branchGroup.matrixWorld);
-  const boaLook = new THREE.Vector3(0.0, 0.17, 0.02).applyMatrix4(branchGroup.matrixWorld);
-  const boaEyeNarrow = new THREE.Vector3(0.3, 0.62, 0.85).applyMatrix4(branchGroup.matrixWorld);
-  const boaLookNarrow = new THREE.Vector3(0.07, 0.17, 0.04).applyMatrix4(branchGroup.matrixWorld);
-  let boa: ReturnType<typeof buildViper> | null = null;
+  const snakeFrame = constrictorFrame(
+    boaSite.clone().addScaledVector(limbDir, 1.9).setY(9.1),
+    limbDir.clone().negate(),
+  );
+  /** A place given in the snake model's own units (constrictor.ts): its head is at [-385, 228, 45]. */
+  const bySnake = (x: number, y: number, z: number) =>
+    new THREE.Vector3(x, y, z).applyMatrix4(snakeFrame);
+  // From a little under its head, so it stands clear of its own coils, seen side-on, the coils going away behind it. The caption is on the left.
+  const boaEye = bySnake(-712, 128, 128);
+  const boaLook = bySnake(-385, 200, -42);
+  const boaEyeNarrow = bySnake(-880, 118, 176);
+  const boaLookNarrow = bySnake(-340, 122, 34);
+  let boa: ReturnType<typeof buildConstrictor> | null = null;
   // One bark scan for the thin stems, the canopy's trunks and the frogs' twigs, tiling both ways.
   const barkMaps = Promise.all([
     load.texture("/3d/forest/bark_diff.webp", true),
@@ -251,16 +259,15 @@ export async function buildDescent(
     load.texture("/3d/forest/bark_nor.webp"),
     load.texture("/3d/forest/bark_rough.webp"),
     load.gltf("/3d/forest/jungle_tree.glb"),
-    load.gltf("/3d/forest/pit_viper.glb"),
+    load.gltf("/3d/forest/constrictor.glb"),
   ])
     .then(([map, normalMap, roughnessMap, host, snakeG]) => {
       const branch = buildBranch({ map, normalMap, roughnessMap });
       branch.mesh.castShadow = branch.mesh.receiveShadow = true;
       branchGroup.add(branch.mesh);
-      // A pit viper's resting coil on top of the limb (radius ≈ 14 cm where it rests): two flat turns,
-      // ~1.1 m of snake ~5 cm thick, spaced so the turns lie side by side, head resting on the coils.
-      boa = buildViper(snakeG, restingCoil(0.14, 0.0265, 0.115, 0.055, 2));
-      branchGroup.add(boa.object);
+      barkMaps.then((bark) => {
+        boa = buildConstrictor(scene, snakeG, bark, { frame: snakeFrame, reach: 2.4 });
+      });
       scene.add(branchGroup);
       // Epiphytes: in a rainforest every branch carries ferns and moss, and climbing aroids hang from it.
       const epiphytes = Promise.all([
@@ -310,7 +317,6 @@ export async function buildDescent(
           for (let i = 0; i < 7; i++) {
             const m = pick(moss, i);
             const xm = -1.5 + i * 0.42;
-            if (Math.abs(xm) < 0.22) continue; // not under the coil
             const p2 = along(xm);
             m.position.set(
               p2.x,
@@ -369,14 +375,19 @@ export async function buildDescent(
   pending.push(understory);
 
   // ── 03 · the forest floor ─────────────────────────────────────────────────────
-  // A leaf-cutter trail crosses the litter beside the viper's tree; the lens comes down to ant height.
+  // A leaf-cutter trail crosses the litter beside the snake's tree; the lens comes down to ant height.
   const trailCenter = boaSite.clone().add(new THREE.Vector3(-0.6, 0, 3.2));
   let ants: ReturnType<typeof buildAnts> | null = null;
   pending.push(
     load
       .gltf("/3d/forest/ant.glb")
       .then((g) => {
-        ants = buildAnts(scene, g, { center: trailCenter, length: 2.4, count: lite ? 70 : 150 });
+        ants = buildAnts(scene, g, {
+          center: trailCenter,
+          length: 2.4,
+          count: lite ? 70 : 150,
+          lite,
+        });
       })
       .catch((e) => console.warn("ants failed to load", e)),
   );
@@ -399,7 +410,7 @@ export async function buildDescent(
   // ── 05 · the flower ───────────────────────────────────────────────────────────
   // A heliconia at the edge of a sunlit gap; the camera looks along view5, side-on to the bird.
   const flowerAt = chorusCenter.clone().add(new THREE.Vector3(1.3, 0, -0.7));
-  // (Turned ~27° off the line to the viper's tree, which stands 2.7 m behind: it falls just out of frame.)
+  // (Turned ~27° off the line to the snake's tree, which stands 2.7 m behind: it falls just out of frame.)
   const view5 = new THREE.Vector3(-0.44, 0, -0.9).normalize();
   const face5 = new THREE.Vector3().crossVectors(view5, new THREE.Vector3(0, 1, 0)).normalize();
   let bird: ReturnType<typeof buildHummingbird> | null = null;
@@ -463,15 +474,15 @@ export async function buildDescent(
   const look8Wide = nestAim.clone();
   const placeNestShot = (c: THREE.Vector3, out: THREE.Vector3) => {
     const side = new THREE.Vector3(out.z, 0, -out.x);
-    eye8.copy(c).addScaledVector(out, 2.7).addScaledVector(side, 0.35).setY(1.75);
+    eye8.copy(c).addScaledVector(out, 2.6).addScaledVector(side, 0.3).setY(1.6);
     eye8Narrow.copy(c).addScaledVector(out, 3.3).addScaledVector(side, 0.25).setY(1.8);
     look8.copy(c).setY(c.y - 0.62);
     // On a wide screen the caption is on the left: aim to the left of the nest so it stands to the right.
     const f = c.clone().sub(eye8).setY(0).normalize();
     look8Wide
       .copy(c)
-      .add(new THREE.Vector3(f.z, 0, -f.x).multiplyScalar(0.72))
-      .setY(c.y - 0.16);
+      .add(new THREE.Vector3(f.z, 0, -f.x).multiplyScalar(0.56))
+      .setY(c.y - 0.06);
   };
   /** Where the stream comes down its ledge (metres along it, upstream of the bank). */
   const FALL_S = -28.5;
@@ -567,19 +578,24 @@ export async function buildDescent(
     const heart = glasswings.heart(eye7);
     const f = heart.clone().sub(eye7).setY(0).normalize();
     const left = new THREE.Vector3(f.z, 0, -f.x);
-    look7
-      .copy(heart)
-      .addScaledVector(left, 0.12)
-      .setY(heart.y + 0.07);
-    eye7
-      .copy(heart)
-      .addScaledVector(f, -0.58)
-      .setY(heart.y + 0.16);
-    look7Narrow.copy(heart).setY(heart.y - 0.12);
-    eye7Narrow
-      .copy(heart)
-      .addScaledVector(f, -0.95)
-      .setY(heart.y + 0.3);
+    const layOut = (at: THREE.Vector3, one: THREE.Vector3) => {
+      look7
+        .copy(at)
+        .addScaledVector(left, 0.12)
+        .setY(at.y + 0.02);
+      eye7
+        .copy(at)
+        .addScaledVector(f, -0.36)
+        .setY(at.y + 0.15);
+      look7Narrow.copy(one).setY(one.y - 0.045);
+      eye7Narrow
+        .copy(one)
+        .addScaledVector(f, -0.34)
+        .setY(one.y + 0.17);
+    };
+    layOut(heart, heart);
+    const seen = glasswings.gather(heart, [eye7, eye7Narrow]);
+    layOut(seen.middle, seen.first);
   }
 
   // 08 · the termites' nest on the flank of the giant kapok.
@@ -596,7 +612,8 @@ export async function buildDescent(
         aim: nestAim,
         lite,
       });
-      if (nest) placeNestShot(nest.center, nest.out);
+      if (!nest) return;
+      placeNestShot(nest.center, nest.out);
     })
     .catch((e) => console.warn("nest failed to load", e));
   pending.push(nestReady);
@@ -774,9 +791,6 @@ export async function buildDescent(
   const canopyEnd = stand.clone().lerp(canopyEye, 1).lerp(canopyDrift, 0.6);
   const canopyEndAng = anglesTo(canopyEnd, canopyLook);
 
-  // Debug: ?view=boa puts the camera right at the viper's head.
-  const debugBoa = typeof location !== "undefined" && /view=boa/.test(location.search);
-
   // ── The air (V73): bright and open above the crowns, dim and green under them. ─────────────────────
   const dome = scene.children.find((o) => o.renderOrder === -10) as THREE.Mesh | undefined;
   const domeU = (dome?.material as THREE.ShaderMaterial | undefined)?.uniforms;
@@ -794,12 +808,13 @@ export async function buildDescent(
     const day = 1 - nightNow;
     if (domeU) {
       domeU.uOpen.value = above;
-      domeU.uDim.value = lerp(1, 0.3, under * day);
-      if (above > 0) (domeU.uFog.value as THREE.Color).lerp(openAir, above);
+      domeU.uDim.value = lerp(1, 0.6, under * day);
     }
     if (fog) {
       fog.color.lerp(openAir, above).lerp(underAir, under * day);
       fog.density *= lerp(1, 0.72, above);
+      // The sky's mist is the same air as the ground's, so no line shows where they meet.
+      if (domeU) (domeU.uFog.value as THREE.Color).copy(fog.color);
     }
     // (Inside the hollow fig, 06, the eye has had time to get used to the dark.)
     scene.environmentIntensity *= lerp(1, 0.6 + 0.55 * chapter6, under * day);
@@ -813,7 +828,7 @@ export async function buildDescent(
 
   /** 03 · the camera of chapter 03 at progress u (also where chapter 04 starts). */
   function shot3(u: number, lens: Lens) {
-    // 03: one straight line down from the viper to ant height, beside the trail.
+    // 03: one straight line down from the snake to ant height, beside the trail.
     const narrow = camera.aspect < 0.8;
     const from = narrow ? boaEyeNarrow : boaEye;
     const fromLook = narrow ? boaLookNarrow : boaLook;
@@ -827,10 +842,15 @@ export async function buildDescent(
     // The lens drifts with the ant that leaves, keeping it in frame.
     const follow = smoothEase(clamp01((u - 0.5) / 0.3));
     const look = col.clone().add(new THREE.Vector3(0, 0.01, 0.02));
-    if (ants) look.lerp(ants.strayPos, follow * 0.85);
+    if (ants) {
+      // On a wide screen the caption is on the left, so the ant is kept right of the middle.
+      const aim = ants.strayPos.clone();
+      if (!narrow) aim.x -= 0.036;
+      look.lerp(aim, follow);
+    }
     // …and moves in on it (still one straight line: towards the ant).
     if (ants)
-      camPos.lerp(ants.strayPos.clone().add(new THREE.Vector3(0, 0.05, 0.1)), follow * 0.45);
+      camPos.lerp(ants.strayPos.clone().add(new THREE.Vector3(0, 0.022, 0.056)), follow * 0.9);
     const a1 = anglesTo(eye, look);
     const turn = smoothEase(clamp01(u / 0.42));
     camera.rotation.set(lerp(a0.pitch, a1.pitch, turn), blendYaw(a0.yaw, a1.yaw, turn), 0, "YXZ");
@@ -843,9 +863,10 @@ export async function buildDescent(
       strayD,
       smoothEase(clamp01((u - 0.5) / 0.15)),
     );
-    lens.fNumber = lerp(2.8, 3.5, go);
-    if (sun) sun.intensity = sunBase * 0.3;
-    scene.environmentIntensity = envBase * 0.65;
+    // This close, only a small aperture keeps a whole ant sharp.
+    lens.fNumber = lerp(lerp(2.8, 3.5, go), 22, follow);
+    if (sun) sun.intensity = sunBase * lerp(0.3, 0.8, follow);
+    scene.environmentIntensity = envBase * lerp(0.65, 1.1, follow);
   }
 
   /** 05 · one straight move from the chorus to the heliconia, side-on to the hummingbird. */
@@ -859,7 +880,7 @@ export async function buildDescent(
     // Desktop: the bird and the bract sit right of the text; phone: centred, above the text.
     const look = subject
       .clone()
-      .addScaledVector(face5, narrow ? 0 : -0.06)
+      .addScaledVector(face5, narrow ? 0 : -0.085)
       .add(new THREE.Vector3(0, narrow ? -0.06 : 0, 0));
     const eye = look
       .clone()
@@ -1037,8 +1058,8 @@ export async function buildDescent(
       // look down onto the leaves, so the wings sit in the upper half.
       camera.aspect < 0.8 ? eye7Narrow : eye7,
       camera.aspect < 0.8 ? look7Narrow : look7,
-      // f/7: enough depth that the leaves and wings around the focus read, not just a blur.
-      { fov: 32, fNumber: 7, light: L7 },
+      // f/11: enough depth that the leaves and wings around the focus read, not just a blur.
+      { fov: 32, fNumber: 11, light: L7 },
     );
   }
   /** 08 · on to the giant kapok's foot, and the nest on its flank. */
@@ -1046,8 +1067,8 @@ export async function buildDescent(
     const narrow = camera.aspect < 0.8;
     const eye = narrow ? eye8Narrow : eye8;
     return move(u, lens, (l) => shot7(1, l), eye, narrow ? look8 : look8Wide, {
-      fov: 42,
-      fNumber: 4,
+      fov: narrow ? 42 : 38,
+      fNumber: 5.6,
       light: L8,
       lightEnd: 1,
     });
@@ -1138,7 +1159,7 @@ export async function buildDescent(
       scene.environmentIntensity = envBase;
     } else if (g <= 3) {
       const u = clamp01(g - 2);
-      // 02: one straight line down from the canopy to the viper, then hold on it.
+      // 02: one straight line down from the canopy to the snake, then hold on it.
       const go = smoothEase(clamp01(u / 0.62));
       // On a narrow (portrait) screen the lens stands a little further back, centred on the head.
       const narrow = camera.aspect < 0.8;
@@ -1192,15 +1213,6 @@ export async function buildDescent(
     camPos.x += Math.sin(time * 0.5) * still;
     camPos.y += Math.sin(time * 0.7 + 1) * still * 0.75;
     camera.position.copy(camPos);
-    if (debugBoa) {
-      const headAt = new THREE.Vector3();
-      boa?.object.updateMatrixWorld(true);
-      boa?.head.getWorldPosition(headAt);
-      camera.position.copy(headAt).add(new THREE.Vector3(-0.06, 0.035, 0.2));
-      camera.lookAt(headAt);
-      camera.fov = 30;
-      lens.fNumber = 1e4;
-    }
     camera.updateProjectionMatrix();
     return true;
   }
@@ -1210,7 +1222,7 @@ export async function buildDescent(
   function animate(time: number) {
     const dt = Math.min(0.05, Math.max(0, time - lastT));
     lastT = time;
-    boa?.update(dt, time);
+    boa?.update(time);
     ants?.update(time, chapter3);
     chorus?.update(dt, time, chapter4);
     bird?.update(dt, time, chapter5);
