@@ -12,13 +12,12 @@ import type { ForestSound } from "@/forest/sound";
 import { PERSON, QUICK_FACTS } from "@/lib/facts";
 import { getProject } from "@/lib/projects";
 import { FINALE_AT, progressAt, sectionVh } from "@/forest/layout";
-import { crossing, impactFrame } from "@/lib/impact";
+import { crossing, within } from "@/lib/moments";
 
 type Phase = "off" | "loading" | "on";
 type SoundState = "off" | "waiting" | "on";
 /** Shared with the cosmos: sound turned on there stays on in the worlds. */
 const SOUND_KEY = "aw-sound";
-
 
 // Chapter 03's facts, read from the sources (no number is written here by hand).
 const CHURN = getProject("customer-churn-intelligence-system");
@@ -118,8 +117,6 @@ export function ForestExperience() {
       gsap.registerPlugin(ScrollTrigger);
       const pinned = new URLSearchParams(location.search).get("p");
       let lastFrame = performance.now();
-      // Where the frog is on screen (for the impact frame of its leap).
-      const frogAt = { x: 0.5, y: 0.6 };
 
       const stage = new ForestStage(canvas.current, {
         tier,
@@ -137,8 +134,6 @@ export function ForestExperience() {
           }
           const sl = slowTag.current;
           if (sl) sl.dataset.on = (info.slow ?? 0) > 0.5 ? "1" : "0";
-          frogAt.x = info.frog.x;
-          frogAt.y = info.frog.y;
           const el = frogTag.current;
           if (!el) return;
           el.style.setProperty("--x", `${(info.frog.x * 100).toFixed(2)}%`);
@@ -170,10 +165,32 @@ export function ForestExperience() {
       const ch8 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const ch9 = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       const fin = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
-      // Impact frame (V67): the frog leaves its leaf (the crouch ends at p 0.2, opening.ts).
-      const frogHit = crossing(0.2, () => impactFrame(frogAt), 0.08);
+      // Key moment (V71): the frog's leap, already in slow motion (p .2 to .3, opening.ts). The forest
+      // hushes as it takes off and stays muffled through the leap; as it lands, close to the camera, a
+      // single drop sounds and the lens opens onto it.
+      const leap = crossing(0.2, () => soundRef.current?.moments.hush(0.35, 2.2), 0.08);
+      const landing = crossing(
+        0.3,
+        () => {
+          soundRef.current?.moments.play("drop", { gain: 0.9, rate: 0.85 });
+          stage.focus.start(2.0, 1.8);
+        },
+        0.08,
+      );
+      // Weather (V71): distant lightning over the forest at dusk (09); its thunder arrives ~3 s later.
+      const storm = crossing(
+        9.65,
+        () => {
+          stage.lightning.start();
+          soundRef.current?.moments.play("thunder", { delay: 2.8, gain: 0.85 });
+        },
+        0.3,
+      );
       const drive = (g: number) => {
-        frogHit(g);
+        leap(g);
+        landing(g);
+        storm(g);
+        soundRef.current?.moments.setSlow(within(g, 0.2, 0.3));
         stage.setProgress(g);
         tl.progress(Math.min(1, Math.max(0, g)));
         ch1.progress(Math.min(1, Math.max(0, g - 1)));
@@ -366,7 +383,12 @@ export function ForestExperience() {
             { autoAlpha: 1, y: 0, duration: 0.07, stagger: 0.08 },
             0.38,
           )
-          .fromTo(c(`.ch-${k} .ch-tag, .ch-${k} .ch-link`), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.6)
+          .fromTo(
+            c(`.ch-${k} .ch-tag, .ch-${k} .ch-link`),
+            { autoAlpha: 0 },
+            { autoAlpha: 1, duration: 0.06 },
+            0.6,
+          )
           .to(c(`.ch-${k}`), { autoAlpha: 0, duration: 0.05 }, 0.96);
       }
 
@@ -376,7 +398,12 @@ export function ForestExperience() {
         .fromTo(c(".ch-river .ch-tag"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.3)
         .to(c(".ch-river .ch-tag"), { autoAlpha: 0, duration: 0.06 }, 0.54);
 
-      const w = window as unknown as { __forestCaptions: unknown; __forestDrive: unknown };
+      const w = window as unknown as {
+        __forestCaptions: unknown;
+        __forestDrive: unknown;
+        __stage: unknown;
+      };
+      w.__stage = stage;
       w.__forestCaptions = tl;
       w.__forestDrive = drive;
       if (pinned) {
@@ -569,22 +596,22 @@ export function ForestExperience() {
               <b>{AR_TESTS?.value}</b> {AR_TESTS?.label}. Books you can see straight through, like
               these wings.
             </p>
-            <p className="ch-tag">Glasswing butterflies gathering in a shaft of sun</p>
+            <p className="ch-tag">Clearwing butterflies gathering in a shaft of sun</p>
             <a className="ch-link" href="/projects/arthra" tabIndex={-1}>
               Read the case study →
             </a>
           </div>
           <div className="ch ch-08">
-            <p className="ch-kicker">08 · The mound</p>
+            <p className="ch-kicker">08 · The nest</p>
             <h2 className="ch-title">Built from what&apos;s around</h2>
             <p className="ch-line">
               <b>{IT?.title}</b> is Kannada for brick. {IT?.hook}
             </p>
             <p className="ch-line">
-              Insects raised this mound from the soil at their feet, grain by grain.{" "}
+              Termites made this nest from chewed wood, a mouthful at a time.{" "}
               <b>{IT_STAGES?.value}</b> {IT_STAGES?.label}, all drawn in code.
             </p>
-            <p className="ch-tag">An earth mound built by insects</p>
+            <p className="ch-tag">A termite nest on the trunk of a giant kapok</p>
             <a className="ch-link" href="/projects/ittige" tabIndex={-1}>
               Read the case study →
             </a>
@@ -599,7 +626,7 @@ export function ForestExperience() {
               <b>{WL_PHOTOS?.value}</b> {WL_PHOTOS?.label}, and one candle. Out here, the lights
               come on by themselves.
             </p>
-            <p className="ch-tag">Fireflies lighting up at dusk</p>
+            <p className="ch-tag">Fireflies lighting up at dusk by a forest waterfall</p>
             <a className="ch-link" href="/projects/wonderland" tabIndex={-1}>
               Read the case study →
             </a>
