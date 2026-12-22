@@ -7,6 +7,8 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { Optics, type Lens } from "@/forest/optics";
+import { makeHaze } from "@/lib/air";
+import { aimShadow, restoreShadows, softShadows } from "@/lib/shadows";
 import { adaptiveResolution } from "@/lib/tier";
 import { buildDunes } from "./dunes";
 import { buildSky } from "./sky";
@@ -17,6 +19,7 @@ import { buildBeetle } from "./beetle";
 import { buildArch } from "./arch";
 import { buildPlateau } from "./plateau";
 import { buildOasis } from "./oasis";
+import { buildGrass, grassTime } from "./grass";
 import { buildKsar } from "./ksar";
 import { placeCamera } from "./journey";
 import { hourAt, sunDirection, TOTAL } from "./layout";
@@ -127,9 +130,8 @@ export class SaharaStage {
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, lite ? 1 : 1.25));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.optics = new Optics(this.renderer, lite ? 20 : 40, lite ? 12 : 22, lite ? 0 : 4);
+    softShadows(this.renderer, lite);
+    this.optics = new Optics(this.renderer, lite ? 20 : 40, lite ? 12 : 22, lite ? 0 : 4, lite);
     this.resize();
     window.addEventListener("resize", this.resize);
 
@@ -141,10 +143,7 @@ export class SaharaStage {
     });
     const sky = buildSky(this.scene, { lite, pixelRatio: this.renderer.getPixelRatio() });
     const sunDir = new THREE.Vector3();
-    const shadowSize = 70;
     const cam = sky.sun.shadow.camera;
-    cam.left = cam.bottom = -shadowSize;
-    cam.right = cam.top = shadowSize;
     cam.near = 1;
     cam.far = 600;
     cam.updateProjectionMatrix();
@@ -173,6 +172,7 @@ export class SaharaStage {
         rockDiff,
         rockNor,
         rockArm,
+        rockDisp,
         outcrop,
         ...stones
       ] = await Promise.all([
@@ -185,6 +185,7 @@ export class SaharaStage {
         rockTex("diff", true),
         rockTex("nor"),
         rockTex("arm"),
+        rockTex("disp"),
         gltf.loadAsync("/3d/sahara/sandstone_outcrop.glb"),
         gltf.loadAsync("/3d/sahara/boulder_a.glb"),
         gltf.loadAsync("/3d/sahara/boulder_b.glb"),
@@ -195,7 +196,7 @@ export class SaharaStage {
       const caravan = buildCaravan(this.scene, camel);
       const avalanche = buildAvalanche(this.scene, { lite });
       const beetle = buildBeetle(this.scene, scarab);
-      const rock = { diff: rockDiff, nor: rockNor, arm: rockArm };
+      const rock = { diff: rockDiff, nor: rockNor, arm: rockArm, disp: rockDisp };
       buildArch(this.scene, { lite, rock });
       // The walk's lines past the rock (05 to 06, through the arch to 07), kept clear of stones.
       const V = (x: number, z: number) => new THREE.Vector2(x, z);
@@ -213,17 +214,31 @@ export class SaharaStage {
       );
       const oasis = buildOasis(this.scene, palm, { lite });
       buildKsar(this.scene, ruin);
+      buildGrass(this.scene, { lite });
       const sunCol = new THREE.Color();
+      const hazeSun = new THREE.Color();
+      const haze = makeHaze();
+      optics.air.volume = haze.mat;
+      optics.air.whole = true;
       const info: FrameInfo = { stray: { x: 0, y: 0, visible: false }, tongues: 0 };
       const v = new THREE.Vector3();
       this.update = (p, dt, t) => {
         const shot = placeCamera(this.camera, p);
+        grassTime.value = t;
         sunDir.set(...sunDirection(hourAt(p)));
         sky.update(sunDir, t, this.camera.position);
         renderer.toneMappingExposure = sky.exposure;
         // The sun's shadow box follows what the camera looks at.
-        sky.sun.target.position.copy(shot.target);
-        sky.sun.position.copy(shot.target).addScaledVector(sunDir, 300);
+        // (As close as the subject is, so a jerboa's shadow is as sharp as a camel's.)
+        const off = this.camera.position.distanceTo(shot.target);
+        aimShadow(sky.sun, sunDir, shot.target, Math.min(70, Math.max(9, off * 1.5)), 300, lite);
+        // Dust lies in the hollows and thins upwards.
+        hazeSun.copy(sky.sun.color).multiplyScalar(sky.sun.visible ? sky.sun.intensity : 0);
+        haze.update(this.camera, sunDir, (this.scene.fog as THREE.FogExp2).color, hazeSun, {
+          density: 0.0018,
+          from: Math.min(this.camera.position.y, shot.target.y) - 2,
+          thin: 7,
+        });
         dawn.update(p, dt, sunDir, this.snapNext);
         caravan.update(p, dt, this.snapNext);
         avalanche.update(p, dt * this.timeScale, this.snapNext);
@@ -312,6 +327,7 @@ export class SaharaStage {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
     window.removeEventListener("resize", this.resize);
+    restoreShadows();
     this.optics.dispose();
     this.scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
