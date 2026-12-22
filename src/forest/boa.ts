@@ -1,5 +1,5 @@
 /**
- * The bark limb the pit viper rests on (chapter 02, see viper.ts). Used by descent.ts.
+ * The live branch, all ferns, behind chapter 02's snake (constrictor.ts). Used by descent.ts.
  */
 import * as THREE from "three";
 
@@ -30,7 +30,7 @@ export function buildBranch(
     const seg = Math.floor(i / 17);
     const u = seg / 80;
     curve.getPointAt(u, c);
-    // A limb a pit viper can coil on: ~40 cm thick at the trunk, ~28 cm where it rests, thinner at the tip.
+    // ~40 cm thick at the trunk, thinner at the tip.
     const r = THREE.MathUtils.lerp(rTrunk, rTip, u);
     p.setXYZ(
       i,
