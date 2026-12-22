@@ -1,5 +1,6 @@
 /**
- * How much 3D this device gets (V56), shared by the cosmos (/), the forest (/amazon) and the Sahara (/sahara).
+ * How much 3D this device gets (V56), shared by the cosmos (/), the forest (/amazon), the
+ * Sahara (/sahara), the reef (/reef) and Everest (/everest).
  *
  *   static  no WebGL 2, reduced motion, or WebGL drawn in software (no real GPU): the still page
  *   lite    phones and small screens, low memory, and integrated or entry-level GPUs
