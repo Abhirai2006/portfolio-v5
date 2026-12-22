@@ -24,7 +24,7 @@ const SCENES: Record<string, Scene> = {
   },
   "muse-students-voice": {
     still: "/media/stills/muse.webp",
-    alt: "Tree frogs calling from the leaves beside a rainforest stream",
+    alt: "Leaf frogs calling from mossy stems over a rain pool",
     tone: "amazon",
     seen: [amazon("04 · The chorus"), sahara("04 · Late morning")],
   },
@@ -50,11 +50,11 @@ const SCENES: Record<string, Scene> = {
     still: "/media/stills/ittige.webp",
     alt: "The ruined ksar of Kenadsa beyond an oasis pool and its palms, against the sunset",
     tone: "sahara",
-    seen: [amazon("08 · The mound"), sahara("08 · Sunset")],
+    seen: [amazon("08 · The nest"), sahara("08 · Sunset")],
   },
   wonderland: {
     still: "/media/stills/wonderland.webp",
-    alt: "Fireflies lighting up over the rainforest stream at dusk",
+    alt: "Fireflies lighting up beside a rainforest waterfall at dusk",
     tone: "amazon",
     seen: [amazon("09 · Dusk"), sahara("09 · Dusk")],
   },
@@ -66,7 +66,7 @@ const SCENES: Record<string, Scene> = {
   },
   "binary-search-visualizer": {
     still: "/media/stills/binary-search.webp",
-    alt: "The rainforest canopy in morning mist",
+    alt: "A giant kapok standing over the rainforest canopy in the morning",
     tone: "amazon",
     seen: [],
   },
