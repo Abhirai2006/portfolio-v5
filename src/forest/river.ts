@@ -32,6 +32,26 @@ const BANK = 1 / Math.sqrt(1 - -WATER_Y / BED);
 const MEANDER = 1.6;
 const WAVE = 0.045;
 const LENGTH = 170;
+/** Upstream the stream comes down the waterfall's ledge (fall.ts): the bed ends under its foot. */
+const HEAD = -32;
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+/** How far the stream has wandered off its straight line at s: gentle by the walk, wide bends downstream,
+ *  as slow forest streams do. */
+const wander = (s: number) =>
+  MEANDER * Math.sin(s * WAVE) - 7.5 * smooth(6, 34, s) * Math.sin((s - 6) * 0.055);
+/** Its banks are never two parallel lines: how wide it is on each side at s, as a part of the mean. */
+const bankAt = (s: number, side: number) =>
+  1 + 0.13 * Math.sin(s * 0.37 + side * 1.9) + 0.07 * Math.sin(s * 1.03 + side * 0.7);
+/** The same in GLSL: distance from the middle, 1 mean bank wide where the bank is (0 at the middle). */
+const COURSE = `
+    float riverCourse(float s, float across){
+      float k = clamp((s - 6.0) / 28.0, 0.0, 1.0); k = k * k * (3.0 - 2.0 * k);
+      float d = across - (${MEANDER.toFixed(2)} * sin(s * ${WAVE.toFixed(3)}) - 7.5 * k * sin((s - 6.0) * 0.055));
+      float side = d < 0.0 ? -1.0 : 1.0;
+      return abs(d) / (1.0 + 0.13 * sin(s * 0.37 + side * 1.9) + 0.07 * sin(s * 1.03 + side * 0.7)); }`;
 
 export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
   const rand = rng(911);
@@ -45,10 +65,10 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
     const dx = x - C.x;
     const dz = z - C.z;
     const s = dx * A.x + dz * A.z;
-    return { s, d: dx * N.x + dz * N.z - MEANDER * Math.sin(s * WAVE) };
+    return { s, d: dx * N.x + dz * N.z - wander(s) };
   };
   const at = (s: number, d: number, y = 0, out = new THREE.Vector3()) => {
-    const dd = d + MEANDER * Math.sin(s * WAVE);
+    const dd = d + wander(s);
     return out.set(C.x + A.x * s + N.x * dd, y, C.z + A.z * s + N.z * dd);
   };
   const uniforms = {
@@ -57,10 +77,9 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
     uHW: { value: HW },
     uTime: { value: 0 },
   };
-  const riverGLSL = `uniform vec2 uC; uniform vec2 uA; uniform float uHW;
-    float riverD(vec2 p){ vec2 q = p - uC; float s = dot(q, uA);
-      return abs(dot(q, vec2(-uA.y, uA.x)) - ${MEANDER.toFixed(2)} * sin(s * ${WAVE.toFixed(3)})); }
-    bool inRiverLen(vec2 p){ return abs(dot(p - uC, uA)) < ${LENGTH.toFixed(1)}; }`;
+  const riverGLSL = `uniform vec2 uC; uniform vec2 uA; uniform float uHW;${COURSE}
+    float riverD(vec2 p){ vec2 q = p - uC; return riverCourse(dot(q, uA), dot(q, vec2(-uA.y, uA.x))); }
+    bool inRiverLen(vec2 p){ float s = dot(p - uC, uA); return s > ${HEAD.toFixed(1)} && s < ${LENGTH.toFixed(1)}; }`;
 
   // ── The bed: cut out of the ground, banks darkened where the litter is wet ─────────────────────
   const ground = scene.children.find((o) => {
@@ -99,7 +118,7 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
   // ground along a soft, uneven edge instead of a cut. Same litter texture as the ground, darker.
   const W = HW * BANK;
   const step = 1.5;
-  const rows = Math.floor((LENGTH * 2) / step) + 1;
+  const rows = Math.floor((LENGTH - HEAD) / step) + 1;
   const cols = 12;
   const bedY = (d: number) => -BED * (1 - (d / W) ** 2);
   const bpos = new Float32Array(rows * (cols + 1) * 3);
@@ -107,12 +126,12 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
   const bidx: number[] = [];
   const v = new THREE.Vector3();
   for (let i = 0; i < rows; i++) {
-    const s = -LENGTH + i * step;
+    const s = HEAD + i * step;
     for (let k = 0; k <= cols; k++) {
       const d = -W + (2 * W * k) / cols;
       // A little unevenness in the bed, so the waterline wanders.
       const y = bedY(d) + 0.05 * Math.sin(s * 0.9 + d * 2.1) * (1 - Math.abs(d) / W);
-      at(s, d, y, v).toArray(bpos, (i * (cols + 1) + k) * 3);
+      at(s, d * bankAt(s, d < 0 ? -1 : 1), y, v).toArray(bpos, (i * (cols + 1) + k) * 3);
       buv[(i * (cols + 1) + k) * 2] = v.x / 500 + 0.5;
       buv[(i * (cols + 1) + k) * 2 + 1] = 0.5 - v.z / 500;
       if (i > 0 && k < cols) {
@@ -147,9 +166,9 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
   const wpos = new Float32Array(rows * 2 * 3);
   const widx: number[] = [];
   for (let i = 0; i < rows; i++) {
-    const s = -LENGTH + i * step;
+    const s = HEAD + i * step;
     for (let k = 0; k < 2; k++) {
-      at(s, k === 0 ? -W : W, 0, v);
+      at(s, k === 0 ? -W * 1.22 : W * 1.22, 0, v);
       // The reflector lies in its own XY plane, turned to lie level: local y is −z.
       wpos.set([v.x, -v.z, 0], (i * 2 + k) * 3);
     }
@@ -161,9 +180,9 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
   const wg = new THREE.BufferGeometry();
   wg.setAttribute("position", new THREE.BufferAttribute(wpos, 3));
   wg.setIndex(widx);
-  const riverConst = `
+  const riverConst = `${COURSE}
     float riverD(vec2 p){ vec2 q = p - vec2(${C.x.toFixed(4)}, ${C.z.toFixed(4)}); vec2 A = vec2(${A.x.toFixed(5)}, ${A.z.toFixed(5)});
-      float s = dot(q, A); return abs(dot(q, vec2(-A.y, A.x)) - ${MEANDER.toFixed(2)} * sin(s * ${WAVE.toFixed(3)})); }
+      return riverCourse(dot(q, A), dot(q, vec2(-A.y, A.x))); }
     float waterDepth(vec2 p){
       float d = riverD(p);
       if (d >= ${W.toFixed(4)}) return -1.0;
@@ -243,14 +262,14 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
           gl_Position = projectionMatrix * mv;
           float dist = max(0.2, -mv.z);
-          gl_PointSize = clamp(uSize * (0.6 + 0.6 * flash) / dist, 3.0, 64.0);
+          gl_PointSize = clamp(uSize * (0.6 + 0.6 * flash) / dist, 3.0, 46.0);
           vA = a * uGlow * exp(-dist * 0.03);
           vCore = flash;
         }`,
       fragmentShader: `varying float vA; varying float vCore;
         void main(){
           vec2 q = gl_PointCoord - 0.5; float r2 = dot(q, q) * 4.0;
-          float core = exp(-r2 * 22.0); float halo = exp(-r2 * 3.0) * 0.55;
+          float core = exp(-r2 * 22.0); float halo = max(0.0, exp(-r2 * 4.0) - 0.0183) * 0.5;
           float a = (core + halo) * vA;
           if (a < 0.002) discard;
           vec3 c = vec3(0.78, 1.0, 0.3) * a * 3.2 + vec3(1.0, 1.0, 0.85) * core * vA * vCore * 0.8;
@@ -326,7 +345,9 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
   function clearBed() {
     const inBed = (x: number, z: number, margin: number) => {
       const l = local(x, z);
-      return Math.abs(l.s) < LENGTH && Math.abs(l.d) < HW + margin;
+      return (
+        l.s > HEAD && l.s < LENGTH && Math.abs(l.d) < HW * bankAt(l.s, l.d < 0 ? -1 : 1) + margin
+      );
     };
     const m = new THREE.Matrix4();
     const p = new THREE.Vector3();
@@ -348,7 +369,15 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
       }
     });
     for (const o of [...scene.children]) {
-      if (o === ground || o === bed || o === water.mesh || o.userData.water || o === flies || o === mirrored || o.userData.riverBank)
+      if (
+        o === ground ||
+        o === bed ||
+        o === water.mesh ||
+        o.userData.water ||
+        o === flies ||
+        o === mirrored ||
+        o.userData.riverBank
+      )
         continue;
       if ((o as THREE.Light).isLight || (o as THREE.InstancedMesh).isInstancedMesh) continue;
       if (o.renderOrder === -10) continue; // the sky
@@ -420,14 +449,25 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
       if (wSun) wSunDir.copy(wSun.position).sub(wSun.target.position).normalize();
       wSunCol.copy(wSun?.color ?? wSunCol).multiplyScalar((wSun?.intensity ?? 0) * 0.5);
       // Wet mud under the water, lit by the sky; the deep water nearly black, brown-green.
-      wFloor.set(0x3a3128).multiply(wHemi?.color ?? new THREE.Color(1, 1, 1)).multiplyScalar((wHemi?.intensity ?? 1) * 0.6);
+      wFloor
+        .set(0x3a3128)
+        .multiply(wHemi?.color ?? new THREE.Color(1, 1, 1))
+        .multiplyScalar((wHemi?.intensity ?? 1) * 0.6);
       wDeep.set(0x0a0d08).multiplyScalar((wHemi?.intensity ?? 1) * 0.5);
       const fog = scene.fog as THREE.FogExp2 | null;
       // Without the mirror the surface shows the forest's light: the sky seen through the canopy.
       wSky.copy(wHemi?.color ?? wSky).multiplyScalar((wHemi?.intensity ?? 1) * 0.35);
       if (fog) wSky.lerp(fog.color, 0.5);
       const w = water.mesh.visible ? water : farWater;
-      w.update({ time, sunDir: wSunDir, sunCol: wSunCol, floor: wFloor, deep: wDeep, fog, sky: wSky });
+      w.update({
+        time,
+        sunDir: wSunDir,
+        sunCol: wSunCol,
+        floor: wFloor,
+        deep: wDeep,
+        fog,
+        sky: wSky,
+      });
     }
     const px = heightPx / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
     for (const m of flyMats) {
@@ -436,5 +476,17 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
     }
   }
 
-  return { at, local, setNight, setReflect, update, plantBanks, clearBed, addSwarm, nightSky, halfWidth: HW };
+  return {
+    mirror: water.mesh,
+    at,
+    local,
+    setNight,
+    setReflect,
+    update,
+    plantBanks,
+    clearBed,
+    addSwarm,
+    nightSky,
+    halfWidth: HW,
+  };
 }
