@@ -156,6 +156,13 @@ export function offMirror(scene: THREE.Scene, mirror: THREE.Object3D, reach: num
   const items: { o: THREE.Object3D; s: THREE.Sphere }[] = [];
   const box = new THREE.Box3();
   for (const o of scene.children) {
+    // The waterfall and the plants on it are left out until the lens is on its way there.
+    if (o.userData.farMirror) {
+      const s = box.setFromObject(o).getBoundingSphere(new THREE.Sphere());
+      s.radius -= 12;
+      items.push({ o, s });
+      continue;
+    }
     if (o === mirror || o.userData.water || o.renderOrder !== 0) continue;
     const inst = o as THREE.InstancedMesh;
     if (inst.isInstancedMesh ? !o.userData.patch : !(o as THREE.Group).isGroup) continue;
