@@ -72,6 +72,15 @@ ${OPEN.map((o) => `  lit = max(lit, cOpen(p, vec2(${f1(o[0])}, ${f1(o[1])}), vec
   return mix(1.0, 0.02 + 0.98 * lit, under);
 }`;
 
+const canopyGLSL = (sunDir: THREE.Vector3) =>
+  CANOPY_GLSL.replace("SUN_XZ", `vec2(${f1(sunDir.x / sunDir.y)}, ${f1(sunDir.z / sunDir.y)})`);
+/** The same light in the air, for the beams (lib/air.ts): humid air, thickest low down. */
+export const airLightGLSL = (sunDir: THREE.Vector3) =>
+  `${canopyGLSL(sunDir)}
+float airLight(vec3 w){ if (w.y < -0.3 || w.y > 21.0) return 0.0;
+  float l = smoothstep(0.3, 1.0, canopyLight(w));
+  return l * (0.35 + 0.65 * exp(-max(w.y, 0.0) / 7.0)) * (1.0 - smoothstep(12.0, 21.0, w.y)); }`;
+
 /**
  * Height fog for every built-in material (thicker near the ground, thinner up in the canopy), and the
  * canopy's light pattern on the sun. three.js keeps these snippets for the whole page, so
@@ -122,7 +131,7 @@ export function patchGroundMist(
     uniform float fogNear;
     uniform float fogFar;
   #endif
-  ${CANOPY_GLSL.replace("SUN_XZ", `vec2(${f1(sunDir.x / sunDir.y)}, ${f1(sunDir.z / sunDir.y)})`)}
+  ${canopyGLSL(sunDir)}
 #endif`;
   C.fog_fragment = `#ifdef USE_FOG
   #ifdef FOG_EXP2
