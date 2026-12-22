@@ -282,7 +282,14 @@ export function buildGlasswings(scene: THREE.Scene, opts: GlasswingOpts) {
     perches.sort((a, b) => a.p.distanceTo(best.p) - b.p.distanceTo(best.p)).splice(N + 3);
   }
   const taken = new Set<number>();
-  const freePerch = () => {
+  /** The perches in the middle of the shot, once the lens has its place: the first few keep to them. */
+  let front: number[] = [];
+  const FRONT = 3;
+  const freePerch = (fly = Infinity) => {
+    if (fly < FRONT && front.length) {
+      const open = front.filter((i) => !taken.has(i));
+      if (open.length) return open[Math.floor(rand() * open.length)];
+    }
     for (let k = 0; k < 20; k++) {
       const i = Math.floor(rand() * perches.length);
       if (!taken.has(i)) return i;
@@ -343,7 +350,7 @@ export function buildGlasswings(scene: THREE.Scene, opts: GlasswingOpts) {
   /** A new flight: from where it is to a free leaf, wandering up through the beam on the way. */
   function plan(f: Fly, fromAir = false) {
     taken.delete(f.perch);
-    const next = freePerch();
+    const next = freePerch(flies.indexOf(f));
     taken.add(next);
     f.from.copy(
       fromAir
@@ -378,8 +385,16 @@ export function buildGlasswings(scene: THREE.Scene, opts: GlasswingOpts) {
   const qa = new THREE.Quaternion();
   const qb = new THREE.Quaternion();
 
+  /** Where the lens stands, and the way a butterfly turns to show it the flat of its wings. */
+  const watcher = new THREE.Vector3();
+  const sideOn = (f: Fly, k: number) => {
+    const d = p.copy(watcher).sub(f.to);
+    return Math.atan2(-d.z, d.x) + (k % 2 ? 1 : -1) * (1.15 + 0.35 * Math.sin(f.seed));
+  };
+
   function update(dt: number, time: number) {
-    for (const f of flies) {
+    for (const [k, f] of flies.entries()) {
+      const watched = k < FRONT && front.length > 0;
       f.t -= dt;
       let wing: number;
       if (f.state === "rest") {
@@ -387,7 +402,8 @@ export function buildGlasswings(scene: THREE.Scene, opts: GlasswingOpts) {
         // Settled, wings closed above the back; now and then they part a little and close again.
         p.copy(f.to);
         const breathe = Math.max(0, Math.sin(time * 0.9 + f.seed)) ** 6;
-        wing = 1.45 - breathe * 0.5;
+        // (Those in front of the lens bask, wings half open, moving slowly.)
+        wing = watched ? 0.78 + 0.3 * Math.sin(time * 0.7 + f.seed) : 1.45 - breathe * 0.5;
         qa.setFromUnitVectors(up, f.normal);
         qb.setFromAxisAngle(up, f.heading);
         f.root.quaternion.copy(qa).multiply(qb);
@@ -396,8 +412,8 @@ export function buildGlasswings(scene: THREE.Scene, opts: GlasswingOpts) {
         const s = 1 - Math.max(0, f.t) / f.dur;
         if (f.t <= 0) {
           f.state = "rest";
-          f.t = 3 + rand() * 8;
-          f.heading = rand() * Math.PI * 2;
+          f.t = (watched ? 7 : 3) + rand() * 8;
+          f.heading = watched ? sideOn(f, k) : rand() * Math.PI * 2;
         }
         bez(f, s, p);
         bez(f, Math.min(1, s + 0.02), q);
@@ -430,7 +446,45 @@ export function buildGlasswings(scene: THREE.Scene, opts: GlasswingOpts) {
     const near = [...perches].sort((a, b) => a.p.distanceTo(eye) - b.p.distanceTo(eye)).slice(0, 9);
     return near.reduce((s, q) => s.add(q.p), new THREE.Vector3()).divideScalar(near.length);
   };
-  return { update, heart };
+  /**
+   * Bring the first few to leaves near `at` that every one of `eyes` can see, and keep them there: the
+   * lens is looking. Gives the middle of those places, and the first of them.
+   */
+  const gather = (at: THREE.Vector3, eyes: THREE.Vector3[]) => {
+    const to = new THREE.Vector3();
+    const inView = (q: { p: THREE.Vector3; n: THREE.Vector3 }) =>
+      eyes.every((eye) => {
+        to.copy(q.p).addScaledVector(q.n, 0.012).sub(eye);
+        ray.far = to.length() - 0.004;
+        ray.set(eye, to.normalize());
+        return !ray.intersectObjects(opts.perchOn, true).length;
+      });
+    front = perches
+      .map((q, i) => ({ i, q, d: q.p.distanceTo(at) }))
+      .sort((a, b) => a.d - b.d)
+      .filter(({ q }) => inView(q))
+      .slice(0, FRONT + 1)
+      .map((c) => c.i);
+    ray.far = Infinity;
+    if (!front.length) return { middle: at, first: at };
+    watcher.copy(eyes[0]);
+    flies.slice(0, FRONT).forEach((f, k) => {
+      taken.delete(f.perch);
+      f.perch = front[k] ?? freePerch();
+      taken.add(f.perch);
+      f.to.copy(perches[f.perch].p);
+      f.normal.copy(perches[f.perch].n);
+      f.state = "rest";
+      // (The first one basks and stays: a narrow screen has room for one.)
+      f.t = k ? 5 + k * 5 : Infinity;
+      f.heading = sideOn(f, k);
+    });
+    const middle = front
+      .reduce((sum, i) => sum.add(perches[i].p), new THREE.Vector3())
+      .divideScalar(front.length);
+    return { middle, first: perches[front[0]].p.clone() };
+  };
+  return { update, heart, gather };
 }
 
 /**
