@@ -23,6 +23,8 @@ import {
 import { makeBendable, windStrength, windTime, type Bendable } from "./wind";
 import type { Lens } from "./optics";
 import { patchGroundMist, skyDome } from "./atmosphere";
+import { buildVine } from "./vine";
+import { simplifierReady, thinned } from "./economy";
 
 export type Tier = "high" | "lite";
 export type Load = {
@@ -141,7 +143,8 @@ export async function buildOpening(
 ) {
   const rand = rng(2026);
   const lite = tier === "lite";
-  patchGroundMist(2.6, 30, 0.8);
+  const sunDir = new THREE.Vector3(0.55, 0.75, -0.35).normalize();
+  patchGroundMist(sunDir, 2.6, 30, 0.8);
 
   // ── Light and air ──────────────────────────────────────────────────────────────
   const [env, bg, frogG, anthG, calG, fernG, pachG, floorD, floorN, floorR, mossG] =
@@ -169,7 +172,6 @@ export async function buildOpening(
   // Aerial perspective: distant things take on the colour of the humid air.
   scene.fog = new THREE.FogExp2(mistColor, 0.0042);
 
-  const sunDir = new THREE.Vector3(0.55, 0.75, -0.35).normalize();
   const sun = new THREE.DirectionalLight(0xfff1d6, 3.2);
   sun.position.copy(sunDir).multiplyScalar(12);
   sun.target.position.set(0, 0, -1);
@@ -284,6 +286,8 @@ export async function buildOpening(
     small.forEach(prepPlant);
     const count = lite ? 160 : 420;
     const mats: THREE.Matrix4[][] = small.map(() => []);
+    const farMats: THREE.Matrix4[][] = small.map(() => []);
+    await simplifierReady;
     const q = new THREE.Quaternion();
     const v = new THREE.Vector3();
     const sc = new THREE.Vector3();
@@ -299,24 +303,31 @@ export async function buildOpening(
       const k = Math.floor(rand() * small.length);
       const isMoss = small[k].name.includes("moss");
       q.setFromAxisAngle(UP, rand() * Math.PI * 2);
-      sc.setScalar(isMoss ? 1.5 + rand() * 3 : isFar ? 2 + rand() * 4 : 0.8 + rand() * 1.1);
-      mats[k].push(new THREE.Matrix4().compose(v.set(x, 0, z), q, sc));
+      sc.setScalar(isMoss ? 1.5 + rand() * 3 : isFar ? 1.3 + rand() * 1.9 : 0.8 + rand() * 1.1);
+      (isFar ? farMats : mats)[k].push(new THREE.Matrix4().compose(v.set(x, 0, z), q, sc));
     }
     small.forEach((src, k) => {
-      if (!mats[k].length) return;
       src.updateMatrixWorld(true);
       src.traverse((m) => {
         const mesh = m as THREE.Mesh;
         if (!mesh.isMesh) return;
-        const inst = new THREE.InstancedMesh(mesh.geometry, mesh.material, mats[k].length);
         const local = mesh.matrixWorld;
-        mats[k].forEach((mt, i) =>
-          inst.setMatrixAt(i, new THREE.Matrix4().multiplyMatrices(mt, local)),
-        );
-        inst.castShadow = false;
-        inst.receiveShadow = true;
-        inst.computeBoundingSphere();
-        scene.add(inst);
+        // The far ones share the scan with a fifth of its triangles (economy.ts).
+        for (const [list, geo, patch] of [
+          [mats[k], mesh.geometry, 0],
+          [farMats[k], thinned(mesh.geometry, 0.2), 40],
+        ] as const) {
+          if (!list.length) continue;
+          const inst = new THREE.InstancedMesh(geo, mesh.material, list.length);
+          list.forEach((mt, i) =>
+            inst.setMatrixAt(i, new THREE.Matrix4().multiplyMatrices(mt, local)),
+          );
+          inst.castShadow = false;
+          inst.receiveShadow = true;
+          inst.computeBoundingSphere();
+          inst.userData.patch = patch;
+          scene.add(inst);
+        }
       });
     });
   }
@@ -324,7 +335,7 @@ export async function buildOpening(
   // A treefall gap (a real feature of rainforests: a fallen giant lets the light in) between the
   // spot where the camera stands up and the kapok, so nothing tall hides the giant.
   const STAND = new THREE.Vector2(0.04, -3.4);
-  const GIANT = new THREE.Vector2(3.5, -92);
+  const GIANT = new THREE.Vector2(-5, -89);
   const axis = GIANT.clone().sub(STAND).normalize();
   const inGap = (x: number, z: number) => {
     const d = new THREE.Vector2(x, z).sub(STAND);
@@ -553,11 +564,13 @@ export async function buildOpening(
 
   // ── The trees: loaded after the first frame so the opening starts fast ─────────
   // A kapok (Ceiba pentandra) is the giant; around the gap stand different species at their real
-  // sizes (mango, a gnarled old tree, tall slender jungle trees, palms), with vines and fallen
-  // mossy branches. Each tree gets its own size and turn, so no two look alike.
+  // sizes (figs, mahogany, tall slender jungle trees, fan palms like the Amazon's buriti), with vines and
+  // fallen mossy branches. The closed canopy above them all is canopy.ts (V73). Each tree gets its own size and turn, so no two look alike.
   const tree = new THREE.Group();
-  const treeSpot = new THREE.Vector3(3.5, 0, -92);
+  // Its buttressed foot is about 14 m across: it stands just clear of the walk of chapters 07 to 09 (V73).
+  const treeSpot = new THREE.Vector3(-5, 0, -89);
   tree.position.copy(treeSpot);
+  tree.userData.keep = true;
   scene.add(tree);
 
   const prepTree = (o: THREE.Object3D) => {
@@ -606,33 +619,24 @@ export async function buildOpening(
   };
 
   const want = lite
-    ? ([
-        "kapok_ceiba_lite",
-        "fig_tree",
-        "mango_tree",
-        "palm_tree",
-        "ivy_vine",
-        "mossy_branch",
-      ] as const)
+    ? (["kapok_ceiba_lite", "fig_tree", "palm_tree", "mossy_branch"] as const)
     : ([
         "kapok_ceiba",
         "fig_tree",
         "mahogany_tree",
-        "mango_tree",
-        "old_tree",
         "jungle_tree",
         "palm_tree",
-        "ivy_vine",
         "mossy_branch",
       ] as const);
   const loaded = new Map<string, THREE.Object3D>();
-  Promise.allSettled(
+  const treesReady = Promise.allSettled(
     want.map((name) =>
       load.gltf(`${BASE}${name}.glb`).then((g) => {
         loaded.set(name, prepTree(g.scene));
       }),
     ),
-  ).then((results) => {
+  ).then(async (results) => {
+    await simplifierReady;
     results.forEach(
       (r) => r.status === "rejected" && console.warn("tree failed to load", r.reason),
     );
@@ -644,9 +648,6 @@ export async function buildOpening(
       kapok: get(lite ? "kapok_ceiba_lite" : "kapok_ceiba", 0.15, 0.012),
       fig: get("fig_tree", 0.2, 0.02),
       mahogany: get("mahogany_tree", 0.3, 0.015),
-      mango: get("mango_tree", 0.35, 0.02),
-      // Its roots spread above ground like legs; set them into the soil.
-      old: get("old_tree", 0.3, 0.075),
       jungle: get("jungle_tree", 0.25, 0.01),
       palm: get("palm_tree", 0.4, 0.01),
     };
@@ -657,30 +658,6 @@ export async function buildOpening(
       tree.add(k);
       k.position.set(0, 0, 0);
     }
-    // More giants behind it, each a different species (only one kapok, so no two look alike),
-    // full crowns, each layer fainter in the humid air.
-    type Kind = "fig" | "mahogany" | "jungle";
-    const giants: [number, number, number, number, Kind][] = lite
-      ? [
-          [-60, -170, 40, 2.1, "fig"],
-          [70, -200, 44, 4.2, "fig"],
-          [-10, -260, 46, 1.0, "fig"],
-        ]
-      : [
-          [-48, -160, 42, 2.1, "mahogany"],
-          [62, -190, 46, 4.2, "jungle"],
-          [-115, -125, 38, 0.6, "fig"],
-          [118, -135, 44, 5.1, "mahogany"],
-          [-22, -245, 48, 1.0, "fig"],
-          [38, -290, 50, 3.3, "jungle"],
-          [-165, -215, 46, 2.7, "mahogany"],
-          [170, -250, 42, 0.2, "fig"],
-        ];
-    for (const [x, z, h, yaw, kind] of giants) {
-      const sp = species[kind] ?? species.fig ?? species.jungle;
-      if (sp) plantTree(sp, x, z, h, yaw);
-    }
-
     // The trees around the gap: a seeded mix of species, never two in the same spot.
     const mix: {
       sp: (typeof species)[keyof typeof species];
@@ -689,17 +666,15 @@ export async function buildOpening(
       w: number;
       near: number;
     }[] = [
-      // near: how close to the camera a species may stand and still look real (mango leaves are cards).
-      { sp: species.fig, min: 12, max: 22, w: 3, near: 14 },
-      { sp: species.mahogany, min: 14, max: 26, w: 3, near: 16 },
-      { sp: species.mango, min: 7, max: 12, w: 2, near: 25 },
-      { sp: species.old, min: 9, max: 15, w: 2, near: 9 },
-      { sp: species.jungle, min: 18, max: 30, w: 3, near: 9 },
+      // near: how close to the camera a species may stand and still look real.
+      { sp: species.fig, min: 11, max: 19, w: 3, near: 14 },
+      { sp: species.mahogany, min: 10, max: 18, w: 2, near: 16 },
+      { sp: species.jungle, min: 16, max: 26, w: 4, near: 9 },
       { sp: species.palm, min: 12, max: 22, w: 1, near: 9 },
     ].filter((m) => m.sp);
     const wsum = mix.reduce((a, m) => a + m.w, 0);
     const spots: { x: number; z: number; h: number; o: THREE.Object3D; climbable: boolean }[] = [];
-    const n = lite ? 22 : 56;
+    const n = lite ? 18 : 34;
     for (let i = 0, tries = 0; i < n && tries < n * 20; tries++) {
       const ang = rand() * Math.PI * 2;
       const r = 6 + Math.pow(rand(), 0.7) * 70;
@@ -738,7 +713,7 @@ export async function buildOpening(
           const a2 = rand() * Math.PI * 2;
           const r = r0 * (0.4 + rand() * 0.9);
           q.setFromAxisAngle(UP, rand() * Math.PI * 2);
-          sc.setScalar(2 + rand() * 2.5);
+          sc.setScalar(1.4 + rand() * 1.6);
           const k = Math.floor(rand() * cover.length);
           mats[k].push(
             new THREE.Matrix4().compose(
@@ -755,21 +730,25 @@ export async function buildOpening(
         src.traverse((m) => {
           const mesh = m as THREE.Mesh;
           if (!mesh.isMesh) return;
-          const inst = new THREE.InstancedMesh(mesh.geometry, mesh.material, mats[k].length);
+          const inst = new THREE.InstancedMesh(
+            thinned(mesh.geometry, 0.2),
+            mesh.material,
+            mats[k].length,
+          );
           mats[k].forEach((mt, i) =>
             inst.setMatrixAt(i, new THREE.Matrix4().multiplyMatrices(mt, mesh.matrixWorld)),
           );
           inst.receiveShadow = true;
           inst.computeBoundingSphere();
+          inst.userData.patch = 40;
           scene.add(inst);
         });
       });
     }
 
-    // Vines: ivy hanging from the branches of the nearer trees, a few strands each.
-    const ivy = loaded.get("ivy_vine");
-    if (ivy) {
-      const strand = standUp(ivy, 1.2);
+    // Vines: climbing aroids hanging from the branches of the nearer trees, a few strands each.
+    {
+      const strand = standUp(buildVine(12), 1.2);
       const near = spots
         .filter((t) => t.climbable)
         .sort((a, b) => Math.hypot(a.x, a.z + 3) - Math.hypot(b.x, b.z + 3))
@@ -1025,5 +1004,15 @@ export async function buildOpening(
     shrub
       ? pachira(Math.floor(r * pool.pachLeaves.length) % pool.pachLeaves.length)
       : cloneDeep(all[Math.floor(r * all.length) % all.length]);
-  return { update, info, frog, treeSpot, stand: K.stand.clone(), understory };
+  return {
+    update,
+    info,
+    frog,
+    treeSpot,
+    stand: K.stand.clone(),
+    understory,
+    sunDir,
+    /** The giant kapok, once the trees have loaded. */
+    giant: treesReady.then(() => tree),
+  };
 }
