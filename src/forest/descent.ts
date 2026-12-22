@@ -17,9 +17,13 @@ import { buildAnts } from "./ants";
 import { buildChorus } from "./chorus";
 import { buildHummingbird } from "./humming";
 import { buildRiver } from "./river";
-import { buildHollow } from "./hollow";
+import { buildHollow, HOLLOW_H } from "./hollow";
 import { buildBeam, buildGlasswings } from "./glasswing";
-import { buildMound } from "./mound";
+import { buildNest } from "./nest";
+import { buildCanopy } from "./canopy";
+import { buildFall } from "./fall";
+import { buildVine } from "./vine";
+import { cullTiny, offMirror, patches, simplifierReady } from "./economy";
 import { FINALE_AT } from "./layout";
 
 export { CHAPTERS } from "./layout";
@@ -97,7 +101,10 @@ export async function buildDescent(
   load: Load,
   tier: Tier,
   ctx: {
-    treeSpot: THREE.Vector3;
+    /** The foot of the giant kapok, the kapok itself (once loaded), and the direction to the sun. */
+    giantSpot: THREE.Vector3;
+    giant: Promise<THREE.Object3D>;
+    sunDir: THREE.Vector3;
     stand: THREE.Vector3;
     /** A prepared understory plant from the opening's pool (r in 0..1 picks which). */
     understory: (r: number, shrub: boolean) => THREE.Object3D;
@@ -105,13 +112,15 @@ export async function buildDescent(
 ) {
   const rand = rng(77);
   const lite = tier === "lite";
-  const { treeSpot, stand } = ctx;
+  const { giantSpot, stand } = ctx;
+  /** The point the walk of chapters 02 to 09 was laid out from. */
+  const treeSpot = new THREE.Vector3(3.5, 0, -92);
 
   // ── 01 · the canopy ───────────────────────────────────────────────────────────
   // Where the camera arrives: just outside the kapok's crown, 44 m up (inside it, branches cross the
   // lens), with the crown on the right and open, sunlit air on the left where the butterflies fly.
   const canopyEye = new THREE.Vector3(treeSpot.x - 25, 44, treeSpot.z + 40);
-  const canopyLook = new THREE.Vector3(treeSpot.x - 12, 46, treeSpot.z);
+  const canopyLook = new THREE.Vector3(treeSpot.x - 14, 41.5, treeSpot.z);
   const canopyDrift = new THREE.Vector3(treeSpot.x - 22, 44.6, treeSpot.z + 38);
   const flyZone = canopyEye.clone().lerp(canopyLook, 0.12);
 
@@ -206,7 +215,7 @@ export async function buildDescent(
 
   // ── 02 · the understory ───────────────────────────────────────────────────────
   // A tall jungle tree under the kapok's crown (bare trunk, crown high above); 9 m up, a branch
-  // reaches out into clear air, and an emerald tree boa lies coiled on it. Under the crown most of the sun is blocked: the light drops as the camera descends.
+  // reaches out into clear air, and a pit viper lies coiled on it. Under the crown most of the sun is blocked: the light drops as the camera descends.
   const boaSite = new THREE.Vector3(treeSpot.x + 22, 0, treeSpot.z - 4);
   const branchDir = new THREE.Vector3(-1, 0, 0.7).normalize();
   const branchYaw = Math.atan2(-branchDir.z, branchDir.x);
@@ -224,6 +233,17 @@ export async function buildDescent(
   const boaEyeNarrow = new THREE.Vector3(0.3, 0.62, 0.85).applyMatrix4(branchGroup.matrixWorld);
   const boaLookNarrow = new THREE.Vector3(0.07, 0.17, 0.04).applyMatrix4(branchGroup.matrixWorld);
   let boa: ReturnType<typeof buildViper> | null = null;
+  // One bark scan for the thin stems, the canopy's trunks and the frogs' twigs, tiling both ways.
+  const barkMaps = Promise.all([
+    load.texture("/3d/forest/bark_diff.webp", true),
+    load.texture("/3d/forest/bark_nor.webp"),
+  ]).then(([map, normal]) => {
+    for (const t of [map, normal]) {
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = 4;
+    }
+    return { map, normal };
+  });
   const understory = Promise.all([
     load.texture("/3d/forest/bark_diff.webp", true),
     load.texture("/3d/forest/bark_nor.webp"),
@@ -240,13 +260,12 @@ export async function buildDescent(
       boa = buildViper(snakeG, restingCoil(0.14, 0.0265, 0.115, 0.055, 2));
       branchGroup.add(boa.object);
       scene.add(branchGroup);
-      // Epiphytes: in a rainforest every branch carries ferns and moss, and ivy hangs from it.
+      // Epiphytes: in a rainforest every branch carries ferns and moss, and climbing aroids hang from it.
       const epiphytes = Promise.all([
         load.gltf("/3d/forest/fern_02.glb"),
         load.gltf("/3d/forest/moss_01.glb"),
-        load.gltf("/3d/forest/ivy_vine.glb"),
       ])
-        .then(([fern, moss, ivy]) => {
+        .then(([fern, moss]) => {
           const pick = (g: { scene: THREE.Object3D }, i: number) => {
             g.scene.updateMatrixWorld(true);
             const kids = [...g.scene.children];
@@ -300,15 +319,14 @@ export async function buildDescent(
             m.rotation.y = i * 1.3;
             branchGroup.add(m);
           }
-          // Ivy grows from the branch itself and hangs from it (real leaves 5–10 cm: the 1 m model
-          // is used at about that size), so nothing floats.
+          // The aroids root on the branch itself and hang from it (vine.ts), so nothing floats.
           for (const [x, len, yaw] of [
             [-1.35, 1.1, 0.3],
             [-0.55, 0.8, 2.4],
             [0.75, 1.0, 4.1],
             [1.25, 0.7, 1.2],
           ] as const) {
-            const v = pick(ivy, 0);
+            const v = buildVine(Math.round(yaw * 100));
             const b2 = new THREE.Box3().setFromObject(v);
             const k2 = len / (b2.max.y - b2.min.y);
             v.scale.setScalar(k2);
@@ -367,11 +385,12 @@ export async function buildDescent(
   let chapter4 = 0;
   pending.push(
     Promise.all([
-      load.gltf("/3d/forest/tree_frog.glb"),
+      load.gltf("/3d/forest/leaf_frog.glb"),
       load.gltf("/3d/forest/calathea_orbifolia_01.glb"),
+      barkMaps,
     ])
-      .then(([frog, cal]) => {
-        chorus = buildChorus(scene, frog, cal, { center: chorusCenter, count: lite ? 5 : 8 });
+      .then(([frog, cal, bark]) => {
+        chorus = buildChorus(scene, frog, cal, { center: chorusCenter, count: lite ? 5 : 8, bark });
       })
       .catch((e) => console.warn("chorus failed to load", e)),
   );
@@ -422,7 +441,7 @@ export async function buildDescent(
   const doorIn = flowerEye5.clone().sub(hollowC).setY(0).normalize();
   // ── 07–09 · upstream of the fig, before the bank (V57–V59) ────────────────────────────
   // In the stream's own frame (s along it, d out from its middle towards the flower): the fig stands
-  // at about s −12, d 17. The walk goes out of the fig to a shaft of sun (07), on to the mound (08),
+  // at about s −12, d 17. The walk goes out of the fig to a shaft of sun (07), on to the giant's foot (08),
   // back towards the water as the light goes (09), then down to the bank (the finale, s −12, d 5.4).
   // The sun comes from upstream (+s) and high: seen from the stream side, the shaft slants up across
   // the frame with the forest behind it.
@@ -431,19 +450,34 @@ export async function buildDescent(
   const eye7 = river.at(-15.8, 13.85, 0.62);
   const look7 = beamAt.clone().setY(0.52);
   const eye7Narrow = river.at(-15.8, 13.45, 1.05);
-  const moundAt = river.at(-23.5, 12.5, 0);
-  const MOUND_H = 1.6;
-  const eye8 = river.at(-19.1, 11.7, 1.3);
-  const look8 = moundAt.clone().setY(MOUND_H * 0.55);
-  const eye8Narrow = moundAt.clone().lerp(eye8, 1.4).setY(1.35);
-  // On a wide screen the caption is on the left: aim a little left of the mound so it stands to the right.
-  const look8Wide = (() => {
-    const f = moundAt.clone().sub(eye8).setY(0).normalize();
-    return look8.clone().add(new THREE.Vector3(f.z, 0, -f.x).multiplyScalar(1.8));
-  })();
+  const look7Narrow = beamAt.clone().setY(0.3);
+  // The nest hangs on the giant's flank, a little above eye height; its exact place comes from the bark
+  // (nest.ts casts a ray from `nestFrom` to `nestAim`), and the shot is laid out from there.
+  const eye8 = river.at(-19.1, 11.7, 1.5);
+  const nestFrom = eye8.clone().setY(2.25);
+  const nestAim = giantSpot.clone().add(new THREE.Vector3(1.5, 2.25, 0.5));
+  const eye8Narrow = eye8.clone();
+  const look8 = nestAim.clone();
+  const look8Wide = nestAim.clone();
+  const placeNestShot = (c: THREE.Vector3, out: THREE.Vector3) => {
+    const side = new THREE.Vector3(out.z, 0, -out.x);
+    eye8.copy(c).addScaledVector(out, 2.7).addScaledVector(side, 0.35).setY(1.75);
+    eye8Narrow.copy(c).addScaledVector(out, 3.3).addScaledVector(side, 0.25).setY(1.8);
+    look8.copy(c).setY(c.y - 0.62);
+    // On a wide screen the caption is on the left: aim to the left of the nest so it stands to the right.
+    const f = c.clone().sub(eye8).setY(0).normalize();
+    look8Wide
+      .copy(c)
+      .add(new THREE.Vector3(f.z, 0, -f.x).multiplyScalar(0.72))
+      .setY(c.y - 0.16);
+  };
+  /** Where the stream comes down its ledge (metres along it, upstream of the bank). */
+  const FALL_S = -28.5;
   const eye9 = river.at(-17.5, 8.6, 1.35);
   const swarmAt = river.at(-20.5, 7.4, 0);
   const look9 = river.at(-20.5, 6.8, 0.9);
+  // On a wide screen the caption is on the left, so the waterfall stands right of the middle.
+  const look9Wide = river.at(-20.5, 7.5, 0.93);
   const doorOut = eye7.clone().sub(hollowC).setY(0).normalize();
   const acrossHollow = new THREE.Vector3(-doorIn.z, 0, doorIn.x);
   // The way now bends at the fig: flower → hollow → bank. The glade keeps its plants off it.
@@ -486,8 +520,7 @@ export async function buildDescent(
 
   // 07 · a shaft of sun through a gap in the canopy, a few broad leaves in it, glasswings gathering.
   const sunLight = scene.children.find((o) => (o as THREE.DirectionalLight).isDirectionalLight) as
-    | THREE.DirectionalLight
-    | undefined;
+    THREE.DirectionalLight | undefined;
   const sunFrom = sunLight
     ? sunLight.position.clone().sub(sunLight.target.position).normalize()
     : new THREE.Vector3(0.3, 1, 0.2).normalize();
@@ -495,7 +528,8 @@ export async function buildDescent(
   const perchPlants: THREE.Object3D[] = [];
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + 0.4;
-    const o = ctx.understory(0.15 + i * 0.21, false);
+    // Broad, smooth leaves to settle on (the pool's calatheas).
+    const o = ctx.understory(0.36 + i * 0.045, false);
     o.position.copy(beamAt).add(new THREE.Vector3(Math.cos(a) * 0.3, 0, Math.sin(a) * 0.3));
     o.rotation.y = a * 2.3;
     o.scale.setScalar(1.0 + (i % 2) * 0.25);
@@ -525,15 +559,127 @@ export async function buildDescent(
     perchOn: perchPlants,
     lite,
   });
+  {
+    // The lens settles on the leaves they really sit on, a hand's width right of the middle on a wide
+    // screen (the caption is on the left).
+    const heart = glasswings.heart(eye7);
+    const f = heart.clone().sub(eye7).setY(0).normalize();
+    const left = new THREE.Vector3(f.z, 0, -f.x);
+    look7
+      .copy(heart)
+      .addScaledVector(left, 0.12)
+      .setY(heart.y + 0.07);
+    eye7
+      .copy(heart)
+      .addScaledVector(f, -0.58)
+      .setY(heart.y + 0.16);
+    look7Narrow.copy(heart).setY(heart.y - 0.12);
+    eye7Narrow
+      .copy(heart)
+      .addScaledVector(f, -0.95)
+      .setY(heart.y + 0.3);
+  }
 
-  // 08 · the mound.
+  // 08 · the termites' nest on the flank of the giant kapok.
+  const nestReady = Promise.all([
+    ctx.giant,
+    load.texture("/3d/forest/carton_diff.webp", true),
+    load.texture("/3d/forest/carton_nor.webp"),
+    load.texture("/3d/forest/carton_arm.webp"),
+    barkMaps,
+  ])
+    .then(([tree, diff, nor, arm, bark]) => {
+      const nest = buildNest(scene, tree, { diff, nor, arm }, bark, {
+        from: nestFrom,
+        aim: nestAim,
+        lite,
+      });
+      if (nest) placeNestShot(nest.center, nest.out);
+    })
+    .catch((e) => console.warn("nest failed to load", e));
+  pending.push(nestReady);
+
+  // The stream's own waterfall, upstream (fall.ts), in view as the walk turns back to the water.
+  let fall: ReturnType<typeof buildFall> | null = null;
   pending.push(
-    load
-      .gltf("/3d/forest/termite_mound.glb")
-      .then((g) => {
-        buildMound(scene, g, { at: moundAt, faceTo: eye8, height: MOUND_H });
+    Promise.all([
+      load.texture("/3d/forest/ledge_diff.webp", true),
+      load.texture("/3d/forest/ledge_nor.webp"),
+      load.gltf("/3d/sahara/boulder_a.glb"),
+      load.gltf("/3d/sahara/boulder_b.glb"),
+    ])
+      .then(([diff, nor, a, b]) => {
+        const floor = scene.children.find((o) => {
+          const g = (o as THREE.Mesh).geometry as THREE.PlaneGeometry | undefined;
+          return g?.type === "PlaneGeometry" && g.parameters.width >= 400;
+        }) as THREE.Mesh | undefined;
+        fall = buildFall(scene, river, {
+          s: FALL_S,
+          rock: { diff, nor },
+          litter: (floor?.material as THREE.MeshStandardMaterial | undefined)?.map ?? null,
+          boulders: [a.scene, b.scene],
+          understory: ctx.understory,
+          lite,
+        });
       })
-      .catch((e) => console.warn("mound failed to load", e)),
+      .catch((e) => console.warn("waterfall failed to load", e)),
+  );
+
+  // The closed canopy over it all, its trunks clear of the walk and its crowns clear of the flight.
+  let canopy: ReturnType<typeof buildCanopy> | null = null;
+  pending.push(
+    Promise.all([barkMaps, simplifierReady, nestReady])
+      .then(([bark]) => {
+        const canopyLast = canopyEye.clone().lerp(canopyDrift, 0.6);
+        const chorusEye = chorusCenter.clone().add(new THREE.Vector3(0, 0, 0.9));
+        canopy = buildCanopy(scene, {
+          lite,
+          bark,
+          giant: giantSpot,
+          stand,
+          sunDir: ctx.sunDir,
+          understory: ctx.understory,
+          clear: {
+            flight: [
+              [stand, canopyEye],
+              [canopyEye, canopyLast],
+              [canopyLast, boaEye],
+              [canopyLast, boaEyeNarrow],
+            ],
+            walk: [
+              [boaEye, trailCenter],
+              [trailCenter, chorusEye],
+              [chorusEye, flowerEye5],
+              ...finaleWay,
+            ],
+            look: [
+              [eye8, look8],
+              [eye8Narrow, look8],
+              [eye9, river.at(FALL_S + 2, 1.5)],
+              [finaleEye, finaleLook],
+            ],
+            eyes: [eye7, eye8, eye8Narrow, eye9, finaleEye, finaleEyeNarrow],
+            spots: [
+              { x: boaSite.x, z: boaSite.z, trunk: 3.2, crown: 4 },
+              { x: flowerAt.x, z: flowerAt.z, trunk: 2.6, crown: 3 },
+              { x: hollowC.x, z: hollowC.z, trunk: 5, crown: 0 },
+              { x: beamAt.x, z: beamAt.z, trunk: 1.8, crown: 2 },
+              // Open air in front of the waterfall and over it.
+              ...[-6, 0, 6].map((d) => {
+                const p = river.at(FALL_S - 3, d);
+                return { x: p.x, z: p.z, trunk: 5, crown: 4 };
+              }),
+              ...[-23, -19].map((q) => {
+                const p = river.at(q, 2);
+                return { x: p.x, z: p.z, trunk: 5, crown: 5 };
+              }),
+            ],
+            river: river.local,
+            fig: { x: hollowC.x, z: hollowC.z, top: HOLLOW_H },
+          },
+        });
+      })
+      .catch((e) => console.warn("canopy failed to build", e)),
   );
 
   // 09 · fireflies waking in the undergrowth as the light goes (the same fireflies as the stream's).
@@ -604,8 +750,8 @@ export async function buildDescent(
   };
 
   // Where the opening left the camera: standing, looking up at the kapok.
-  const yaw0 = Math.atan2(-(treeSpot.x - stand.x), -(treeSpot.z - stand.z));
-  const pitch0 = Math.atan2(30 - stand.y, Math.hypot(treeSpot.x - stand.x, treeSpot.z - stand.z));
+  const yaw0 = Math.atan2(-(giantSpot.x - stand.x), -(giantSpot.z - stand.z));
+  const pitch0 = Math.atan2(30 - stand.y, Math.hypot(giantSpot.x - stand.x, giantSpot.z - stand.z));
 
   /** Plain heading/tilt angles from a position to a target (no roll, ever). */
   const anglesTo = (from: THREE.Vector3, to: THREE.Vector3) => {
@@ -619,8 +765,40 @@ export async function buildDescent(
   const canopyEnd = stand.clone().lerp(canopyEye, 1).lerp(canopyDrift, 0.6);
   const canopyEndAng = anglesTo(canopyEnd, canopyLook);
 
-  // Debug: ?view=boa puts the camera right at the boa's head.
+  // Debug: ?view=boa puts the camera right at the viper's head.
   const debugBoa = typeof location !== "undefined" && /view=boa/.test(location.search);
+
+  // ── The air (V73): bright and open above the crowns, dim and green under them. ─────────────────────
+  const dome = scene.children.find((o) => o.renderOrder === -10) as THREE.Mesh | undefined;
+  const domeU = (dome?.material as THREE.ShaderMaterial | undefined)?.uniforms;
+  const hemi = scene.children.find((o) => (o as THREE.HemisphereLight).isHemisphereLight) as
+    THREE.HemisphereLight | undefined;
+  const openAir = new THREE.Color(0xb3c3c4);
+  const underAir = new THREE.Color(0x31402f);
+  let nightNow = 0;
+  /** After a shot has set its own light: what the canopy does to it. `inside`: past chapter 01. */
+  function setAir(inside: number, y: number) {
+    const above = THREE.MathUtils.smoothstep(y, 7, 26);
+    const under = inside * (1 - THREE.MathUtils.smoothstep(y, 13, 32));
+    const day = 1 - nightNow;
+    if (domeU) {
+      domeU.uOpen.value = above;
+      domeU.uDim.value = lerp(1, 0.3, under * day);
+      if (above > 0) (domeU.uFog.value as THREE.Color).lerp(openAir, above);
+    }
+    if (fog) {
+      fog.color.lerp(openAir, above).lerp(underAir, under * day);
+      fog.density *= lerp(1, 0.72, above);
+    }
+    // (Inside the hollow fig, 06, the eye has had time to get used to the dark.)
+    scene.environmentIntensity *= lerp(1, 0.6 + 0.55 * chapter6, under * day);
+    // By night the moon reaches the open water and the banks, and the canopy keeps the rest dark.
+    if (hemi) hemi.intensity *= lerp(2.6, lerp(1, 0.55, under), day);
+    // Where the sun does get through, it is full sun: the light pattern itself is in atmosphere.ts.
+    if (sun) sun.intensity = lerp(sun.intensity, Math.max(sun.intensity, sunBase), under * day);
+    canopy?.setHeight(y);
+    canopy?.setShafts(0.085 * under * day * day * day);
+  }
 
   /** 03 · the camera of chapter 03 at progress u (also where chapter 04 starts). */
   function shot3(u: number, lens: Lens) {
@@ -680,7 +858,7 @@ export async function buildDescent(
     camPos.copy(p0).lerp(eye, go);
     const a1 = anglesTo(eye, look);
     camera.rotation.set(lerp(pitch0, a1.pitch, go), blendYaw(yaw0b, a1.yaw, go), 0, "YXZ");
-    camera.fov = lerp(36, 30, go);
+    camera.fov = lerp(narrow ? 36 : 31, 30, go);
     lens.focus = lerp(
       scratchLens.focus,
       camPos.distanceTo(subject),
@@ -709,10 +887,10 @@ export async function buildDescent(
     // Desktop: the frogs sit right of the text (look a little left of them); phone: centred above it.
     const eye = chorusCenter
       .clone()
-      .add(new THREE.Vector3(narrow ? 0.04 : -0.3, narrow ? 0.72 : 0.56, narrow ? 1.05 : 0.7));
+      .add(new THREE.Vector3(narrow ? 0.04 : -0.3, narrow ? 0.72 : 0.52, narrow ? 1.05 : 0.66));
     const look = chorusCenter
       .clone()
-      .add(new THREE.Vector3(narrow ? 0 : -0.34, narrow ? 0.12 : 0.2, -0.12));
+      .add(new THREE.Vector3(narrow ? 0 : -0.26, narrow ? 0.12 : 0.22, -0.12));
     const go = smoothEase(clamp01(u / 0.4));
     camPos.copy(shot3End.pos).lerp(eye, go);
     const a1 = anglesTo(eye, look);
@@ -722,7 +900,7 @@ export async function buildDescent(
       0,
       "YXZ",
     );
-    camera.fov = lerp(32, 36, go);
+    camera.fov = lerp(32, narrow ? 36 : 31, go);
     // Focus: the first frog that calls, then the aperture closes as the others join, until all are sharp.
     const first = chorus ? chorus.firstPos : look;
     lens.focus = lerp(
@@ -770,7 +948,7 @@ export async function buildDescent(
   }
 
   // ── Light, handed on from chapter to chapter: day in the fig, the shaft of sun, late afternoon at the
-  // mound, dusk as the fireflies wake, night on the stream. Each shot starts from the last one's end.
+  // nest, dusk as the fireflies wake, night on the stream. Each shot starts from the last one's end.
   type Light = { sun: number; env: number; fog: number; night: number; beam: number };
   const lightOf = (shot6End: { sun: number; env: number }): Light => ({
     sun: shot6End.sun,
@@ -781,8 +959,8 @@ export async function buildDescent(
   });
   const L7: Light = { sun: sunBase * 0.9, env: envBase * 0.75, fog: 1, night: 0, beam: 1 };
   const L8: Light = { sun: sunBase * 0.7, env: envBase * 0.7, fog: 1.05, night: 0.08, beam: 0.55 };
-  const L9: Light = { sun: sunBase * 0.22, env: envBase * 0.2, fog: 1.12, night: 0.72, beam: 0 };
-  const LN: Light = { sun: sunBase * 0.16, env: envBase * 0.12, fog: 1.15, night: 1, beam: 0 };
+  const L9: Light = { sun: sunBase * 0.4, env: envBase * 0.26, fog: 1.12, night: 0.72, beam: 0 };
+  const LN: Light = { sun: sunBase * 0.62, env: envBase * 0.36, fog: 1.15, night: 1, beam: 0 };
   const mixLight = (a: Light, b: Light, t: number): Light => ({
     sun: lerp(a.sun, b.sun, t),
     env: lerp(a.env, b.env, t),
@@ -792,6 +970,7 @@ export async function buildDescent(
   });
   function applyLight(L: Light) {
     river.setNight(L.night);
+    nightNow = L.night;
     beam.setStrength(L.beam);
     if (sun) {
       sun.intensity = L.sun;
@@ -846,12 +1025,12 @@ export async function buildDescent(
       // On a narrow screen the caption fills the lower half: stand a little higher and further back and
       // look down onto the leaves, so the wings sit in the upper half.
       camera.aspect < 0.8 ? eye7Narrow : eye7,
-      camera.aspect < 0.8 ? beamAt.clone().setY(0.3) : look7,
+      camera.aspect < 0.8 ? look7Narrow : look7,
       // f/7: enough depth that the leaves and wings around the focus read, not just a blur.
       { fov: 32, fNumber: 7, light: L7 },
     );
   }
-  /** 08 · on to the mound. */
+  /** 08 · on to the giant kapok's foot, and the nest on its flank. */
   function shot8(u: number, lens: Lens) {
     const narrow = camera.aspect < 0.8;
     const eye = narrow ? eye8Narrow : eye8;
@@ -864,7 +1043,7 @@ export async function buildDescent(
   }
   /** 09 · back towards the water as the light goes; fireflies begin in the undergrowth. */
   function shot9(u: number, lens: Lens) {
-    return move(u, lens, (l) => shot8(1, l), eye9, look9, {
+    return move(u, lens, (l) => shot8(1, l), eye9, camera.aspect < 0.8 ? look9 : look9Wide, {
       fov: 50,
       fNumber: 2.8,
       light: L9,
@@ -875,28 +1054,37 @@ export async function buildDescent(
   /** The finale · down to the stream's bank, into the night. */
   function shotFinale(u: number, lens: Lens) {
     const narrow = camera.aspect < 0.8;
-    move(u, lens, (l) => shot9(1, l), narrow ? finaleEyeNarrow : finaleEye, narrow ? finaleLook5Narrow : finaleLook, {
-      fov: 46,
-      fNumber: 5.6,
-      light: LN,
-      goEnd: 0.55,
-      lightEnd: 0.5,
-    });
+    move(
+      u,
+      lens,
+      (l) => shot9(1, l),
+      narrow ? finaleEyeNarrow : finaleEye,
+      narrow ? finaleLook5Narrow : finaleLook,
+      {
+        fov: 46,
+        fNumber: 5.6,
+        light: LN,
+        goEnd: 0.55,
+        lightEnd: 0.5,
+      },
+    );
     chapter5 = 1;
   }
 
+  let cull: ReturnType<typeof cullTiny> | null = null;
   function update(g: number, time: number, lens: Lens) {
     const own = placeCamera(g, time, lens);
     // The creatures move after the camera is placed (some, like the glints, depend on where it is).
     animate(time);
+    cull?.(camera);
     return own;
   }
 
   /** Places the camera for progress g; returns false while the opening still owns it (g ≤ 1). */
   function placeCamera(g: number, time: number, lens: Lens) {
     // The stream's mirror runs where the camera is near it: the frogs' chorus by the water (04), and
-    // from dusk (09) through the finale. Elsewhere it is the same water without the mirror.
-    river.setReflect((g > 3.7 && g < 5.3) || g > FINALE_AT - 1.25);
+    // from the walk back (09) through the finale. Elsewhere it is the same water without the mirror.
+    river.setReflect((g > 3.7 && g < 5.3) || g > FINALE_AT - 1);
     inCh3 = g > 3 && g <= 4;
     inCh5 = g > 5 && g <= 6;
     chapter6 = 0;
@@ -906,8 +1094,10 @@ export async function buildDescent(
     }
     sun?.color.copy(sunColorBase);
     river.setNight(0);
+    nightNow = 0;
     beam.setStrength(1);
     if (g <= 1) {
+      setAir(0, stand.y);
       if (sun) sun.intensity = sunBase;
       scene.environmentIntensity = envBase;
       return false;
@@ -927,7 +1117,7 @@ export async function buildDescent(
       camera.fov = lerp(44, 40, rise);
       const f = smoothEase(clamp01((u - 0.4) / 0.3));
       lens.focus = lerp(
-        camPos.distanceTo(treeSpot),
+        camPos.distanceTo(giantSpot),
         Math.max(2.5, camPos.distanceTo(flyZone) * 0.8),
         f,
       );
@@ -936,7 +1126,7 @@ export async function buildDescent(
       scene.environmentIntensity = envBase;
     } else if (g <= 3) {
       const u = clamp01(g - 2);
-      // 02: one straight line down from the canopy to the boa, then hold on it.
+      // 02: one straight line down from the canopy to the viper, then hold on it.
       const go = smoothEase(clamp01(u / 0.62));
       // On a narrow (portrait) screen the lens stands a little further back, centred on the head.
       const narrow = camera.aspect < 0.8;
@@ -985,6 +1175,7 @@ export async function buildDescent(
       chapter3 = 1;
       shotFinale(clamp01(g - FINALE_AT), lens);
     }
+    setAir(g > 2 ? 1 : 0, camPos.y);
     const still = g > 3.4 ? 0.0004 : g > 2.5 ? 0.002 : 0.02;
     camPos.x += Math.sin(time * 0.5) * still;
     camPos.y += Math.sin(time * 0.7 + 1) * still * 0.75;
@@ -1014,7 +1205,9 @@ export async function buildDescent(
     hollow?.update(dt, time, chapter6);
     glasswings.update(dt, time);
     beam.update(time);
-    river.update(time, camera, innerHeight * Math.min(devicePixelRatio, 1.25));
+    const px = innerHeight * Math.min(devicePixelRatio, 1.25);
+    river.update(time, camera, px);
+    fall?.update(time, hemi, sun, px);
     for (const m of morphos) {
       const t = time + m.phase;
       flightAt(m, t, pos);
@@ -1054,13 +1247,21 @@ export async function buildDescent(
 
   /** Take anything tall out of the camera's straight lines (and round two chapter spots), so no move
    *  passes through a trunk or a plant. Low ground cover stays: the floor does not show a path. */
-  function clearWalk(segs: [THREE.Vector3, THREE.Vector3][], r: number, spots: [THREE.Vector3, number][]) {
+  function clearWalk(
+    segs: [THREE.Vector3, THREE.Vector3][],
+    r: number,
+    spots: [THREE.Vector3, number][],
+  ) {
+    const onSpot = (x: number, z: number) =>
+      spots.some(([c, rr]) => Math.hypot(x - c.x, z - c.z) < rr);
     const near = (x: number, z: number) =>
-      spots.some(([c, rr]) => Math.hypot(x - c.x, z - c.z) < rr) ||
+      onSpot(x, z) ||
       segs.some(([a, b]) => {
         const abx = b.x - a.x;
         const abz = b.z - a.z;
-        const t = clamp01(((x - a.x) * abx + (z - a.z) * abz) / Math.max(1e-6, abx * abx + abz * abz));
+        const t = clamp01(
+          ((x - a.x) * abx + (z - a.z) * abz) / Math.max(1e-6, abx * abx + abz * abz),
+        );
         return Math.hypot(x - (a.x + abx * t), z - (a.z + abz * t)) < r;
       });
     const own = (o: THREE.Object3D) => o.userData.keep || o.userData.hollow;
@@ -1079,8 +1280,9 @@ export async function buildDescent(
       for (let i = 0; i < inst.count; i++) {
         inst.getMatrixAt(i, m);
         m.premultiply(inst.matrixWorld).decompose(p, q, sc);
-        if (R * Math.max(sc.x, sc.y, sc.z) < 0.5) continue; // ground cover
-        if (near(p.x, p.z)) {
+        // Ground cover stays along the way, but nothing leans into the lens where it stops.
+        const low = R * Math.max(sc.x, sc.y, sc.z) < 0.5;
+        if (low ? R * Math.max(sc.x, sc.y, sc.z) > 0.16 && onSpot(p.x, p.z) : near(p.x, p.z)) {
           inst.setMatrixAt(i, zero);
           changed = true;
         }
@@ -1088,7 +1290,8 @@ export async function buildDescent(
       if (changed) inst.instanceMatrix.needsUpdate = true;
     });
     for (const o of scene.children) {
-      if (own(o) || (o as THREE.Light).isLight || (o as THREE.InstancedMesh).isInstancedMesh) continue;
+      if (own(o) || (o as THREE.Light).isLight || (o as THREE.InstancedMesh).isInstancedMesh)
+        continue;
       if (o.renderOrder === -10 || o.position.lengthSq() === 0) continue;
       if (near(o.position.x, o.position.z)) o.visible = false;
     }
@@ -1105,7 +1308,23 @@ export async function buildDescent(
     ready: Promise.all(pending).then(() => {
       river.clearBed();
       hollow?.clearGround();
-      clearWalk(walk, 0.9, [[beamAt, 1.0], [moundAt, 2.0]]);
+      clearWalk(walk, 0.9, [
+        [beamAt, 1.0],
+        [eye8, 1.7],
+        [eye8.clone().lerp(look8, 0.5), 1.7],
+        [eye9, 1.6],
+        ...[0.2, 0.4, 0.6, 0.8].map((t): [THREE.Vector3, number] => [
+          eye9.clone().lerp(river.at(FALL_S + 2, 1.5), t),
+          1.5,
+        ]),
+      ]);
+      const shape = patches(scene);
+      const tiny = cullTiny(scene);
+      offMirror(scene, river.mirror, 14);
+      cull = (cam) => {
+        shape(cam);
+        tiny(cam);
+      };
     }),
   };
 }
