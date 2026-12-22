@@ -1055,7 +1055,7 @@ html.forest-on .home-forest .finale {
 }
 .credits-list li {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 92px;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 100px;
   gap: 4px 18px;
   align-items: baseline;
   padding: 11px 0;
@@ -1073,7 +1073,6 @@ html.forest-on .home-forest .finale {
   font: 700 11px var(--ui);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  white-space: nowrap;
   text-align: right;
 }
 .credits-made li {
@@ -1083,7 +1082,7 @@ html.forest-on .home-forest .finale {
 }
 @media (max-width: 640px) {
   .credits-list li {
-    grid-template-columns: 1fr 76px;
+    grid-template-columns: minmax(0, 1fr) 100px;
   }
   .credits-by {
     grid-column: 1;
