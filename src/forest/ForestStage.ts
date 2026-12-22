@@ -5,12 +5,15 @@
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { Optics } from "./optics";
 import { buildOpening, type FrameInfo, type Load, type Tier } from "./opening";
 import { buildDescent } from "./descent";
+import { unpatchAir } from "./atmosphere";
 import { TOTAL } from "./layout";
 import { adaptiveResolution } from "@/lib/tier";
+import { FocusPull, Lightning } from "@/lib/moments";
 
 export type StageOptions = {
   tier: Tier;
@@ -19,6 +22,10 @@ export type StageOptions = {
 };
 
 export class ForestStage {
+  /** Key moments (V71): a brief focus pull onto the shot's subject. */
+  readonly focus = new FocusPull();
+  /** Distant lightning at dusk (V71). */
+  readonly lightning = new Lightning();
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(34, 1, 0.01, 900);
@@ -53,7 +60,7 @@ export class ForestStage {
     this.manager.onProgress = (_url, loaded, total) =>
       opts.onProgress?.(loaded / Math.max(1, total));
 
-    const gltfLoader = new GLTFLoader(this.manager);
+    const gltfLoader = new GLTFLoader(this.manager).setMeshoptDecoder(MeshoptDecoder);
     const texLoader = new THREE.TextureLoader(this.manager);
     const hdrLoader = new HDRLoader(this.manager);
     const pmrem = new THREE.PMREMGenerator(this.renderer);
@@ -80,7 +87,9 @@ export class ForestStage {
       async (o) => {
         this.info = o.info;
         const descent = await buildDescent(this.scene, this.camera, load, opts.tier, {
-          treeSpot: o.treeSpot,
+          giantSpot: o.treeSpot,
+          giant: o.giant,
+          sunDir: o.sunDir,
           stand: o.stand,
           understory: o.understory,
         });
@@ -97,7 +106,7 @@ export class ForestStage {
         };
         pmrem.dispose();
         // Compile every shader before the first visible frame (no hitch on the first scroll).
-        this.renderer.compile(this.scene, this.camera);
+        await this.optics.warm(this.scene, this.camera);
       },
     );
   }
@@ -135,6 +144,8 @@ export class ForestStage {
     if (Math.abs(this.target - this.p) < 1e-4) this.p = this.target;
     if (!this.update) return;
     const lens = this.update(this.p, dt, t);
+    this.focus.apply(lens);
+    lens.flash = this.lightning.value();
     if (this.noDof) lens.fNumber = 1e4;
     this.optics.render(this.scene, this.camera, lens, t);
     if (this.info) this.opts.onFrame?.(this.info, this.p);
@@ -160,6 +171,7 @@ export class ForestStage {
     cancelAnimationFrame(this.raf);
     window.removeEventListener("resize", this.resize);
     this.optics.dispose();
+    unpatchAir();
     this.scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (mesh.isMesh) {
