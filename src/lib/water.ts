@@ -34,6 +34,11 @@ export type WaterOptions = {
    * surface then reflects the sky's colour, with the same ripples, depth and soft shore.
    */
   mirror?: boolean;
+  /**
+   * A flow map (forest/flow.ts) instead of one even `flow`: a texture of velocity, foam and chop, and
+   * GLSL for where a point lies on it (`vec2 flowUv(vec2 xz)`).
+   */
+  flowMap?: { texture: { value: THREE.Texture | null }; uvGLSL: string };
 };
 
 const VERT = /* glsl */ `
@@ -66,13 +71,39 @@ float ripples(vec2 p){
        + wn(q * 4.7 + vec2(-uTime * 0.33, uTime * 0.29)) * 0.3
        + wn(q * 11.0 + vec2(uTime * 0.6, uTime * 0.47)) * 0.15;
 }
+#ifdef FLOW_MAP
+uniform sampler2D tFlow; uniform vec3 uFoam;
+vec4 gFlow; vec2 gPhase; float gMix;
+// The pattern is carried along by the water. Left alone it would be drawn out into threads, so two
+// copies take turns: each starts afresh while the other is the one seen.
+float flowRipples(vec2 p){
+  float a = ripples(p - gFlow.xy * gPhase.x); float b = ripples(p + 31.7 - gFlow.xy * gPhase.y);
+  return mix(a, b, gMix);
+}
+float lace(vec2 p){
+  vec2 w = vec2(wn(p * 1.3 + 3.0), wn(p * 1.3 + 19.0)) * 0.9;
+  float a = 1.0 - abs(2.0 * wn(p * 3.4 + w) - 1.0); float b = 1.0 - abs(2.0 * wn(p * 8.7 - w * 2.0) - 1.0);
+  return a * 0.55 + b * 0.3 + wn(p * 23.0) * 0.15;
+}
+#define RIPPLES flowRipples
+#else
+#define RIPPLES ripples
+#endif
 void main() {
   float depth = waterDepth(vWP.xz);
   if (depth <= 0.0) discard;
+#ifdef FLOW_MAP
+  gFlow = texture2D(tFlow, flowUv(vWP.xz));
+  const float TURN = 2.4; float ph = uTime / TURN + wn(vWP.xz * 0.6) * 0.5;
+  gPhase = (fract(vec2(ph, ph + 0.5)) - 0.5) * TURN; gMix = abs(2.0 * fract(ph) - 1.0);
+  float uRippleHere = uRipple * (1.0 + 3.2 * gFlow.w);
+#else
+  float uRippleHere = uRipple;
+#endif
   float e = 0.05;
-  float h0 = ripples(vWP.xz);
-  vec2 g = vec2(ripples(vWP.xz + vec2(e, 0.0)) - h0, ripples(vWP.xz + vec2(0.0, e)) - h0) / e;
-  vec3 N = normalize(vec3(-g.x * uRipple, 1.0, -g.y * uRipple));
+  float h0 = RIPPLES(vWP.xz);
+  vec2 g = vec2(RIPPLES(vWP.xz + vec2(e, 0.0)) - h0, RIPPLES(vWP.xz + vec2(0.0, e)) - h0) / e;
+  vec3 N = normalize(vec3(-g.x * uRippleHere, 1.0, -g.y * uRippleHere));
   vec3 V = normalize(cameraPosition - vWP);
   float cosT = max(dot(N, V), 0.0);
   float F = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);
@@ -92,6 +123,13 @@ void main() {
   // The sun's glint on the ripples.
   vec3 H = normalize(uSunDir + V);
   col += uSunCol * pow(max(dot(N, H), 0.0), 260.0) * 5.0;
+#ifdef FLOW_MAP
+  if (gFlow.z > 0.01) {
+    float l = mix(lace(vWP.xz - gFlow.xy * gPhase.x), lace(vWP.xz + 31.7 - gFlow.xy * gPhase.y), gMix);
+    float f = smoothstep(0.98 - gFlow.z * 0.8, 1.2 - gFlow.z * 0.62, l + 0.08);
+    col = mix(col, uFoam * (0.35 + 0.8 * l), f * 0.85);
+  }
+#endif
   float d = length(cameraPosition - vWP);
   col = mix(col, uFogColor, 1.0 - exp(-uFogDensity * uFogDensity * d * d));
   gl_FragColor = vec4(col, smoothstep(0.0, uShore, depth));
@@ -110,6 +148,8 @@ export type Water = {
     fog?: THREE.Fog | THREE.FogExp2 | null;
     /** What the surface reflects when it has no mirror. */
     sky?: THREE.Color;
+    /** Foam, lit (with a flow map). */
+    foam?: THREE.Color;
   }) => void;
 };
 
@@ -130,7 +170,10 @@ export function makeWater(o: WaterOptions): Water {
     uFogColor: { value: new THREE.Color() },
     uFogDensity: { value: 0 },
     uSky: { value: new THREE.Color() },
+    tFlow: o.flowMap?.texture ?? { value: null },
+    uFoam: { value: new THREE.Color() },
   };
+  const frag = (o.flowMap ? `#define FLOW_MAP\n${o.flowMap.uvGLSL}\n` : "") + FRAG(o.depthGLSL);
   let mesh: THREE.Mesh;
   if (o.mirror === false) {
     uniforms.textureMatrix.value = new THREE.Matrix4() as unknown as null;
@@ -139,7 +182,7 @@ export function makeWater(o: WaterOptions): Water {
       new THREE.ShaderMaterial({
         uniforms,
         vertexShader: VERT,
-        fragmentShader: "#define NO_MIRROR\n" + FRAG(o.depthGLSL),
+        fragmentShader: "#define NO_MIRROR\n" + frag,
       }),
     );
   } else {
@@ -147,7 +190,7 @@ export function makeWater(o: WaterOptions): Water {
       textureWidth: o.size[0],
       textureHeight: o.size[1],
       clipBias: 0.003,
-      shader: { name: "Water", uniforms, vertexShader: VERT, fragmentShader: FRAG(o.depthGLSL) },
+      shader: { name: "Water", uniforms, vertexShader: VERT, fragmentShader: frag },
     });
   }
   const mat = mesh.material as THREE.ShaderMaterial;
@@ -157,11 +200,14 @@ export function makeWater(o: WaterOptions): Water {
   mesh.position.y = o.level;
   mesh.renderOrder = 2;
   const u = mat.uniforms;
+  // (Reflector copies its uniforms: keep the flow map shared, so a later bake reaches it.)
+  if (o.flowMap) u.tFlow = o.flowMap.texture;
   return {
     mesh,
     uniforms: u,
-    update({ time, sunDir, sunCol, floor, deep, fog, sky }) {
+    update({ time, sunDir, sunCol, floor, deep, fog, sky, foam }) {
       u.uTime.value = time;
+      if (foam) (u.uFoam.value as THREE.Color).copy(foam);
       if (sky) (u.uSky.value as THREE.Color).copy(sky);
       (u.uSunDir.value as THREE.Vector3).copy(sunDir);
       (u.uSunCol.value as THREE.Color).copy(sunCol);
