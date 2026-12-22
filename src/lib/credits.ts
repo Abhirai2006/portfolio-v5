@@ -163,6 +163,19 @@ export const CREDIT_GROUPS: CreditGroup[] = [
         licence: "CC0",
       },
       {
+        what: "“Rock Face 01”, “Rock Face 02” and “Rock Face” scans, the waterfall's cliff",
+        by: "Dario Barresi, Rico Cilliers and Greg Zaal (Poly Haven)",
+        url: "https://polyhaven.com/a/rock_face_01",
+        licence: "CC0",
+        note: "Simplified; greyed, wetted and mossed in code.",
+      },
+      {
+        what: "Mossy stones and ferns at the waterfall",
+        by: "Kless Gyzen, Rob Tuytel and Rico Cilliers (Poly Haven)",
+        url: "https://polyhaven.com/a/rock_moss_set_02",
+        licence: "CC0",
+      },
+      {
         what: "“Memories of Stone” (music)",
         by: "Scott Buckley",
         url: "https://www.scottbuckley.com.au/library/memories-of-stone/",
@@ -285,8 +298,8 @@ export const CREDIT_GROUPS: CreditGroup[] = [
 /** Made here, not credited to anyone else. */
 export const MADE_IN_CODE = [
   "The Big Bang, the galaxies and the stars of the cosmos",
-  "The dunes, the desert sky, the Milky Way, the water and the sandstone arch and its ledges",
-  "The clearwing butterflies, the hollow fig, the termites' nest, the canopy, the fireflies, the stream and its waterfall",
+  "The dunes, the desert sky, the Milky Way, the water, the reeds and dune grass, and the sandstone arch and its ledges",
+  "The clearwing butterflies, the hollow fig, the termites' nest, the canopy, the fireflies, the stream and the water of its fall",
   "The frogs' calls, the hummingbird's wings, the singing dune's hum and the other sound effects",
 ];
 
