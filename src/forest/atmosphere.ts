@@ -163,32 +163,26 @@ export function unpatchAir() {
 }
 
 /**
- * A photo sky dome that melts into the mist colour below ~20° of elevation. The photo was taken inside
- * a forest, so above the canopy (`uOpen` 1) it gives way to an open tropical sky: blue overhead, white
- * with moisture at the horizon, fair-weather cumulus. `uDim` darkens it under the trees.
+ * The sky: blue overhead, white with moisture at the horizon, fair-weather cumulus. It is the same sky
+ * from the first frame to the top of the climb (V79: it used to be a photo of a forest on the ground,
+ * whose trees faded away as the camera rose). From the ground the morning mist veils it, thinning
+ * upwards; `uOpen` 1 is the clear view above the canopy. `uDim` darkens it under the trees, and
+ * `uIntensity` brings the night.
  */
-export function skyDome(
-  map: THREE.Texture,
-  fogColor: THREE.Color,
-  rotationY: number,
-  intensity: number,
-) {
-  map.colorSpace = THREE.SRGBColorSpace;
+export function skyDome(fogColor: THREE.Color) {
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
     uniforms: {
-      tSky: { value: map },
       uFog: { value: fogColor },
-      uRot: { value: rotationY },
-      uIntensity: { value: intensity },
+      uIntensity: { value: 1 },
       uOpen: { value: 0 },
       uDim: { value: 1 },
     },
     vertexShader: `varying vec3 vDir; void main(){ vDir = position;
       vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
-    fragmentShader: `uniform sampler2D tSky; uniform vec3 uFog; uniform float uRot; uniform float uIntensity; uniform float uOpen; uniform float uDim; varying vec3 vDir;
+    fragmentShader: `uniform vec3 uFog; uniform float uIntensity; uniform float uOpen; uniform float uDim; varying vec3 vDir;
       float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n2(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -205,15 +199,12 @@ export function skyDome(
       }
       void main(){
         vec3 d = normalize(vDir);
-        float c = cos(uRot), s = sin(uRot);
-        vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
-        vec2 uv = vec2(atan(r.z, r.x) / 6.2831853 + 0.5, asin(clamp(r.y, -1.0, 1.0)) / 3.1415927 + 0.5);
-        vec3 sky = texture2D(tSky, uv).rgb * uIntensity;
         float elev = asin(clamp(d.y, -1.0, 1.0));
-        float mist = 1.0 - smoothstep(0.12, 0.8, elev);
-        vec3 inside = mix(sky, uFog, mist * 0.94);
-        vec3 above = mix(openSky(d), uFog, (1.0 - smoothstep(-0.02, 0.13, elev)) * 0.9);
-        gl_FragColor = vec4(mix(inside, above, uOpen) * uDim, 1.0);
+        vec3 sky = openSky(d) * uIntensity;
+        // Mist: thick along the ground, a bright veil overhead; from above only the horizon is hazy.
+        float veil = mix(0.94 - 0.62 * smoothstep(0.1, 0.95, elev), 0.0, uOpen);
+        float rim = (1.0 - smoothstep(-0.02, 0.13, elev)) * 0.9;
+        gl_FragColor = vec4(mix(sky * uDim, uFog, max(veil, rim)), 1.0);
       }`,
   });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(800, 48, 24), mat);
