@@ -44,7 +44,12 @@ uniform float uTime; uniform float uWind; uniform vec3 uBend; uniform float uHei
 {
   float h = clamp(transformed.y / uHeight, 0.0, 1.2);
   float h2 = h * h;
+  // (Copies of a plant drawn as instances each stand somewhere else, so each moves in its own time.)
+  #ifdef USE_INSTANCING
+  vec3 wp = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+  #else
   vec3 wp = (modelMatrix * vec4(transformed, 1.0)).xyz;
+  #endif
   // Gusts: a few incommensurate sines travelling across the ground (real wind is not periodic).
   float g1 = sin(uTime * 0.9 + wp.x * 0.35 + wp.z * 0.22);
   float g2 = sin(uTime * 1.7 - wp.x * 0.8 + wp.z * 0.5) * 0.5;
