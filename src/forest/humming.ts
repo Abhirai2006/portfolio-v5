@@ -329,7 +329,10 @@ export function buildHummingbird(scene: THREE.Scene, birdG: GLTF, helG: GLTF, op
     scene.add(s);
     flecks.push({ s, base, w: 0.6 + rand() * 1.4, ph: rand() * 6.28 });
   }
-  // A faint shaft of sunlight slanting down behind the flower.
+  // A shaft of sunlight slanting down behind the flower: faint, until the sun breaks through the
+  // canopy as the bird arrives (V71, a key moment), then softening again.
+  const SHAFT = new THREE.Color(1.0, 0.9, 0.68);
+  let shaftColor: THREE.Color | null = null;
   {
     const len = 16;
     const geo = new THREE.CylinderGeometry(0.32, 0.55, len, 24, 1, true);
@@ -339,7 +342,7 @@ export function buildHummingbird(scene: THREE.Scene, birdG: GLTF, helG: GLTF, op
       blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
       fog: false,
-      uniforms: { uColor: { value: new THREE.Color(1.0, 0.9, 0.68).multiplyScalar(0.14) } },
+      uniforms: { uColor: { value: SHAFT.clone().multiplyScalar(0.14) } },
       vertexShader: `varying vec3 vN; varying vec3 vV; varying float vY;
         void main(){ vY = uv.y; vec4 mv = modelViewMatrix * vec4(position, 1.0);
           vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
@@ -355,6 +358,7 @@ export function buildHummingbird(scene: THREE.Scene, birdG: GLTF, helG: GLTF, op
     shaft.quaternion.setFromUnitVectors(up, sun);
     shaft.renderOrder = 2;
     scene.add(shaft);
+    shaftColor = mat.uniforms.uColor.value as THREE.Color;
   }
 
   // ── The hummingbird ────────────────────────────────────────────────────────────
@@ -543,11 +547,14 @@ export function buildHummingbird(scene: THREE.Scene, birdG: GLTF, helG: GLTF, op
     // Leaves move across the sun: the flecks come and go. A glint is a reflection, seen only from
     // near the angle it was cast; from far off (other chapters) they fade.
     const near = smooth(16, 7, opts.camera.position.distanceTo(at));
+    // The sunbeam: breaks through as the bird reaches in, holds while it feeds, eases at the end.
+    const beam = smooth(0.3, 0.48, u) * (1 - smooth(0.85, 1.0, u));
+    shaftColor?.copy(SHAFT).multiplyScalar(0.14 * (1 + 6 * beam));
     for (const fl of flecks) {
       const k = 0.55 + 0.45 * Math.sin(time * fl.w + fl.ph);
       (fl.s.material as THREE.SpriteMaterial).color
         .setRGB(1.0, 0.88, 0.62)
-        .multiplyScalar(fl.base * k * k * near);
+        .multiplyScalar(fl.base * k * k * near * (1 + 0.8 * beam));
       fl.s.visible = near > 0.001;
     }
   }
