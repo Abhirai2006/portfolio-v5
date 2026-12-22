@@ -147,25 +147,20 @@ export async function buildOpening(
   patchGroundMist(sunDir, 2.6, 30, 0.8);
 
   // ── Light and air ──────────────────────────────────────────────────────────────
-  const [env, bg, frogG, anthG, calG, fernG, pachG, floorD, floorN, floorR, mossG] =
-    await Promise.all([
-      load.hdr(BASE + "rainforest_trail_1k.hdr"),
-      load.texture(
-        BASE + (lite ? "rainforest_trail_bg_2k.webp" : "rainforest_trail_bg_4k.webp"),
-        true,
-      ),
-      load.gltf(BASE + "blue_dart_frog.glb"),
-      load.gltf(BASE + "anthurium_botany_01.glb"),
-      load.gltf(BASE + "calathea_orbifolia_01.glb"),
-      load.gltf(BASE + "fern_02.glb"),
-      load.gltf(BASE + "pachira_aquatica_01.glb"),
-      load.texture(BASE + "floor_leaves_diff.webp", true),
-      load.texture(BASE + "floor_leaves_nor.webp"),
-      load.texture(BASE + "floor_leaves_rough.webp"),
-      load.gltf(BASE + "moss_01.glb"),
-    ]);
+  const [env, frogG, anthG, calG, fernG, pachG, floorD, floorN, floorR, mossG] = await Promise.all([
+    load.hdr(BASE + "rainforest_trail_1k.hdr"),
+    load.gltf(BASE + "blue_dart_frog.glb"),
+    load.gltf(BASE + "anthurium_botany_01.glb"),
+    load.gltf(BASE + "calathea_orbifolia_01.glb"),
+    load.gltf(BASE + "fern_02.glb"),
+    load.gltf(BASE + "pachira_aquatica_01.glb"),
+    load.texture(BASE + "floor_leaves_diff.webp", true),
+    load.texture(BASE + "floor_leaves_nor.webp"),
+    load.texture(BASE + "floor_leaves_rough.webp"),
+    load.gltf(BASE + "moss_01.glb"),
+  ]);
   const mistColor = new THREE.Color(0x98ab95);
-  scene.add(skyDome(bg, mistColor, 1.9, 0.72));
+  scene.add(skyDome(mistColor));
   scene.environment = env;
   scene.environmentIntensity = 0.75;
   scene.environmentRotation.set(0, 1.9, 0);
