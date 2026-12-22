@@ -9,6 +9,7 @@
  * sandstone here. The ledges follow the sand's own height (dunes.ts), so the rock surfaces where the
  * sand thins out and dips under it elsewhere.
  */
+import { thinned } from "@/forest/economy";
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { duneHeight, GLSL_HEIGHT } from "./dunes";
@@ -207,7 +208,13 @@ export function buildPlateau(
       });
     });
   }
-  const mats: THREE.Matrix4[][] = parts.map(() => []);
+  // Each scan has about ten thousand triangles: a boulder keeps enough of them to look at from near,
+  // a pebble a few hundred.
+  const [BIG, SMALL] = opts.lite ? [0.22, 0.03] : [0.45, 0.06];
+  const mats: { big: THREE.Matrix4[]; small: THREE.Matrix4[] }[] = parts.map(() => ({
+    big: [],
+    small: [],
+  }));
   const N = opts.lite ? 110 : 230;
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
@@ -224,7 +231,7 @@ export function buildPlateau(
     const y = Math.max(duneHeight(x, z), near ? ledgeHeight(x, z) : -Infinity);
     q.setFromEuler(e.set((rand() - 0.5) * 0.5, rand() * Math.PI * 2, (rand() - 0.5) * 0.5));
     const k = Math.floor(rand() * parts.length);
-    mats[k].push(
+    mats[k][size > 0.45 ? "big" : "small"].push(
       new THREE.Matrix4()
         .compose(
           new THREE.Vector3(x, y - size * 0.16, z),
@@ -235,11 +242,17 @@ export function buildPlateau(
     );
   }
   parts.forEach((p, k) => {
-    if (!mats[k].length) return;
-    const inst = new THREE.InstancedMesh(p.geo, p.mat, mats[k].length);
-    mats[k].forEach((m, i) => inst.setMatrixAt(i, m));
-    inst.castShadow = inst.receiveShadow = true;
-    inst.frustumCulled = false;
-    scene.add(inst);
+    for (const [of, ratio] of [
+      [mats[k].big, BIG],
+      [mats[k].small, SMALL],
+    ] as const) {
+      if (!of.length) continue;
+      const inst = new THREE.InstancedMesh(thinned(p.geo, ratio), p.mat, of.length);
+      of.forEach((m, i) => inst.setMatrixAt(i, m));
+      // (With its bounds known, it costs nothing in the sun's shadow map unless the lens is near.)
+      inst.computeBoundingSphere();
+      inst.castShadow = inst.receiveShadow = true;
+      scene.add(inst);
+    }
   });
 }
