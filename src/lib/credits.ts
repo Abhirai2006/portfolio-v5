@@ -21,6 +21,24 @@ export const CREDIT_GROUPS: CreditGroup[] = [
     title: "The cosmos (home)",
     items: [
       {
+        what: "Distant boom (recording), at the Big Bang",
+        by: "Qvantor",
+        url: "https://freesound.org/people/Qvantor/sounds/879260/",
+        licence: "CC0",
+      },
+      {
+        what: "Movie swell (recording), at the Big Bang",
+        by: "jordivburgel",
+        url: "https://freesound.org/people/jordivburgel/sounds/218524/",
+        licence: "CC0",
+      },
+      {
+        what: "Light whoosh (recording), diving into a world",
+        by: "xkeril",
+        url: "https://freesound.org/people/xkeril/sounds/701104/",
+        licence: "CC0",
+      },
+      {
         what: "“Penumbra” (music)",
         by: "Scott Buckley",
         url: "https://www.scottbuckley.com.au/library/penumbra/",
@@ -38,6 +56,18 @@ export const CREDIT_GROUPS: CreditGroup[] = [
     title: "The Amazon",
     intro: "3D models resized and recompressed for the web.",
     items: [
+      {
+        what: "A water drop (recording), the frog landing",
+        by: "mattfinarelli",
+        url: "https://freesound.org/people/mattfinarelli/sounds/533146/",
+        licence: "CC0",
+      },
+      {
+        what: "Distant thunder (recording), at dusk",
+        by: "Fission9",
+        url: "https://freesound.org/people/Fission9/sounds/581125/",
+        licence: "CC0",
+      },
       {
         what: "Blue poison-dart frog",
         by: "Thomas Flynn",
@@ -67,17 +97,12 @@ export const CREDIT_GROUPS: CreditGroup[] = [
         by: "Animal Animator",
         url: sk("hummingbird-rigged-6-animations-open-bill-d9b448ac1025485e843d54bebf35390a"),
         licence: "CC BY 4.0",
+        note: "Throat recoloured green, like the Amazon's emerald hummingbirds.",
       },
       {
         what: "Heliconia",
         by: "Meownster",
         url: sk("heliconia-rostrata-bb7240aecc774cd388304b59dcdc7cdb"),
-        licence: "CC BY 4.0",
-      },
-      {
-        what: "Earth mound",
-        by: "Chaitanya Krishnan",
-        url: sk("termite-mound-1479964b7e2a4190b107a0d2e0bc2cf8"),
         licence: "CC BY 4.0",
       },
       {
@@ -99,18 +124,6 @@ export const CREDIT_GROUPS: CreditGroup[] = [
         licence: "CC BY 4.0",
       },
       {
-        what: "Mango tree",
-        by: "stealth86",
-        url: sk("mango-tree-4b186052228d43d8b3fbb63213677de8"),
-        licence: "CC BY 4.0",
-      },
-      {
-        what: "Old tree",
-        by: "gelmi.com.br",
-        url: sk("old-tree-5793911821d04f73926ac4ab1d46727a"),
-        licence: "CC BY 4.0",
-      },
-      {
         what: "Jungle tree",
         by: "gelmi.com.br",
         url: sk("jungle-tree-b760147faadf41eabb2bb6cb85274d8a"),
@@ -123,12 +136,6 @@ export const CREDIT_GROUPS: CreditGroup[] = [
         licence: "CC BY 4.0",
       },
       {
-        what: "Vines",
-        by: "iGauravRajput",
-        url: sk("vine-branch-plants-3d-model-free-80957507d8274fa7a826a0aad0355590"),
-        licence: "CC BY 4.0",
-      },
-      {
         what: "Mossy branch scan",
         by: "ScanForgeFAB",
         url: sk(
@@ -137,13 +144,20 @@ export const CREDIT_GROUPS: CreditGroup[] = [
         licence: "CC BY 4.0",
       },
       {
-        what: "Pit viper and tree frog scans",
+        what: "Tiger striped leaf frog scan",
+        by: "Peter Linejung",
+        url: sk("tiger-striped-leaf-frog-6b65920cb9244bca9dedd625820e249b"),
+        licence: "CC BY 4.0",
+        note: "Taken off its branch and set on stems drawn in code.",
+      },
+      {
+        what: "Pit viper scan",
         by: "ffish.asia / floraZia.com",
         url: sk("cc0-japanese-pit-viper-5ba0e26d08aa4228bcfee60d0c63cf6a"),
         licence: "CC0",
       },
       {
-        what: "Plants, bark, forest floor and sky",
+        what: "Plants, bark, rock, mud, forest floor and sky",
         by: "Poly Haven",
         url: "https://polyhaven.com/",
         licence: "CC0",
@@ -161,6 +175,12 @@ export const CREDIT_GROUPS: CreditGroup[] = [
         licence: "CC0",
       },
       {
+        what: "Waterfall on the Rorota trail, French Guiana (recording)",
+        by: "Felix Blume",
+        url: "https://freesound.org/people/felix.blume/sounds/868968/",
+        licence: "CC0",
+      },
+      {
         what: "Night at the Nouragues station, French Guiana (recording)",
         by: "Clément Baudet",
         url: "https://freesound.org/people/Cl%C3%A9ment_Baudet/sounds/871624/",
@@ -172,6 +192,18 @@ export const CREDIT_GROUPS: CreditGroup[] = [
     title: "The Sahara",
     intro: "3D models resized and recompressed for the web.",
     items: [
+      {
+        what: "Camel grunt (field recording)",
+        by: "craigsmith",
+        url: "https://freesound.org/people/craigsmith/sounds/437937/",
+        licence: "CC0",
+      },
+      {
+        what: "Shimmer glass (recording), the shooting star",
+        by: "Dasgoat",
+        url: "https://freesound.org/people/Dasgoat/sounds/361704/",
+        licence: "CC0",
+      },
       {
         what: "Fennec fox (animated)",
         by: "animalanimator.com",
@@ -210,6 +242,19 @@ export const CREDIT_GROUPS: CreditGroup[] = [
         licence: "CC0",
       },
       {
+        what: "Sandstone outcrop scan, round the arch",
+        by: "GoochFauxRock",
+        url: sk("sandstone-mesa-megascan-4dd149fe9b094675b5b4036df830665e"),
+        licence: "CC BY 4.0",
+        note: "Simplified, and set into the sand in several sizes.",
+      },
+      {
+        what: "Boulder and stone scans, from the Namaqualand set",
+        by: "Poly Haven",
+        url: "https://polyhaven.com/a/namaqualand_boulder_02",
+        licence: "CC0",
+      },
+      {
         what: "Date palm",
         by: "evolveduk",
         url: sk("date-palm-11acf710e6c149daa8d6fb8cdc5d087f"),
@@ -240,8 +285,8 @@ export const CREDIT_GROUPS: CreditGroup[] = [
 /** Made here, not credited to anyone else. */
 export const MADE_IN_CODE = [
   "The Big Bang, the galaxies and the stars of the cosmos",
-  "The dunes, the desert sky, the Milky Way, the water and the shape of the sandstone arch",
-  "The glasswing butterflies, the fig's hollow, the fireflies and the forest stream",
+  "The dunes, the desert sky, the Milky Way, the water and the sandstone arch and its ledges",
+  "The clearwing butterflies, the hollow fig, the termites' nest, the canopy, the fireflies, the stream and its waterfall",
   "The frogs' calls, the hummingbird's wings, the singing dune's hum and the other sound effects",
 ];
 
