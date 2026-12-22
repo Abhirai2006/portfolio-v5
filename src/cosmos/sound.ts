@@ -1,3 +1,4 @@
+import { MomentAudio } from "@/lib/moments";
 /**
  * Sound of the cosmos (V36–V39). Music: "Penumbra" by Scott Buckley (CC BY 4.0), streamed only once
  * the visitor turns sound on. Effects: made here with Web Audio, driven by the same scroll value c
@@ -65,6 +66,7 @@ const MUSIC_GAIN = 1.25;
 const MASTER = 0.82;
 
 export class CosmosSound {
+  readonly moments: MomentAudio;
   readonly ctx: BaseAudioContext;
   private master: GainNode;
   private music: HTMLAudioElement | null = null;
@@ -101,16 +103,19 @@ export class CosmosSound {
     const ctx = this.ctx;
 
     // Master: a gentle limiter so the boom never clips, then the mute control.
-    const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -6;
-    limiter.knee.value = 8;
-    limiter.ratio.value = 6;
-    limiter.attack.value = 0.003;
-    limiter.release.value = 0.25;
+    const out = ctx.createDynamicsCompressor();
+    out.threshold.value = -6;
+    out.knee.value = 8;
+    out.ratio.value = 6;
+    out.attack.value = 0.003;
+    out.release.value = 0.25;
     this.master = ctx.createGain();
     this.master.gain.value = 0;
     this.master.gain.setTargetAtTime(MASTER, ctx.currentTime, 0.6);
-    limiter.connect(this.master).connect(ctx.destination);
+    out.connect(this.master).connect(ctx.destination);
+    // Key moments (V71): the world plays through the moment bus, so a moment can hush it.
+    this.moments = new MomentAudio(ctx, out, ["boom", "whoosh", "swell"]);
+    const limiter = this.moments.bus;
 
     const verb = ctx.createConvolver();
     verb.buffer = impulse(ctx, 6, 3.2);
