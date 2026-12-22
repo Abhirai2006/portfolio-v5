@@ -10,7 +10,9 @@ import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { Optics } from "./optics";
 import { buildOpening, type FrameInfo, type Load, type Tier } from "./opening";
 import { buildDescent } from "./descent";
-import { unpatchAir } from "./atmosphere";
+import { airLightGLSL, unpatchAir } from "./atmosphere";
+import { makeBeams } from "@/lib/air";
+import { aimShadow, restoreShadows, softShadows } from "@/lib/shadows";
 import { TOTAL } from "./layout";
 import { adaptiveResolution } from "@/lib/tier";
 import { FocusPull, Lightning } from "@/lib/moments";
@@ -54,9 +56,9 @@ export class ForestStage {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, lite ? 1 : 1.25));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.optics = new Optics(this.renderer, lite ? 20 : 44, lite ? 14 : 26, lite ? 0 : 4);
+    softShadows(this.renderer, lite);
+    const optics = new Optics(this.renderer, lite ? 20 : 44, lite ? 14 : 26, lite ? 0 : 4, lite);
+    this.optics = optics;
     this.manager.onProgress = (_url, loaded, total) =>
       opts.onProgress?.(loaded / Math.max(1, total));
 
@@ -92,13 +94,29 @@ export class ForestStage {
           sunDir: o.sunDir,
           stand: o.stand,
           understory: o.understory,
+          air: optics.air.scene,
         });
+        const beams = makeBeams({
+          lightGLSL: airLightGLSL(o.sunDir),
+          reach: 44,
+          steps: lite ? 9 : 24,
+        });
+        optics.air.volume = beams.mat;
+        const sun = this.scene.children.find(
+          (c) => (c as THREE.DirectionalLight).isDirectionalLight,
+        ) as THREE.DirectionalLight;
+        const ahead = new THREE.Vector3();
         // Chapters 01–02 load with the opening: nothing appears later out of nowhere.
         await descent.ready;
         // The opening runs its physics all the way; past it, the descent takes the camera.
         this.update = (p, dt, t) => {
           const lens = o.update(Math.min(p, 1), dt, t);
           descent.update(p, t, lens);
+          // The sun's shadows fall wherever the lens is looking, as finely as the subject is close.
+          const half = Math.min(15, Math.max(1.5, lens.focus * 1.15));
+          this.camera.getWorldDirection(ahead).multiplyScalar(Math.min(lens.focus, half * 0.95));
+          aimShadow(sun, o.sunDir, ahead.add(this.camera.position), half, 30, lite);
+          beams.update(this.camera, o.sunDir, sun.color, descent.beams());
           o.info.stray = descent.stray();
           o.info.slow = descent.slow();
           o.info.frogNotes = descent.frogNotes();
@@ -172,6 +190,7 @@ export class ForestStage {
     window.removeEventListener("resize", this.resize);
     this.optics.dispose();
     unpatchAir();
+    restoreShadows();
     this.scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (mesh.isMesh) {
