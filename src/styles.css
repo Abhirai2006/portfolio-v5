@@ -1102,47 +1102,31 @@ html.forest-on .home-forest .finale {
   color: var(--text);
 }
 
-/* ------------------------------------------------------------------ impact frames (V67) */
-/* Above everything on the page, below nothing: a split-second layer (lib/impact.ts). */
-.impact {
+/* ------------------------------------------------------------------ key moments (V71) */
+/* Cinema bars: black bars to a 2.39:1 frame (at least 7% of the height on tall screens), sliding in for
+   the Big Bang and the dive into a world (lib/moments.ts). Above the scene and its words. */
+.cinema-bars {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 60;
   pointer-events: none;
 }
-[data-impact="1"] {
-  filter: invert(1) grayscale(1) contrast(2.2);
-}
-[data-impact="2"] {
-  filter: grayscale(1) contrast(6) brightness(1.15);
-}
-[data-impact="3"] {
-  filter: grayscale(0.6) contrast(1.8);
-}
-/* Speed lines: thin black wedges radiating from the point of impact, clear around it. */
-.impact-lines {
+.cinema-bars i {
   position: absolute;
-  inset: -20%;
-  opacity: 0;
-  background: repeating-conic-gradient(
-    from 0deg at var(--ix) var(--iy),
-    rgb(0 0 0 / 0.9) 0deg 0.7deg,
-    transparent 0.7deg 3.1deg,
-    rgb(0 0 0 / 0.7) 3.1deg 3.5deg,
-    transparent 3.5deg 7.3deg
-  );
-  -webkit-mask: radial-gradient(circle at var(--ix) var(--iy), transparent 0 14%, #000 42%);
-  mask: radial-gradient(circle at var(--ix) var(--iy), transparent 0 14%, #000 42%);
+  left: 0;
+  right: 0;
+  height: max(7vh, calc((100vh - 100vw / 2.39) / 2));
+  background: #000;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.impact[data-f="2"] .impact-lines {
-  opacity: 1;
+.cinema-bars i:first-child {
+  top: 0;
+  transform: translateY(-100%);
 }
-.impact[data-f="3"] .impact-lines {
-  opacity: 0.35;
-  transform: scale(1.06);
+.cinema-bars i:last-child {
+  bottom: 0;
+  transform: translateY(100%);
 }
-@media (prefers-reduced-motion: reduce) {
-  .impact {
-    display: none;
-  }
+.cinema-bars.is-on i {
+  transform: none;
 }
