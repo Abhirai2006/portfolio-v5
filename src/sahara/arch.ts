@@ -24,7 +24,12 @@ function bumps(x: number, y: number, z: number) {
 
 /** Real rock on a drawn shape: Poly Haven's "Cliff Side" photo-scan (CC0), 1.83 m across, laid on in
  *  world space from three sides (triplanar), so it needs no UVs and never stretches over the curve. */
-export type RockMaps = { diff: THREE.Texture; nor: THREE.Texture; arm: THREE.Texture };
+export type RockMaps = {
+  diff: THREE.Texture;
+  nor: THREE.Texture;
+  arm: THREE.Texture;
+  disp: THREE.Texture;
+};
 const ROCK_METRES = 1.83;
 
 const STONE_GLSL = /* glsl */ `
@@ -39,7 +44,8 @@ vec4 tri(sampler2D t, vec3 p, vec3 w){
 }
 `;
 
-export function stoneMaterial(rock: RockMaps, sandy = false) {
+/** `bump`: how far the scan's height map pushes the surface in and out, metres (displacement, V77). */
+export function stoneMaterial(rock: RockMaps, sandy = false, bump = 0) {
   const mat = new THREE.MeshStandardMaterial({
     color: "#ffffff",
     roughness: 1,
@@ -49,8 +55,27 @@ export function stoneMaterial(rock: RockMaps, sandy = false) {
     sh.uniforms.rockDiff = { value: rock.diff };
     sh.uniforms.rockNor = { value: rock.nor };
     sh.uniforms.rockArm = { value: rock.arm };
+    sh.uniforms.rockDisp = { value: rock.disp };
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vWP;\nvarying vec3 vWN;")
+      .replace(
+        "#include <common>",
+        "#include <common>\nvarying vec3 vWP;\nvarying vec3 vWN;\nuniform sampler2D rockDisp;",
+      )
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>${
+          bump
+            ? `
+{
+  // Displacement from the scan's height map, laid on from three sides like its colours.
+  vec3 dw = pow(abs(normalize(mat3(modelMatrix) * objectNormal)), vec3(4.0)); dw /= dw.x + dw.y + dw.z;
+  vec3 dp = (modelMatrix * vec4(position, 1.0)).xyz / ${ROCK_METRES.toFixed(2)};
+  float dh = texture2D(rockDisp, dp.zy).r * dw.x + texture2D(rockDisp, dp.xz).r * dw.y + texture2D(rockDisp, dp.xy).r * dw.z;
+  transformed += objectNormal * (dh - 0.5) * ${bump.toFixed(3)};
+}`
+            : ""
+        }`,
+      )
       .replace(
         "#include <worldpos_vertex>",
         "#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvWN = normalize(mat3(modelMatrix) * objectNormal);",
@@ -106,6 +131,8 @@ vec3 rArm = tri(rockArm, rp, rw).rgb;
 }`,
       );
   };
+  // (three.js shares programs by the hook's text, which is the same for each kind here.)
+  mat.customProgramCacheKey = () => `sahara-stone-${sandy}-${bump}`;
   return mat;
 }
 
@@ -175,7 +202,7 @@ export function buildArch(scene: THREE.Scene, { lite, rock }: { lite: boolean; r
   tube.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   tube.setIndex(idx);
   tube.computeVertexNormals();
-  const stone = stoneMaterial(rock);
+  const stone = stoneMaterial(rock, false, lite ? 0 : 0.16);
   const arch = new THREE.Mesh(tube, stone);
   arch.castShadow = true;
   arch.receiveShadow = true;
