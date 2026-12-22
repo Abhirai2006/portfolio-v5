@@ -12,7 +12,12 @@ import * as THREE from "three";
 import { airUniforms } from "@/forest/optics";
 
 const VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
-const RAY = /* glsl */ `
+/** Cloud all round the lens is never one flat white: soft shapes drift through it (1 is its mean light). */
+export const PUFFS_GLSL = /* glsl */ `
+float pfH(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float pfN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(pfH(i), pfH(i + vec3(1,0,0)), f.x), mix(pfH(i + vec3(0,1,0)), pfH(i + vec3(1,1,0)), f.x), f.y), mix(mix(pfH(i + vec3(0,0,1)), pfH(i + vec3(1,0,1)), f.x), mix(pfH(i + vec3(0,1,1)), pfH(i + vec3(1,1,1)), f.x), f.y), f.z); }
+float puffs(vec3 d, float t){ vec3 q = d * vec3(2.2, 3.4, 2.2) + vec3(t * 0.21, -t * 0.34, t * 0.09); float n = pfN(q) * 0.55 + pfN(q * 2.3 + 4.0) * 0.3 + pfN(q * 5.1 + 9.0) * 0.15; return 0.74 + 0.52 * smoothstep(0.25, 0.75, n); }`;
+export const RAY = /* glsl */ `
 uniform vec2 uAirRes;
 #include <packing>
 uniform sampler2D tDepth; uniform float uNear, uFar; uniform vec2 uTan; uniform mat3 uTurn; uniform vec3 uEye;
@@ -23,7 +28,7 @@ vec3 ray(){ return uTurn * vec3((vUv * 2.0 - 1.0) * uTan, -1.0); } // one metre 
 // Small drops and dust throw light mostly forwards: beams and haze glow looking towards the sun.
 float phase(float c, float g){ return (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5); }`;
 
-const base = () => ({
+export const base = () => ({
   ...airUniforms,
   uTan: { value: new THREE.Vector2(1, 1) },
   uTurn: { value: new THREE.Matrix3() },
@@ -31,14 +36,14 @@ const base = () => ({
   uSunDir: { value: new THREE.Vector3(0, 1, 0) },
   uColor: { value: new THREE.Color() },
 });
-function aim(u: ReturnType<typeof base>, camera: THREE.PerspectiveCamera) {
+export function aim(u: ReturnType<typeof base>, camera: THREE.PerspectiveCamera) {
   camera.updateMatrixWorld();
   const t = Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()) / 2);
   u.uTan.value.set(t * camera.aspect, t);
   u.uTurn.value.setFromMatrix4(camera.matrixWorld);
   u.uEye.value.setFromMatrixPosition(camera.matrixWorld);
 }
-const material = (uniforms: Record<string, THREE.IUniform>, fragmentShader: string) =>
+export const material = (uniforms: Record<string, THREE.IUniform>, fragmentShader: string) =>
   new THREE.ShaderMaterial({
     uniforms,
     vertexShader: VERT,
@@ -48,8 +53,14 @@ const material = (uniforms: Record<string, THREE.IUniform>, fragmentShader: stri
     blending: THREE.NoBlending,
   });
 
-export function makeBeams(o: { lightGLSL: string; reach: number; steps: number }) {
-  const u = { ...base(), uStrength: { value: 0 } };
+export function makeBeams(o: {
+  lightGLSL: string;
+  reach: number;
+  steps: number;
+  /** Whatever the pattern reads (the reef's comes from its caustics). */
+  uniforms?: Record<string, THREE.IUniform>;
+}) {
+  const u = { ...base(), ...o.uniforms, uStrength: { value: 0 } };
   const mat = material(
     u,
     `${RAY} uniform float uStrength; ${o.lightGLSL}
