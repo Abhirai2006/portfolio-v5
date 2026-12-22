@@ -40,6 +40,8 @@ export class ForestStage {
   private info: FrameInfo | null = null;
   private manager = new THREE.LoadingManager();
   private disposed = false;
+  /** Frames are drawn this much smaller than the screen (lib/taa.ts makes the full picture). */
+  private scale = 1;
   ready: Promise<void>;
   private noDof = typeof location !== "undefined" && /dof=off/.test(location.search);
 
@@ -48,6 +50,7 @@ export class ForestStage {
     private opts: StageOptions,
   ) {
     const lite = opts.tier === "lite";
+    this.scale = lite ? 0.75 : 1;
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: false,
@@ -136,10 +139,14 @@ export class ForestStage {
 
   start() {
     // A slow GPU gets a lower drawing resolution rather than a stuttering page (V56).
-    const adapt = adaptiveResolution(this.renderer.getPixelRatio(), (r) => {
-      this.renderer.setPixelRatio(r);
-      this.resize();
-    });
+    const adapt = adaptiveResolution(
+      this.scale,
+      (r) => {
+        this.scale = r;
+        this.resize();
+      },
+      0.5,
+    );
     let last = performance.now();
     const loop = () => {
       if (this.disposed) return;
@@ -172,14 +179,15 @@ export class ForestStage {
   /** Jump straight to a progress value (no easing): used when the page loads mid-scroll. */
   snap(p: number) {
     this.target = this.p = Math.min(TOTAL, Math.max(0, p));
+    this.optics.cut();
   }
 
   private resize = () => {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h, false);
-    const pr = this.renderer.getPixelRatio();
-    this.optics.setSize(Math.round(w * pr), Math.round(h * pr));
+    const { width: W, height: H } = this.canvas;
+    this.optics.setSize(Math.round(W * this.scale), Math.round(H * this.scale), W, H);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   };
