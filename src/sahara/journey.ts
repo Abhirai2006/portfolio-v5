@@ -32,73 +32,73 @@ export const POSES: Pose[] = [
   { eye: [184, 7, 1.6], look: [169.2, 12, 0.7], fov: 40, fNumber: 8 },
   // 01 dawn: low beside the fox at the brink, the drop and the western sky behind it.
   {
-    eye: [171.1, 11.4, 0.2],
-    look: [169.1, 12.35, 0.17],
-    fov: 30,
+    eye: [170.5, 11.55, 0.2],
+    look: [169.05, 12.3, 0.29],
+    fov: 28,
     fNumber: 2.8,
-    narrow: { eye: [171.6, 11.2, 0.5], look: [169.0, 12.0, 0.12], fov: 38 },
+    narrow: { eye: [170.9, 11.35, 0.3], look: [169.0, 12.02, 0.1], fov: 40 },
   },
   // 02 early morning: on the flat to the west, north of the jerboa's way home, so it hops left to
   // right towards its burrow (the sun from behind on the left).
   {
-    eye: [118.42, 19.7, 0.12],
-    look: [118.52, 22.0, 0.05],
-    fov: 40,
+    eye: [118.08, 20.55, 0.1],
+    look: [118.22, 22.0, 0.06],
+    fov: 36,
     fNumber: 3.5,
     narrow: { eye: [118.17, 19.9, 0.16], look: [117.89, 21.9, 0.03], fov: 44 },
   },
   // 03 morning: on a low crest, looking west down into a corridor; the caravan walks north (right).
   {
-    eye: [96, 50, 1.7],
-    look: [66, 60, 1.0],
-    fov: 32,
+    eye: [96, 50, 1.25],
+    look: [66, 56.2, 1.3],
+    fov: 27,
     fNumber: 8,
-    narrow: { eye: [100, 46, 2.2], look: [66, 52, 1.0], fov: 40 },
+    narrow: { eye: [98, 47, 1.9], look: [66, 51.2, -1.6], fov: 38 },
   },
   // 04 late morning: below a 16 m slip face, looking up it; the tongues of sand to the right.
   {
     eye: [-42.3, -5.5, 1.6],
-    look: [-32.0, -24.5, -1.5],
-    fov: 46,
+    look: [-36.4, -26.8, -1.2],
+    fov: 42,
     fNumber: 8,
     narrow: { eye: [-45, -1.8, 1.8], look: [-29.5, -24, 1.0], fov: 52 },
   },
   // 05 noon: macro, on the flat to the north, looking north (the sun behind); the beetle rolls east.
   {
-    eye: [-70.05, -23.42, 0.07],
-    look: [-70.0, -24.0, 0.025],
+    eye: [-69.98, -23.64, 0.042],
+    look: [-69.955, -24.0, 0.012],
     fov: 34,
     fNumber: 3.5,
-    narrow: { eye: [-69.95, -22.9, 0.12], look: [-69.95, -24.0, -0.045], fov: 40 },
+    narrow: { eye: [-69.88, -23.46, 0.075], look: [-69.88, -24.0, -0.045], fov: 38 },
   },
   // 06 afternoon: the arch ahead, on the way to the oasis (the walk goes through it).
   {
     eye: [-98, -22, 1.6],
-    look: [-107.2, -12.2, 3.2],
-    fov: 42,
+    look: [-106.3, -11.4, 3.2],
+    fov: 46,
     fNumber: 8,
     narrow: { eye: [-96, -24, 1.8], look: [-108.8, -11.6, 3.4], fov: 50 },
   },
   // 07 late afternoon: through the arch to the oasis; from a little above, so the eye sees into the
   // clear pool, the low sun beyond the palms.
   {
-    eye: [-154.5, 33.5, 3.0],
-    look: [-163.0, 38.5, 0.0],
-    fov: 40,
+    eye: [-154.5, 33.5, 2.2],
+    look: [-167.0, 40.0, 1.0],
+    fov: 46,
     fNumber: 5.6,
-    narrow: { eye: [-152.5, 33.8, 3.2], look: [-165, 34.5, 0.0], fov: 46 },
+    narrow: { eye: [-152.5, 33.8, 2.6], look: [-166, 36.5, 0.6], fov: 52 },
   },
   // 08 sunset: back from the pool, still looking west: the ruined ksar beyond the water, dark against
   // the glow, palms either side. The walk stays east of the ruin, on the side the scan photographed.
   {
     eye: [-149, 31, 1.7],
-    look: [-190, 28.6, 2.2],
-    fov: 30,
+    look: [-190, 32.0, 3.0],
+    fov: 26,
     fNumber: 8,
     narrow: { eye: [-147, 26.5, 2.0], look: [-190, 26.8, 2.2], fov: 40 },
   },
   // 09 dusk: back up on the big dune's crest, the basin and the afterglow to the west.
-  { eye: [-74, 30, 1.7], look: [-140, 32, 6], fov: 50, fNumber: 11 },
+  { eye: [-74, 30, 1.7], look: [-140, 32, 14], fov: 50, fNumber: 11 },
   // The finale: night, looking up at the Milky Way's core in the south-west, where it stands then.
   { eye: [-75, 30, 1.6], look: [-95, 47, 15], fov: 62, fNumber: 16 },
 ];
