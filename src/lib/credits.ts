@@ -8,7 +8,7 @@ export type Credit = {
   what: string;
   by: string;
   url: string;
-  licence: "CC BY 4.0" | "CC0";
+  licence: "CC BY 4.0" | "CC0" | "Copernicus Sentinel" | "Copernicus DEM";
   /** Anything we changed or should say. */
   note?: string;
 };
@@ -294,6 +294,289 @@ export const CREDIT_GROUPS: CreditGroup[] = [
       },
     ],
   },
+  {
+    title: "The Great Barrier Reef",
+    intro:
+      "3D models cut from their stands, resized and recompressed for the web. The museum corals are bare skeletons; their living colours were added here.",
+    items: [
+      {
+        what: "Flatback sea turtle",
+        by: "DigitalLife3D",
+        url: sk("model-53a-flatback-sea-turtle-442372b7f02b4730882d41d959726156"),
+        licence: "CC BY 4.0",
+        note: "Its swimming was added here.",
+      },
+      {
+        what: "Longlegged spiny lobster, Panulirus longipes (museum scan)",
+        by: "The Smithsonian Institution",
+        url: sk("panulirus-longipes-d7cc2b585ad943ef81274e014e6f745b"),
+        licence: "CC0",
+      },
+      {
+        what: "Bigeye trevally (scan)",
+        by: "ffish.asia / floraZia.com",
+        url: sk("cc0-bigeye-trevally-c-sexfasciatus-cad0abfc668e4e3486e930491ac0d840"),
+        licence: "CC0",
+        note: "Rebuilt as a light model, swimming.",
+      },
+      {
+        what: "Marr's fusilier (scan)",
+        by: "ffish.asia / floraZia.com",
+        url: sk("cc0-marrs-fusilier-pterocaesio-marri-92f1087e0876429ab90283351ffe7c7b"),
+        licence: "CC0",
+        note: "Rebuilt as a light model, swimming.",
+      },
+      {
+        what: "Goniastrea favulus, the coral up close (museum scan)",
+        by: "The Smithsonian Institution",
+        url: sk("goniastrea-favulus-526ede8a83f943ee868d6991a6d5a533"),
+        licence: "CC0",
+      },
+      {
+        what: "Seriatopora hystrix (museum scan)",
+        by: "The Smithsonian Institution",
+        url: sk("seriatopora-hystrix-b6be88ce19e14e5bb038918d111430d5"),
+        licence: "CC0",
+      },
+      {
+        what: "Pocillopora damicornis (museum scan)",
+        by: "The Smithsonian Institution",
+        url: sk("pocillopora-damicornis-925b1db06f1d407f8bbca23d91031049"),
+        licence: "CC0",
+      },
+      {
+        what: "Acropora valenciennesi (museum scan)",
+        by: "The Smithsonian Institution",
+        url: sk("acropora-valenciennesi-ad2212f48b0047809101354d096a8302"),
+        licence: "CC0",
+      },
+      {
+        what: "Madrepora formosa (museum scan)",
+        by: "The Smithsonian Institution",
+        url: sk("madrepora-formosa-a45268ba13fd4397b40a1c36f1554c7c"),
+        licence: "CC0",
+      },
+      {
+        what: "Porites lobata (museum scan)",
+        by: "The Smithsonian Institution",
+        url: sk("porites-lobata-4937f33d2ee04d8a97f6fa081bc02ccb"),
+        licence: "CC0",
+      },
+      {
+        what: "Table coral, Acropora no. 8 (scan)",
+        by: "renataferrari",
+        url: sk("tabulate-acropora-spp-8-2014-1364b7bac06544f6972d7b81b5b87542"),
+        licence: "CC BY 4.0",
+      },
+      {
+        what: "Table coral, Acropora no. 12 (scan)",
+        by: "renataferrari",
+        url: sk("tabulate-acropora-spp-12-2015-9e54ccc0d5ff48e0aa7849fc44d02e11"),
+        licence: "CC BY 4.0",
+      },
+      {
+        what: "Purple finger coral, “Coral A2-7” (scan)",
+        by: "johnturnbull",
+        url: sk("coral-a2-7-5cae09cc135d4e7dade519c4f9e6c2b9"),
+        licence: "CC BY 4.0",
+      },
+      {
+        what: "Boulder corals, “Coral 15-9” (scan)",
+        by: "johnturnbull",
+        url: sk("coral-15-9-7492db951f764a05bc8c4a9821eed568"),
+        licence: "CC BY 4.0",
+      },
+      {
+        what: "Gardineroseris planulata, a living colony (scan)",
+        by: "TheRLab",
+        url: sk("gardineroseris-planulata-underwater-colony-2fa2dcffadf94afd8b7e6f141ddecda0"),
+        licence: "CC BY 4.0",
+      },
+      {
+        what: "Porites lobata, a living colony (scan)",
+        by: "TheRLab",
+        url: sk("porites-lobata-underwater-colony-408891242fd647309393f80949210278"),
+        licence: "CC BY 4.0",
+      },
+      {
+        what: "Mantis shrimp",
+        by: "all of life",
+        url: sk("mantis-shrimp-2188d3e3dc3e446590d17eb7bbe67391"),
+        licence: "CC BY 4.0",
+        note: "Its movements were added here.",
+      },
+      {
+        what: "Clownfish",
+        by: "zixisun02",
+        url: sk("clownfish-47ba2679d91a4f14b3fc0bf8e3805af5"),
+        licence: "CC BY 4.0",
+        note: "Its swimming was added here.",
+      },
+      {
+        what: "Moon jellyfish (animated)",
+        by: "n-",
+        url: sk("simple-moon-jellyfish-baked-animation-3d911c511f2744ec9bfb99d46d2d6e14"),
+        licence: "CC BY 4.0",
+        note: "New clear materials.",
+      },
+      {
+        what: "Decorator crab (scan)",
+        by: "MontereyBayAquariumEducation",
+        url: sk("decorator-crab-1fbc15a27b1f4f17880a0286dbd76493"),
+        licence: "CC BY 4.0",
+        note: "Extra seaweed and sponge added here.",
+      },
+      {
+        what: "“Coral Mud 01” ground scan, on the reef's rock",
+        by: "Rob Tuytel (Poly Haven)",
+        url: "https://polyhaven.com/a/coral_mud_01",
+        licence: "CC0",
+      },
+      {
+        what: "“Shell Floor 01” ground scan, on the sand",
+        by: "Rob Tuytel (Poly Haven)",
+        url: "https://polyhaven.com/a/shell_floor_01",
+        licence: "CC0",
+      },
+      {
+        what: "“Reverie” (music)",
+        by: "Scott Buckley",
+        url: "https://www.scottbuckley.com.au/library/reverie/",
+        licence: "CC BY 4.0",
+      },
+      {
+        what: "The crackle of a sea floor (hydrophone recording, off Hvar, Croatia)",
+        by: "KaleidacousticsAudio",
+        url: "https://freesound.org/people/KaleidacousticsAudio/sounds/630436/",
+        licence: "CC0",
+      },
+      {
+        what: "Sea waves heard from under water (recording)",
+        by: "felix.blume",
+        url: "https://freesound.org/people/felix.blume/sounds/705058/",
+        licence: "CC0",
+      },
+      {
+        what: "Small waves on a calm shore (recording)",
+        by: "richwise",
+        url: "https://freesound.org/people/richwise/sounds/482291/",
+        licence: "CC0",
+      },
+      {
+        what: "A dive into water (recording), going under",
+        by: "bruno.auzet",
+        url: "https://freesound.org/people/bruno.auzet/sounds/529794/",
+        licence: "CC0",
+      },
+      {
+        what: "A walnut cracking (recording), the mantis shrimp's blow",
+        by: "SpinOpel",
+        url: "https://freesound.org/people/SpinOpel/sounds/884068/",
+        licence: "CC0",
+      },
+    ],
+  },
+  {
+    title: "Mount Everest",
+    intro:
+      "The mountains are the real ones. Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Contains modified Copernicus Sentinel data 2020. 3D models resized and recompressed for the web.",
+    items: [
+      {
+        what: "The shape of the mountains (Copernicus DEM GLO-30)",
+        by: "DLR and Airbus Defence and Space",
+        url: "https://copernicus-dem-30m.s3.amazonaws.com/readme.html",
+        licence: "Copernicus DEM",
+        note: "Peaks the survey smoothed off were raised to their true heights.",
+      },
+      {
+        what: "Where snow, rock and plants lie (Sentinel-2 image, 29 October 2020)",
+        by: "European Union, Copernicus / ESA",
+        url: "https://registry.opendata.aws/sentinel-2-l2a-cogs/",
+        licence: "Copernicus Sentinel",
+        note: "Shadows removed, and turned into a map of the ground.",
+      },
+      {
+        what: "Himalayan tahr",
+        by: "all of life",
+        url: sk("himalayan-mountain-goat-a99b96b33ce144ce83d5bafbbe6f1819"),
+        licence: "CC BY 4.0",
+      },
+      {
+        what: "Himalayan stupa",
+        by: "niraju",
+        url: sk("himalayan-stupa-558fac1fa00c43a49f131327ea7f0245"),
+        licence: "CC BY 4.0",
+      },
+      {
+        what: "Jumping spider",
+        by: "Spider",
+        url: sk("salticidae-jumping-spiders-9d4bb174b87c4abe8fd2c1f3a54ab8cf"),
+        licence: "CC BY 4.0",
+        note: "Its movements were added here.",
+      },
+      {
+        what: "Raven (museum scan)",
+        by: "Virtual Museums of Małopolska",
+        url: sk("common-raven-ec9c0ac738fd4495af334ea2092e8d89"),
+        licence: "CC0",
+      },
+      {
+        what: "Ice formations (scan), in the icefall",
+        by: "Katie Alois",
+        url: sk("ice-castles-ny-ice-formations-293eff95dafc409f8d203374e0ff45be"),
+        licence: "CC BY 4.0",
+        note: "Cut into pieces and given a new material.",
+      },
+      {
+        what: "“Rock Face 03” scan, on the mountains",
+        by: "Dario Barresi, Rico Cilliers (Poly Haven)",
+        url: "https://polyhaven.com/a/rock_face_03",
+        licence: "CC0",
+      },
+      {
+        what: "“Gray Rocks” scan, on the moraine",
+        by: "Dimitrios Savva (Poly Haven)",
+        url: "https://polyhaven.com/a/gray_rocks",
+        licence: "CC0",
+      },
+      {
+        what: "“Snow 02” scan",
+        by: "Rob Tuytel (Poly Haven)",
+        url: "https://polyhaven.com/a/snow_02",
+        licence: "CC0",
+      },
+      {
+        what: "“Fir Sapling Medium”, the firs",
+        by: "Rob Tuytel, Rico Cilliers (Poly Haven)",
+        url: "https://polyhaven.com/a/fir_sapling_medium",
+        licence: "CC0",
+      },
+      {
+        what: "Boulders and stones, from the Namaqualand set",
+        by: "Poly Haven",
+        url: "https://polyhaven.com/a/namaqualand_boulder_05",
+        licence: "CC0",
+      },
+      {
+        what: "“Hymn to the Dawn” (music)",
+        by: "Scott Buckley",
+        url: "https://www.scottbuckley.com.au/library/hymn-to-the-dawn/",
+        licence: "CC BY 4.0",
+      },
+      {
+        what: "Strong gusts on a mountain in the Swiss Alps (recording)",
+        by: "kyles",
+        url: "https://freesound.org/people/kyles/sounds/454092/",
+        licence: "CC0",
+      },
+      {
+        what: "A flag beating in the wind (recording)",
+        by: "felix.blume",
+        url: "https://freesound.org/people/felix.blume/sounds/187364/",
+        licence: "CC0",
+      },
+    ],
+  },
 ];
 
 /** Made here, not credited to anyone else. */
@@ -301,10 +584,15 @@ export const MADE_IN_CODE = [
   "The Big Bang, the galaxies and the stars of the cosmos",
   "The dunes, the desert sky, the Milky Way, the water, the reeds and dune grass, and the sandstone arch and its ledges",
   "The clearwing butterflies, the hollow fig, the termites' nest, the canopy, the fireflies, the stream and the water of its fall",
+  "The sea, its light and its surface, the reef's ground, the anemone, the coral's polyps, the sand cay, the glowing plankton and the corals' spawn",
+  "The Himalayan sky, the sea of cloud, the snow, the cornice and the towers of ice, the bar-headed geese, the grass, the tents, the prayer flags, the butter lamps and the climbers' lamps",
   "The frogs' calls, the hummingbird's wings, the singing dune's hum and the other sound effects",
 ];
 
 export const LICENCE_URL: Record<Credit["licence"], string> = {
   "CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/",
   CC0: "https://creativecommons.org/publicdomain/zero/1.0/",
+  "Copernicus Sentinel":
+    "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+  "Copernicus DEM": "https://copernicus-dem-30m.s3.amazonaws.com/readme.html",
 };
