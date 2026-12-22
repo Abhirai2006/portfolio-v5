@@ -516,7 +516,7 @@ export function ForestExperience() {
             <p className="ch-line">
               GPA <b>{PERSON.gpa}</b>.
             </p>
-            <p className="ch-tag">A pit viper, resting on a branch 9 m up</p>
+            <p className="ch-tag">A big snake wound round a dead limb, 9 m up</p>
           </div>
           <div className="ch ch-03">
             <p className="ch-kicker">03 · The forest floor</p>
