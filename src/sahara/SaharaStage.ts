@@ -9,6 +9,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { Optics, type Lens } from "@/forest/optics";
 import { makeHaze } from "@/lib/air";
 import { aimShadow, restoreShadows, softShadows } from "@/lib/shadows";
+import { simplifierReady } from "@/forest/economy";
 import { adaptiveResolution } from "@/lib/tier";
 import { buildDunes } from "./dunes";
 import { buildSky } from "./sky";
@@ -113,6 +114,8 @@ export class SaharaStage {
   private target = 0;
   p = 0;
   private disposed = false;
+  /** Frames are drawn this much smaller than the screen (lib/taa.ts makes the full picture). */
+  private scale = 1;
   private update: ((p: number, dt: number, t: number) => Lens) | null = null;
   ready: Promise<void>;
   private snapNext = true;
@@ -123,6 +126,7 @@ export class SaharaStage {
     opts: StageOptions,
   ) {
     const lite = opts.tier === "lite";
+    this.scale = lite ? 0.75 : 1;
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: false,
@@ -141,7 +145,10 @@ export class SaharaStage {
       walk: { x0: -175, x1: 190, z0: -35, z1: 95 },
       lite,
     });
-    const sky = buildSky(this.scene, { lite, pixelRatio: this.renderer.getPixelRatio() });
+    const sky = buildSky(this.scene, {
+      lite,
+      pixelRatio: this.renderer.getPixelRatio() * this.scale,
+    });
     const sunDir = new THREE.Vector3();
     const cam = sky.sun.shadow.camera;
     cam.near = 1;
@@ -192,6 +199,7 @@ export class SaharaStage {
         gltf.loadAsync("/3d/sahara/boulders_c.glb"),
         gltf.loadAsync("/3d/sahara/stones.glb"),
       ]);
+      await simplifierReady;
       const dawn = buildDawn(this.scene, { fox, jerboa });
       const caravan = buildCaravan(this.scene, camel);
       const avalanche = buildAvalanche(this.scene, { lite });
@@ -275,10 +283,14 @@ export class SaharaStage {
   }
 
   start() {
-    const adapt = adaptiveResolution(this.renderer.getPixelRatio(), (r) => {
-      this.renderer.setPixelRatio(r);
-      this.resize();
-    });
+    const adapt = adaptiveResolution(
+      this.scale,
+      (r) => {
+        this.scale = r;
+        this.resize();
+      },
+      0.5,
+    );
     let last = performance.now();
     const loop = () => {
       if (this.disposed) return;
@@ -310,6 +322,7 @@ export class SaharaStage {
 
   snap(p: number) {
     this.target = this.p = Math.min(TOTAL, Math.max(0, p));
+    this.optics.cut();
     this.snapNext = true;
   }
 
@@ -317,8 +330,8 @@ export class SaharaStage {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h, false);
-    const pr = this.renderer.getPixelRatio();
-    this.optics.setSize(Math.round(w * pr), Math.round(h * pr));
+    const { width: W, height: H } = this.canvas;
+    this.optics.setSize(Math.round(W * this.scale), Math.round(H * this.scale), W, H);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   };
