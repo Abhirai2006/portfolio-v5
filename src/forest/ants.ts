@@ -11,6 +11,7 @@
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { rng } from "./physics";
+import { thinned } from "./economy";
 
 type Ant = {
   s: number;
@@ -77,7 +78,8 @@ export function buildAnts(
     const m = o as THREE.Mesh;
     if (m.isMesh && !found) found = m.geometry.clone().applyMatrix4(m.matrixWorld);
   });
-  const antGeo = found as unknown as THREE.BufferGeometry;
+  // An ant is a centimetre long and never fills the frame: a third of the scan's triangles is plenty.
+  const antGeo = thinned(found as unknown as THREE.BufferGeometry, 0.35);
   antGeo.computeBoundingBox();
   const bb = antGeo.boundingBox!.clone();
   antGeo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
