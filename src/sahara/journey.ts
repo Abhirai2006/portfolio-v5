@@ -41,11 +41,11 @@ export const POSES: Pose[] = [
   // 02 early morning: on the flat to the west, north of the jerboa's way home, so it hops left to
   // right towards its burrow (the sun from behind on the left).
   {
-    eye: [119.0, 19.7, 0.12],
-    look: [119.1, 22.0, 0.05],
+    eye: [118.42, 19.7, 0.12],
+    look: [118.52, 22.0, 0.05],
     fov: 40,
     fNumber: 3.5,
-    narrow: { eye: [118.6, 19.9, 0.16], look: [118.3, 21.9, 0.05], fov: 44 },
+    narrow: { eye: [118.17, 19.9, 0.16], look: [117.89, 21.9, 0.03], fov: 44 },
   },
   // 03 morning: on a low crest, looking west down into a corridor; the caravan walks north (right).
   {
@@ -69,7 +69,7 @@ export const POSES: Pose[] = [
     look: [-70.0, -24.0, 0.025],
     fov: 34,
     fNumber: 3.5,
-    narrow: { eye: [-69.95, -22.9, 0.12], look: [-69.95, -24.0, 0.02], fov: 40 },
+    narrow: { eye: [-69.95, -22.9, 0.12], look: [-69.95, -24.0, -0.045], fov: 40 },
   },
   // 06 afternoon: the arch ahead, on the way to the oasis (the walk goes through it).
   {
@@ -99,8 +99,8 @@ export const POSES: Pose[] = [
   },
   // 09 dusk: back up on the big dune's crest, the basin and the afterglow to the west.
   { eye: [-74, 30, 1.7], look: [-140, 32, 6], fov: 50, fNumber: 11 },
-  // The finale: night, looking up at the Milky Way.
-  { eye: [-75, 30, 1.6], look: [-100, 40, 15], fov: 62, fNumber: 16 },
+  // The finale: night, looking up at the Milky Way's core in the south-west, where it stands then.
+  { eye: [-75, 30, 1.6], look: [-95, 47, 15], fov: 62, fNumber: 16 },
 ];
 
 const smoother = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
