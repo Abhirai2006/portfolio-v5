@@ -3,8 +3,6 @@
  * shelf, Reviews, credits) and the sub-page header. Server-rendered on every page that uses them.
  */
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
-import { impactFrame } from "@/lib/impact";
 import { PERSON } from "@/lib/facts";
 import { mailto, CONTACT_EMAIL } from "@/lib/contact";
 
@@ -60,25 +58,6 @@ export function Crest({ size = 160, className = "" }: { size?: number; className
 
 /** "Let's build something": the end of each world. `place` names where it ends (the kicker). */
 export function Finale({ place = "The river at night" }: { place?: string }) {
-  // Impact frame (V67) as the card's words come into view; again only after they have left it.
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    const el = heading.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    let armed = true;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting && armed) {
-          armed = false;
-          const r = e.boundingClientRect;
-          impactFrame({ x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight });
-        } else if (!e.isIntersecting) armed = true;
-      },
-      { threshold: 0.9 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
   return (
     <section id="contact" className="finale" aria-labelledby="finale-h">
       <div className="finale-inner">
@@ -96,7 +75,7 @@ export function Finale({ place = "The river at night" }: { place?: string }) {
           <p className="finale-kicker">
             {place} · {PERSON.name}
           </p>
-          <h2 ref={heading} id="finale-h" className="finale-type" aria-label="Let's build something">
+          <h2 id="finale-h" className="finale-type" aria-label="Let's build something">
             <span>LET'S BUILD</span>
             <span>SOMETHING</span>
           </h2>
