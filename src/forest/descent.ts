@@ -104,6 +104,8 @@ export async function buildDescent(
     /** The foot of the giant kapok, the kapok itself (once loaded), and the direction to the sun. */
     giantSpot: THREE.Vector3;
     giant: Promise<THREE.Object3D>;
+    /** The optics' air layer: mist and spray go here (optics.ts). */
+    air: THREE.Scene;
     sunDir: THREE.Vector3;
     stand: THREE.Vector3;
     /** A prepared understory plant from the opening's pool (r in 0..1 picks which). */
@@ -605,22 +607,29 @@ export async function buildDescent(
     Promise.all([
       load.texture("/3d/forest/ledge_diff.webp", true),
       load.texture("/3d/forest/ledge_nor.webp"),
-      load.gltf("/3d/sahara/boulder_a.glb"),
-      load.gltf("/3d/sahara/boulder_b.glb"),
+      load.texture("/3d/forest/ledge_disp.webp"),
+      load.gltf("/3d/forest/cliff_a.glb"),
+      load.gltf("/3d/forest/cliff_b.glb"),
+      load.gltf("/3d/forest/moss_rocks.glb"),
+      load.gltf("/3d/forest/ledge_fern.glb"),
     ])
-      .then(([diff, nor, a, b]) => {
+      .then(([diff, nor, disp, cliffA, cliffB, stones, fern]) => {
         const floor = scene.children.find((o) => {
           const g = (o as THREE.Mesh).geometry as THREE.PlaneGeometry | undefined;
           return g?.type === "PlaneGeometry" && g.parameters.width >= 400;
         }) as THREE.Mesh | undefined;
         fall = buildFall(scene, river, {
           s: FALL_S,
-          rock: { diff, nor },
+          cliffs: [cliffA, cliffB],
+          rock: { diff, nor, disp },
+          stones,
+          fern,
+          air: ctx.air,
           litter: (floor?.material as THREE.MeshStandardMaterial | undefined)?.map ?? null,
-          boulders: [a.scene, b.scene],
           understory: ctx.understory,
           lite,
         });
+        river.setFlow(fall.splashes, fall.stones);
       })
       .catch((e) => console.warn("waterfall failed to load", e)),
   );
@@ -776,6 +785,8 @@ export async function buildDescent(
   const openAir = new THREE.Color(0xb3c3c4);
   const underAir = new THREE.Color(0x31402f);
   let nightNow = 0;
+  /** How strongly the shafts of sun stand in the air (ForestStage gives it to lib/air.ts). */
+  let beamNow = 0;
   /** After a shot has set its own light: what the canopy does to it. `inside`: past chapter 01. */
   function setAir(inside: number, y: number) {
     const above = THREE.MathUtils.smoothstep(y, 7, 26);
@@ -797,7 +808,7 @@ export async function buildDescent(
     // Where the sun does get through, it is full sun: the light pattern itself is in atmosphere.ts.
     if (sun) sun.intensity = lerp(sun.intensity, Math.max(sun.intensity, sunBase), under * day);
     canopy?.setHeight(y);
-    canopy?.setShafts(0.085 * under * day * day * day);
+    beamNow = 0.0095 * sunBase * under * day * day * day;
   }
 
   /** 03 · the camera of chapter 03 at progress u (also where chapter 04 starts). */
@@ -1096,6 +1107,7 @@ export async function buildDescent(
     river.setNight(0);
     nightNow = 0;
     beam.setStrength(1);
+    beamNow = 0;
     if (g <= 1) {
       setAir(0, stand.y);
       if (sun) sun.intensity = sunBase;
@@ -1304,6 +1316,7 @@ export async function buildDescent(
     update,
     stray,
     slow,
+    beams: () => beamNow,
     frogNotes,
     ready: Promise.all(pending).then(() => {
       river.clearBed();
