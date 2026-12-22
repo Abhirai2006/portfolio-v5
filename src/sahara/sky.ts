@@ -88,8 +88,8 @@ const KEYS: Key[] = [
   },
   {
     el: 18,
-    zenith: "#3b78c4",
-    horizon: "#cfd7dc",
+    zenith: "#5f8fc2",
+    horizon: "#ddd8cb",
     glow: "#ffe0b0",
     bright: 1.35,
     sun: "#ffe4c2",
@@ -99,8 +99,8 @@ const KEYS: Key[] = [
   },
   {
     el: 45,
-    zenith: "#2c6cc0",
-    horizon: "#c7d6e2",
+    zenith: "#86a7c4",
+    horizon: "#e4dccb",
     glow: "#fff0d8",
     bright: 1.45,
     sun: "#fff1de",
@@ -110,8 +110,8 @@ const KEYS: Key[] = [
   },
   {
     el: 90,
-    zenith: "#2766bb",
-    horizon: "#c4d4e2",
+    zenith: "#90aec8",
+    horizon: "#e6decd",
     glow: "#fff4e4",
     bright: 1.5,
     sun: "#fff4e6",
@@ -153,7 +153,7 @@ void main(){
 
 const FRAG = /* glsl */ `
 uniform vec3 uZenith, uHorizon, uGlow, uSunDir, uSunCol;
-uniform float uBright, uNight, uSunVis;
+uniform float uBright, uNight, uSunVis, uDust;
 varying vec3 vDir;
 float hash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x){
@@ -165,7 +165,7 @@ float fbm(vec3 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ s += a *
 void main(){
   vec3 d = normalize(vDir);
   float h = max(d.y, 0.0);
-  vec3 col = mix(uHorizon, uZenith, pow(smoothstep(0.0, 0.55, h), 0.55));
+  vec3 col = mix(uHorizon, uZenith, pow(smoothstep(0.0, mix(0.55, 0.85, uDust), h), mix(0.55, 0.9, uDust)));
   // Light scattered around the sun, strongest near the horizon (long path through the air).
   float c = max(dot(d, uSunDir), 0.0);
   float low = 1.0 - smoothstep(-0.05, 0.45, uSunDir.y);
@@ -177,17 +177,23 @@ void main(){
   float r = acos(clamp(dot(d, uSunDir), -1.0, 1.0));
   float disc = 1.0 - smoothstep(0.0040, 0.0050, r);
   col += uSunCol * disc * 60.0 * uSunVis * (0.75 + 0.25 * smoothstep(0.0048, 0.0, r));
+  // Glare: the eye (and any lens) spreads the sun's light around its disc.
+  float day = smoothstep(0.0, 0.25, uSunDir.y);
+  col += uSunCol * uSunVis * (exp(-r * r / 0.0011) * 2.6 + exp(-r / 0.045) * 0.9 + exp(-r / 0.19) * 0.22) * mix(0.35, 1.0, day);
   // The Milky Way: a band of faint light with dark dust lanes, brightest towards its core.
   if (uNight > 0.001) {
-    vec3 n = normalize(vec3(0.62, 0.34, 0.71));
-    vec3 core = normalize(vec3(-0.12, 0.42, 0.9));
+    // Where it really stands (V72): the September equinox at 23.4 N, 20:30 local solar time. The core
+    // (Sagittarius) is in the south-west, 24 degrees up; n is the galactic pole.
+    vec3 n = normalize(vec3(-0.808, -0.162, -0.566));
+    vec3 core = normalize(vec3(-0.578, 0.410, 0.706));
     float b = dot(d, n);
     float clump = fbm(d * 11.0 + vec3(1.7));
     float fine = fbm(d * 38.0);
     float wob = b + 0.03 * (fbm(d * 5.0) - 0.5);
-    float band = exp(-wob * wob / 0.012) * pow(clump, 1.4) * 1.8 * (0.6 + 0.8 * fine);
-    float glow = exp(-wob * wob / 0.06) * 0.35;
-    float lane = exp(-pow((wob - 0.01) / 0.025, 2.0)) * smoothstep(0.35, 0.75, fbm(d * 12.0 + 3.0)) * 0.7;
+    float fine2 = fbm(d * 95.0 + 7.0);
+    float band = exp(-wob * wob / 0.011) * pow(clump, 1.6) * 2.1 * (0.35 + 0.8 * fine + 0.6 * fine2 * fine2);
+    float glow = exp(-wob * wob / 0.05) * 0.2;
+    float lane = exp(-pow((wob - 0.012) / 0.04, 2.0)) * smoothstep(0.38, 0.62, fbm(d * 9.0 + 3.0) * 0.7 + fine * 0.35);
     float coreBoost = 0.5 + 2.5 * pow(max(dot(d, core), 0.0), 8.0);
     vec3 mw = mix(vec3(0.75, 0.8, 1.0), vec3(1.0, 0.86, 0.68), coreBoost * 0.3) * (band + glow) * coreBoost * (1.0 - 0.9 * lane) * 0.035;
     // Extinction: faint near the horizon.
@@ -244,6 +250,8 @@ export function buildSky(
     uBright: { value: 1 },
     uNight: { value: 0 },
     uSunVis: { value: 1 },
+    /** Dust lifted by the day's heat, 0..1: the haze reaches higher up the sky. */
+    uDust: { value: 0 },
   };
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(800, 48, 24),
@@ -261,7 +269,7 @@ export function buildSky(
   scene.add(dome);
 
   // Stars: about as many as the eye sees on a moonless desert night, brightest few rare.
-  const n = lite ? 2600 : 5200;
+  const n = lite ? 6000 : 15000;
   const pos = new Float32Array(n * 3);
   const mag = new Float32Array(n);
   const col = new Float32Array(n * 3);
@@ -269,11 +277,22 @@ export function buildSky(
   let s = 12345;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < n; i++) {
-    const y = rnd();
-    const a = rnd() * Math.PI * 2;
+    let y = rnd();
+    let a = rnd() * Math.PI * 2;
+    const band = i > n * 0.45;
+    if (band) {
+      // More than half the faint stars crowd towards the galaxy's plane (seen edge-on from inside it).
+      for (let k = 0; k < 40; k++) {
+        const rr = Math.sqrt(1 - y * y);
+        const lat = Math.cos(a) * rr * -0.808 + y * -0.162 + Math.sin(a) * rr * -0.566;
+        if (rnd() < Math.exp(-(lat * lat) / 0.014)) break;
+        y = rnd();
+        a = rnd() * Math.PI * 2;
+      }
+    }
     const r = Math.sqrt(1 - y * y);
     pos.set([Math.cos(a) * r * 780, y * 780, Math.sin(a) * r * 780], i * 3);
-    mag[i] = Math.pow(rnd(), 6);
+    mag[i] = band ? 0.012 + 0.1 * Math.pow(rnd(), 3) : Math.pow(rnd(), 6);
     const t = rnd();
     const c =
       t < 0.15
@@ -317,7 +336,7 @@ export function buildSky(
   const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
   scene.add(hemi);
   const haze = new THREE.Color();
-  scene.fog = new THREE.FogExp2(haze, 0.0026);
+  scene.fog = new THREE.FogExp2(haze, 0.00125);
 
   const sky: Sky = {
     sun,
@@ -338,6 +357,10 @@ export function buildSky(
       uniforms.uBright.value = k.bright;
       uniforms.uNight.value = k.night;
       uniforms.uSunVis.value = THREE.MathUtils.smoothstep(el, -0.6, 0.4);
+      const dust = THREE.MathUtils.smoothstep(el, 14, 42);
+      uniforms.uDust.value = dust;
+      // Air clear enough to see the far megadunes; hazier once the day has lifted the dust.
+      (scene.fog as THREE.FogExp2).density = 0.00125 + 0.0005 * dust;
       starU.uNight.value = k.night;
       starU.uTime.value = time;
       sun.color.copy(k.sun);
@@ -348,8 +371,9 @@ export function buildSky(
         .copy(k.zenith)
         .lerp(k.horizon, 0.35)
         .multiplyScalar(0.9 * k.bright);
-      hemi.groundColor.set("#c08550").multiplyScalar(0.12 + 0.12 * k.sunI);
-      hemi.intensity = 1.0;
+      // Bright sand throws back about a third of the sunlight: by day it lights the shadows from below.
+      hemi.groundColor.set("#c08550").multiplyScalar(0.12 + 0.3 * k.sunI);
+      hemi.intensity = 1.0 + 0.55 * THREE.MathUtils.smoothstep(el, 4, 30) + 2.4 * k.night;
       // At night the starlit sand still shows a little (the eye adapts; this is the floor of it).
       if (k.night > 0) hemi.color.lerp(new THREE.Color("#2a3a66"), k.night * 0.8);
       haze
