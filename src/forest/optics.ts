@@ -9,8 +9,11 @@
  *   air        a half-size layer drawn knowing how far off everything is, so mist and spray fade softly
  *              into what they touch, and beams of light and low haze (air.ts) stop at what they hit
  *   glare      bloom: what is brighter than the film can hold spills a little light round itself
+ *
+ * Frames are drawn smaller than the screen and gathered over time into a sharp one (lib/taa.ts).
  */
 import * as THREE from "three";
+import { Temporal } from "@/lib/taa";
 
 const FULLSCREEN = new THREE.PlaneGeometry(2, 2);
 const VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
@@ -262,6 +265,8 @@ export class Optics {
   ao = 0.85;
   glare = 0.55;
   glareFrom = 1.1;
+  /** Gathers small frames into the full-size picture (V78). */
+  private taa = new Temporal();
   private half: {
     air: THREE.WebGLRenderTarget;
     ao: THREE.WebGLRenderTarget;
@@ -383,13 +388,15 @@ export class Optics {
     this.quad.frustumCulled = false;
   }
 
-  setSize(w: number, h: number) {
+  /** The size frames are drawn at, and the size of the picture they make. */
+  setSize(w: number, h: number, outW = w, outH = h) {
+    this.taa.setSize(w, h, outW, outH);
     this.scene.setSize(w, h);
     this.coc.setSize(w, h);
     this.blur.setSize(w, h);
     this.blurMat.uniforms.uTexel.value.set(1 / w, 1 / h);
     this.cocMat.uniforms.uResY.value = h;
-    this.outMat.uniforms.uRes.value.set(w, h);
+    this.outMat.uniforms.uRes.value.set(outW, outH);
     const hw = Math.max(1, Math.ceil(w / 2));
     const hh = Math.max(1, Math.ceil(h / 2));
     for (const t of Object.values(this.half)) t.setSize(hw, hh);
@@ -495,9 +502,11 @@ export class Optics {
 
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, lens: Lens, time: number) {
     const r = this.renderer;
+    this.taa.nudge(camera);
     r.setRenderTarget(this.scene);
     r.render(scene, camera);
     this.layers(camera);
+    this.taa.steady(camera);
     const u = this.cocMat.uniforms;
     u.tColor.value = this.scene.texture;
     u.tDepth.value = this.scene.depthTexture;
@@ -516,10 +525,13 @@ export class Optics {
     r.render(this.quad, this.ortho);
     // (Into the lens target, which has done its work for this frame.)
     this.draw(this.fillMat, this.coc);
-    this.glares(this.coc.texture, this.coc.width, this.coc.height);
+    const whole = this.taa.resolve(this.coc.texture, this.scene.depthTexture, (m, to) =>
+      this.draw(m, to),
+    );
+    this.glares(whole.texture, this.coc.width, this.coc.height);
     this.outMat.uniforms.tGlare.value = this.glow[0].texture;
     this.outMat.uniforms.uGlare.value = this.glare;
-    this.outMat.uniforms.tSrc.value = this.coc.texture;
+    this.outMat.uniforms.tSrc.value = whole.texture;
     this.outMat.uniforms.uTime.value = time;
     this.outMat.uniforms.uFlash.value = lens.flash ?? 0;
     this.outMat.uniforms.uHeat.value = lens.heat ?? 0;
@@ -531,7 +543,13 @@ export class Optics {
     r.render(this.quad, this.ortho);
   }
 
+  /** The view has jumped: start the picture afresh. */
+  cut() {
+    this.taa.reset();
+  }
+
   dispose() {
+    this.taa.dispose();
     this.scene.dispose();
     this.coc.dispose();
     this.blur.dispose();
