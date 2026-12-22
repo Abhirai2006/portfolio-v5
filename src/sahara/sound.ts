@@ -10,6 +10,7 @@
  * Browsers only let sound start inside a click, tap or key press (or after one on the same page).
  */
 import { FINALE_AT } from "./layout";
+import { MomentAudio } from "@/lib/moments";
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -57,6 +58,7 @@ export function windAt(g: number) {
 type Buffers = { music: AudioBuffer; wind: AudioBuffer; sand: AudioBuffer };
 
 export class SaharaSound {
+  readonly moments: MomentAudio;
   readonly ctx: BaseAudioContext;
   private master: GainNode;
   private music: HTMLAudioElement | null = null;
@@ -75,16 +77,19 @@ export class SaharaSound {
     this.ctx = offline?.ctx ?? new Ctx();
     const ctx = this.ctx;
 
-    const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -6;
-    limiter.knee.value = 8;
-    limiter.ratio.value = 6;
-    limiter.attack.value = 0.003;
-    limiter.release.value = 0.25;
+    const out = ctx.createDynamicsCompressor();
+    out.threshold.value = -6;
+    out.knee.value = 8;
+    out.ratio.value = 6;
+    out.attack.value = 0.003;
+    out.release.value = 0.25;
     this.master = ctx.createGain();
     this.master.gain.value = 0;
     this.master.gain.setTargetAtTime(MASTER, ctx.currentTime, 0.8);
-    limiter.connect(this.master).connect(ctx.destination);
+    out.connect(this.master).connect(ctx.destination);
+    // Key moments (V71): the world plays through the moment bus, so a moment can hush it.
+    this.moments = new MomentAudio(ctx, out, ["camel", "sand", "shimmer", "whoosh"]);
+    const limiter = this.moments.bus;
 
     const musicGain = ctx.createGain();
     musicGain.gain.value = MUSIC;
