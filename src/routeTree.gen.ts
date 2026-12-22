@@ -14,7 +14,9 @@ import { Route as AmazonRouteImport } from './routes/amazon'
 import { Route as AnimeRouteImport } from './routes/anime'
 import { Route as CosmosRouteImport } from './routes/cosmos'
 import { Route as CreditsRouteImport } from './routes/credits'
+import { Route as EverestRouteImport } from './routes/everest'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
+import { Route as ReefRouteImport } from './routes/reef'
 import { Route as ResumeRouteImport } from './routes/resume'
 import { Route as ReviewsRouteImport } from './routes/reviews'
 import { Route as SaharaRouteImport } from './routes/sahara'
@@ -49,9 +51,19 @@ const CreditsRoute = CreditsRouteImport.update({
   path: '/credits',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EverestRoute = EverestRouteImport.update({
+  id: '/everest',
+  path: '/everest',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
   id: '/llms.txt',
   path: '/llms.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReefRoute = ReefRouteImport.update({
+  id: '/reef',
+  path: '/reef',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResumeRoute = ResumeRouteImport.update({
@@ -101,7 +113,9 @@ export interface FileRoutesByFullPath {
   '/anime': typeof AnimeRoute
   '/cosmos': typeof CosmosRoute
   '/credits': typeof CreditsRoute
+  '/everest': typeof EverestRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/reef': typeof ReefRoute
   '/resume': typeof ResumeRoute
   '/reviews': typeof ReviewsRoute
   '/sahara': typeof SaharaRoute
@@ -117,7 +131,9 @@ export interface FileRoutesByTo {
   '/anime': typeof AnimeRoute
   '/cosmos': typeof CosmosRoute
   '/credits': typeof CreditsRoute
+  '/everest': typeof EverestRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/reef': typeof ReefRoute
   '/resume': typeof ResumeRoute
   '/reviews': typeof ReviewsRoute
   '/sahara': typeof SaharaRoute
@@ -134,7 +150,9 @@ export interface FileRoutesById {
   '/anime': typeof AnimeRoute
   '/cosmos': typeof CosmosRoute
   '/credits': typeof CreditsRoute
+  '/everest': typeof EverestRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/reef': typeof ReefRoute
   '/resume': typeof ResumeRoute
   '/reviews': typeof ReviewsRoute
   '/sahara': typeof SaharaRoute
@@ -152,7 +170,9 @@ export interface FileRouteTypes {
     | '/anime'
     | '/cosmos'
     | '/credits'
+    | '/everest'
     | '/llms.txt'
+    | '/reef'
     | '/resume'
     | '/reviews'
     | '/sahara'
@@ -168,7 +188,9 @@ export interface FileRouteTypes {
     | '/anime'
     | '/cosmos'
     | '/credits'
+    | '/everest'
     | '/llms.txt'
+    | '/reef'
     | '/resume'
     | '/reviews'
     | '/sahara'
@@ -184,7 +206,9 @@ export interface FileRouteTypes {
     | '/anime'
     | '/cosmos'
     | '/credits'
+    | '/everest'
     | '/llms.txt'
+    | '/reef'
     | '/resume'
     | '/reviews'
     | '/sahara'
@@ -201,7 +225,9 @@ export interface RootRouteChildren {
   AnimeRoute: typeof AnimeRoute
   CosmosRoute: typeof CosmosRoute
   CreditsRoute: typeof CreditsRoute
+  EverestRoute: typeof EverestRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
+  ReefRoute: typeof ReefRoute
   ResumeRoute: typeof ResumeRoute
   ReviewsRoute: typeof ReviewsRoute
   SaharaRoute: typeof SaharaRoute
@@ -249,11 +275,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CreditsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/everest': {
+      id: '/everest'
+      path: '/everest'
+      fullPath: '/everest'
+      preLoaderRoute: typeof EverestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/llms.txt': {
       id: '/llms.txt'
       path: '/llms.txt'
       fullPath: '/llms.txt'
       preLoaderRoute: typeof LlmsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reef': {
+      id: '/reef'
+      path: '/reef'
+      fullPath: '/reef'
+      preLoaderRoute: typeof ReefRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/resume': {
@@ -321,7 +361,9 @@ const rootRouteChildren: RootRouteChildren = {
   AnimeRoute: AnimeRoute,
   CosmosRoute: CosmosRoute,
   CreditsRoute: CreditsRoute,
+  EverestRoute: EverestRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
+  ReefRoute: ReefRoute,
   ResumeRoute: ResumeRoute,
   ReviewsRoute: ReviewsRoute,
   SaharaRoute: SaharaRoute,
