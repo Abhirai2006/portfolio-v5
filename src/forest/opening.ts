@@ -183,9 +183,9 @@ export async function buildOpening(
     top: 2.5,
     bottom: -2.5,
     near: 1,
-    far: 30,
+    far: 61,
   });
-  sun.shadow.bias = -0.0004;
+  sun.shadow.bias = -0.00012;
   sun.shadow.normalBias = 0.02;
   sun.shadow.radius = 4;
   scene.add(sun, sun.target);
