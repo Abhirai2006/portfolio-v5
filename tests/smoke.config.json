@@ -19,7 +19,9 @@
         "Solar System Scope",
         "Scott Buckley",
         "/credits",
-        "/sahara"
+        "/sahara",
+        "/reef",
+        "/everest"
       ]
     },
     {
@@ -55,6 +57,7 @@
     {
       "path": "/sahara",
       "a11yChecks": true,
+      "forestCheck": true,
       "settleMs": 2500,
       "mustContain": [
         "Abhishek Rai A",
@@ -63,6 +66,36 @@
         "Customer Churn Intelligence System",
         "Wonderland",
         "Under the Milky Way",
+        "/credits"
+      ]
+    },
+    {
+      "path": "/reef",
+      "a11yChecks": true,
+      "forestCheck": true,
+      "settleMs": 2500,
+      "mustContain": [
+        "Abhishek Rai A",
+        "looking for ML internships",
+        "Where it starts",
+        "Customer Churn Intelligence System",
+        "Wonderland",
+        "The night the corals spawn",
+        "/credits"
+      ]
+    },
+    {
+      "path": "/everest",
+      "a11yChecks": true,
+      "forestCheck": true,
+      "settleMs": 2500,
+      "mustContain": [
+        "Abhishek Rai A",
+        "looking for ML internships",
+        "Where it starts",
+        "Customer Churn Intelligence System",
+        "Wonderland",
+        "Sunrise from the top of the world",
         "/credits"
       ]
     },
@@ -79,40 +112,24 @@
     },
     {
       "path": "/reviews",
-      "mustContain": [
-        "Abhishek"
-      ]
+      "mustContain": ["Abhishek"]
     },
     {
       "path": "/anime",
-      "mustContain": [
-        "anime"
-      ],
+      "mustContain": ["anime"],
       "settleMs": 2500
     },
     {
       "path": "/thank-you",
-      "mustContain": [
-        "Abhishek"
-      ]
+      "mustContain": ["Abhishek"]
     },
     {
       "path": "/projects/arthra",
-      "mustContain": [
-        "Arthra",
-        "Tally",
-        "tally-my-cents",
-        "In the worlds"
-      ]
+      "mustContain": ["Arthra", "Tally", "tally-my-cents", "In the worlds"]
     },
     {
       "path": "/projects/ro-bio",
-      "mustContain": [
-        "Ro-Bio",
-        "192",
-        "https://ro-bio.hub-muse.workers.dev/",
-        "Live site"
-      ]
+      "mustContain": ["Ro-Bio", "192", "https://ro-bio.hub-muse.workers.dev/", "Live site"]
     },
     {
       "path": "/projects/earth-and-ethos",
