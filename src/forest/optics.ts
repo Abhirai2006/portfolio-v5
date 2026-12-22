@@ -57,11 +57,31 @@ void main(){
 
 /** Pass 3: exposure, ACES tone map, sRGB, vignette, grain. */
 const OUT_FRAG = /* glsl */ `
+#include <packing>
 uniform sampler2D tSrc; uniform float uTime; uniform float uVignette; uniform float uGrain; uniform vec2 uRes;
+uniform float uFlash; uniform float uHeat;
+uniform sampler2D tDepth; uniform float uNear, uFar;
 varying vec2 vUv;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main(){
-  vec3 c = texture2D(tSrc, vUv).rgb;
+  // Heat shimmer (V71): hot air bends light more the more of it the light crosses, so only distant
+  // ground wavers (from about 20 m, fully past 120 m); the sky and anything near stay still.
+  vec2 uv = vUv;
+  if (uHeat > 0.0) {
+    float z = texture2D(tDepth, vUv).x;
+    float far = z >= 1.0 ? 0.0 : smoothstep(20.0, 120.0, -perspectiveDepthToViewZ(z, uNear, uFar));
+    float a = uHeat * far;
+    uv.x += a * 0.0021 * sin(vUv.y * 230.0 + uTime * 9.0 + sin(vUv.x * 13.0 + uTime * 2.0));
+    uv.y += a * 0.0011 * sin(vUv.x * 150.0 + uTime * 6.5);
+  }
+  vec3 c = texture2D(tSrc, uv).rgb;
+  // Distant lightning (V71): the sky (top of frame) lights up blue-white, the scene a little.
+  // Lightning lights the things themselves (and so their reflections); only the air far off turns pale.
+  if (uFlash > 0.0) {
+    float z = uNear * uFar / (uFar - texture2D(tDepth, vUv).r * (uFar - uNear));
+    float air = (1.0 - exp(-z / 70.0)) * smoothstep(0.1, 0.9, vUv.y);
+    c += uFlash * (c * vec3(2.3, 2.5, 2.9) + vec3(0.62, 0.72, 1.0) * 0.42 * air);
+  }
   vec2 q = vUv - 0.5; q.x *= uRes.x / uRes.y;
   c *= mix(1.0, smoothstep(1.05, 0.25, length(q)), uVignette);
   gl_FragColor = vec4(c, 1.0);
@@ -76,6 +96,9 @@ export type Lens = {
   focus: number;
   /** f-number (aperture). */
   fNumber: number;
+  /** Key moments (V71): a lightning flash, 0..1, and heat shimmer, 0..1. */
+  flash?: number;
+  heat?: number;
 };
 
 export class Optics {
@@ -140,6 +163,11 @@ export class Optics {
         uVignette: { value: 0.55 },
         uGrain: { value: 0.018 },
         uRes: { value: new THREE.Vector2(1, 1) },
+        uFlash: { value: 0 },
+        uHeat: { value: 0 },
+        tDepth: { value: null },
+        uNear: { value: 0.1 },
+        uFar: { value: 1000 },
       },
     });
     this.quad = new THREE.Mesh(FULLSCREEN, this.cocMat);
@@ -157,6 +185,19 @@ export class Optics {
     const k = h / 900;
     this.cocMat.uniforms.uMaxCoc.value = this.maxCoc * k;
     this.blurMat.uniforms.uMaxCoc.value = this.maxCoc * k;
+  }
+
+  /**
+   * Compile every shader for this pipeline's own render target (a shader compiled for the screen has
+   * another output format, and would be compiled again on the first frame), in the background, so the
+   * loader keeps moving. Gives up waiting after a while: what is left compiles when it is first drawn.
+   */
+  async warm(scene: THREE.Scene, camera: THREE.Camera, wait = 15000) {
+    const r = this.renderer;
+    r.setRenderTarget(this.scene);
+    const done = r.compileAsync(scene, camera).catch(() => {});
+    r.setRenderTarget(null);
+    await Promise.race([done, new Promise((ok) => setTimeout(ok, wait))]);
   }
 
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, lens: Lens, time: number) {
@@ -181,6 +222,11 @@ export class Optics {
     r.render(this.quad, this.ortho);
     this.outMat.uniforms.tSrc.value = this.blur.texture;
     this.outMat.uniforms.uTime.value = time;
+    this.outMat.uniforms.uFlash.value = lens.flash ?? 0;
+    this.outMat.uniforms.uHeat.value = lens.heat ?? 0;
+    this.outMat.uniforms.tDepth.value = this.scene.depthTexture;
+    this.outMat.uniforms.uNear.value = camera.near;
+    this.outMat.uniforms.uFar.value = camera.far;
     this.quad.material = this.outMat;
     r.setRenderTarget(null);
     r.render(this.quad, this.ortho);
