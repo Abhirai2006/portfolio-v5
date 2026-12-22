@@ -1,7 +1,8 @@
 /**
  * Chapter 05 of the Sahara (V60), "Sense, decide, act": at noon a dung beetle rolls its ball in a
  * dead straight line. Ball-rolling dung beetles take their bearing from the sun (and at night from
- * the Milky Way), then push backwards, head down, without turning.
+ * the Milky Way); near noon, when the sun is overhead and no guide, they steer by the wind. Then they
+ * push backwards, head down, without turning.
  *
  * "Dung beetle, scarabaeus sacer" by Erina eka syaharani (CC BY): its one clip pushes the ball in
  * place, so the beetle moves along the ground at the speed the ball turns (about 12 cm/s). Like the
