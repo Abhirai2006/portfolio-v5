@@ -13,6 +13,7 @@
 import * as THREE from "three";
 import { rng } from "./physics";
 import { makeWater } from "@/lib/water";
+import { bakeFlow, type Splash, type Stone } from "./flow";
 
 export type RiverOpts = {
   /** A point on the stream's centre line, and the direction it runs. */
@@ -189,13 +190,40 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
       float bed = -${BED.toFixed(3)} * (1.0 - (d / ${W.toFixed(4)}) * (d / ${W.toFixed(4)}));
       return ${WATER_Y.toFixed(3)} - bed;
     }`;
+  // Which way the water goes at each point (flow.ts), first without a waterfall; it adds itself later.
+  const FLOW_TO = 46;
+  const flowTex = { value: null as THREE.Texture | null };
+  function setFlow(splashes: Splash[], stones: Stone[]) {
+    flowTex.value?.dispose();
+    flowTex.value = bakeFlow({
+      from: HEAD,
+      to: FLOW_TO,
+      half: W * 1.2,
+      splashes,
+      stones,
+      world: (s, vs, vd) => {
+        const slope = (wander(s + 0.1) - wander(s - 0.1)) / 0.2;
+        const across = vd + vs * slope;
+        return [A.x * vs + N.x * across, A.z * vs + N.z * across];
+      },
+      lite: opts.lite,
+    });
+  }
+  setFlow([], []);
+  const flowMap = {
+    texture: flowTex,
+    uvGLSL: `vec2 flowUv(vec2 p){ vec2 q = p - vec2(${C.x.toFixed(4)}, ${C.z.toFixed(4)}); vec2 A = vec2(${A.x.toFixed(5)}, ${A.z.toFixed(5)});
+      float s = dot(q, A); float k = clamp((s - 6.0) / 28.0, 0.0, 1.0); k = k * k * (3.0 - 2.0 * k);
+      float d = dot(q, vec2(-A.y, A.x)) - (${MEANDER.toFixed(2)} * sin(s * ${WAVE.toFixed(3)}) - 7.5 * k * sin((s - 6.0) * 0.055));
+      return vec2((s - ${HEAD.toFixed(1)}) / ${(FLOW_TO - HEAD).toFixed(1)}, d / ${(W * 2.4).toFixed(4)} + 0.5); }`,
+  };
   const water = makeWater({
     geometry: wg,
     level: WATER_Y,
     depthGLSL: riverConst,
     size: opts.lite ? [512, 288] : [1024, 576],
     ripple: 0.035,
-    flow: [A.x * 0.12, A.z * 0.12],
+    flowMap,
     absorb: [2.2, 1.5, 1.6],
     shore: 0.06,
   });
@@ -431,7 +459,7 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
     depthGLSL: riverConst,
     size: [1, 1],
     ripple: 0.035,
-    flow: [A.x * 0.12, A.z * 0.12],
+    flowMap,
     absorb: [2.2, 1.5, 1.6],
     shore: 0.06,
     mirror: false,
@@ -440,6 +468,8 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
   far.userData.water = true;
   scene.add(far);
   const wSky = new THREE.Color();
+  const wFoam = new THREE.Color();
+  const wSky2 = new THREE.Color();
 
   /** Per frame: time (s), and the pixel scale of the lens (for the fireflies' size). */
   function update(time: number, camera: THREE.PerspectiveCamera, heightPx: number) {
@@ -458,6 +488,11 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
       // Without the mirror the surface shows the forest's light: the sky seen through the canopy.
       wSky.copy(wHemi?.color ?? wSky).multiplyScalar((wHemi?.intensity ?? 1) * 0.35);
       if (fog) wSky.lerp(fog.color, 0.5);
+      // Foam is water and air: pale grey whatever the hour.
+      wFoam.copy(wHemi?.color ?? wFoam).multiplyScalar((wHemi?.intensity ?? 1) * 0.3);
+      wFoam.add(wSky2.copy(wSun?.color ?? wFoam).multiplyScalar((wSun?.intensity ?? 0) * 0.13));
+      const grey = wFoam.r * 0.3 + wFoam.g * 0.59 + wFoam.b * 0.11;
+      wFoam.lerp(wSky2.setRGB(grey, grey, grey), 0.6).multiplyScalar(0.85);
       const w = water.mesh.visible ? water : farWater;
       w.update({
         time,
@@ -467,6 +502,7 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
         deep: wDeep,
         fog,
         sky: wSky,
+        foam: wFoam,
       });
     }
     const px = heightPx / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
@@ -482,6 +518,7 @@ export function buildRiver(scene: THREE.Scene, opts: RiverOpts) {
     local,
     setNight,
     setReflect,
+    setFlow,
     update,
     plantBanks,
     clearBed,
