@@ -34,76 +34,133 @@ const distToSeg2 = (x: number, z: number, [a, b]: Seg) => {
   return Math.hypot(x - a.x - dx * t, z - a.z - dz * t);
 };
 
-/** A spray of leaves, drawn once: twigs with pointed leaves on both sides ("drip tips", as in wet forests). */
+/**
+ * Four leafy branch ends, drawn once (V79): a twig with side twigs, pointed leaves on both sides of
+ * them ("drip tips", as in wet forests), no two alike. Each grows from the start of its quarter
+ * (v = 0) outwards, so a card can point its twig away from the tree.
+ */
 function leafSpray(): THREE.Texture {
-  const S = 512;
+  const S = 1024;
+  const Q = S / 2;
   const c = document.createElement("canvas");
   c.width = c.height = S;
   const g = c.getContext("2d", { willReadFrequently: true })!;
   const rand = rng(31);
-  const leaf = (x: number, y: number, len: number, a: number) => {
-    const w = len * (0.34 + rand() * 0.1);
-    const tone = 0.62 + rand() * 0.6;
+  const leaf = (x: number, y: number, len: number, a: number, shade: number) => {
+    const w = len * (0.36 + rand() * 0.1);
+    const tone = shade * (0.8 + rand() * 0.4);
+    // Young leaves at the ends are yellower.
+    const warm = rand() < 0.16 ? 1.25 : 1;
+    const rgb = (k: number) =>
+      `rgb(${Math.round(80 * tone * k * warm)},${Math.round(118 * tone * k)},${Math.round(46 * tone * k)})`;
     g.save();
     g.translate(x, y);
     g.rotate(a);
     const grad = g.createLinearGradient(0, -w / 2, 0, w / 2);
-    const rgb = (k: number) =>
-      `rgb(${Math.round(88 * tone * k)},${Math.round(122 * tone * k)},${Math.round(48 * tone * k)})`;
-    grad.addColorStop(0, rgb(1.12));
-    grad.addColorStop(0.49, rgb(0.96));
-    grad.addColorStop(0.51, rgb(0.78));
+    grad.addColorStop(0, rgb(1.14));
+    grad.addColorStop(0.48, rgb(0.98));
+    grad.addColorStop(0.52, rgb(0.76));
     grad.addColorStop(1, rgb(0.9));
     g.fillStyle = grad;
     g.beginPath();
     g.moveTo(0, 0);
-    g.bezierCurveTo(len * 0.25, -w * 0.75, len * 0.7, -w * 0.5, len, 0);
-    g.bezierCurveTo(len * 0.7, w * 0.5, len * 0.25, w * 0.75, 0, 0);
+    g.bezierCurveTo(len * 0.22, -w * 0.78, len * 0.66, -w * 0.52, len, 0);
+    g.bezierCurveTo(len * 0.66, w * 0.52, len * 0.22, w * 0.78, 0, 0);
     g.fill();
-    g.strokeStyle = `rgba(170,190,110,0.45)`;
-    g.lineWidth = 1.2;
+    g.strokeStyle = "rgba(168,188,112,0.4)";
+    g.lineWidth = 1;
     g.beginPath();
     g.moveTo(0, 0);
-    g.lineTo(len * 0.94, 0);
+    g.lineTo(len * 0.92, 0);
     g.stroke();
     g.restore();
   };
-  for (let i = 0; i < 11; i++) {
-    const a0 = (i / 11) * Math.PI * 2 + rand() * 0.4;
-    let x = S / 2 + Math.cos(a0) * 14;
-    let y = S / 2 + Math.sin(a0) * 14;
-    let a = a0;
-    const n = 6 + Math.floor(rand() * 3);
-    for (let j = 0; j < n; j++) {
-      const nx = x + Math.cos(a) * 25;
-      const ny = y + Math.sin(a) * 25;
-      if (Math.hypot(nx - S / 2, ny - S / 2) > S * 0.39) break;
-      g.strokeStyle = "rgb(70,62,38)";
-      g.lineWidth = 2.4 - j * 0.2;
+  /** One twig: leaves along it, the lower ones darker, with shorter twigs on both sides. */
+  const twig = (x: number, y: number, a: number, len: number, order: number, shade: number) => {
+    const step = order ? 19 : 23;
+    const n = Math.max(2, Math.round(len / step));
+    for (let k = 0; k < n; k++) {
+      const nx = x + Math.cos(a) * step;
+      const ny = y + Math.sin(a) * step;
+      g.strokeStyle = "rgb(74,64,42)";
+      g.lineWidth = Math.max(1.4, (order ? 2.6 : 4.4) * (1 - k / n));
       g.beginPath();
       g.moveTo(x, y);
       g.lineTo(nx, ny);
       g.stroke();
       x = nx;
       y = ny;
-      a += (rand() - 0.5) * 0.35;
-      for (const sd of [-1, 1]) leaf(x, y, 40 + rand() * 22, a + sd * (0.75 + rand() * 0.4));
+      a += (rand() - 0.5) * 0.26;
+      const tone = shade * (0.8 + (0.3 * k) / n);
+      for (const e of [1, -1]) {
+        if (order === 0 && k > 1 && k < n - 2 && (k + (e > 0 ? 0 : 1)) % 3 === 0)
+          twig(
+            x,
+            y,
+            a + e * (0.6 + rand() * 0.4),
+            (len - k * step) * (0.4 + rand() * 0.25) + 24,
+            1,
+            tone,
+          );
+        if ((order ? k > 0 : k > n * 0.6) && rand() < 0.86)
+          leaf(x, y, 30 + rand() * 16, a + e * (0.7 + rand() * 0.5), tone);
+      }
     }
-    leaf(x, y, 46, a);
-  }
-  const img = g.getImageData(0, 0, S, S);
-  const d = img.data;
+    leaf(x, y, 42, a, shade * 1.12);
+  };
+  for (let qy = 0; qy < 2; qy++)
+    for (let qx = 0; qx < 2; qx++) {
+      g.save();
+      g.beginPath();
+      g.rect(qx * Q + 4, qy * Q + 4, Q - 8, Q - 8);
+      g.clip();
+      twig(qx * Q + Q * (0.44 + rand() * 0.12), qy * Q + 6, Math.PI / 2, Q * 0.84, 0, 0.95);
+      g.restore();
+    }
+  const d = g.getImageData(0, 0, S, S).data;
   for (let i = 0; i < d.length; i += 4)
     if (d[i + 3] < 8) {
       // The hidden pixels take the leaves' colour, so far-away mips have no dark rims.
-      d[i] = 74;
-      d[i + 1] = 102;
-      d[i + 2] = 42;
+      d[i] = 68;
+      d[i + 1] = 98;
+      d[i + 2] = 40;
     }
-  const t = new THREE.DataTexture(new Uint8Array(d.buffer.slice(0)), S, S);
+  // Smaller copies keep as much leaf as the full one (plain averaging would thin far crowns to lace).
+  const cut = 0.38 * 255;
+  const share = (a: Uint8Array, k: number) => {
+    let n = 0;
+    for (let i = 3; i < a.length; i += 4) if (a[i] * k >= cut) n++;
+    return n / (a.length / 4);
+  };
+  type Mip = { data: Uint8Array; width: number; height: number };
+  const mips: Mip[] = [{ data: new Uint8Array(d.buffer.slice(0)), width: S, height: S }];
+  const full = share(mips[0].data, 1);
+  let src = mips[0].data;
+  for (let w = S / 2; w >= 1; w /= 2) {
+    const out = new Uint8Array(w * w * 4);
+    for (let y = 0; y < w; y++)
+      for (let x = 0; x < w; x++)
+        for (let ch = 0; ch < 4; ch++) {
+          const at = (ox: number, oy: number) => src[((y * 2 + oy) * w * 2 + x * 2 + ox) * 4 + ch];
+          out[(y * w + x) * 4 + ch] = (at(0, 0) + at(1, 0) + at(0, 1) + at(1, 1) + 2) >> 2;
+        }
+    let lo = 1;
+    let hi = 6;
+    for (let k = 0; k < 9; k++) {
+      const mid = (lo + hi) / 2;
+      if (share(out, mid) < full) lo = mid;
+      else hi = mid;
+    }
+    const kept = out.slice();
+    for (let i = 3; i < kept.length; i += 4) kept[i] = Math.min(255, kept[i] * hi);
+    mips.push({ data: kept, width: w, height: w });
+    src = out;
+  }
+  const t = new THREE.DataTexture(mips[0].data, S, S);
+  t.mipmaps = mips as unknown as THREE.DataTexture["mipmaps"];
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.generateMipmaps = true;
+  t.generateMipmaps = false;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
   t.anisotropy = 4;
@@ -113,7 +170,8 @@ function leafSpray(): THREE.Texture {
 
 /**
  * One crown of radius 1: lobes on a low dome, covered with leaf cards round a dark inner mass.
- * `core` is how finely that mass is rounded (0 to 2); the same seed gives the same leaves.
+ * `core` is how finely that mass is rounded (0 to 2); the same seed gives the same leaves. A card holds
+ * one branch end, or for trees further off (`many`) all four, so leaves keep a believable size.
  */
 function crownGeometry(
   seed: number,
@@ -121,8 +179,9 @@ function crownGeometry(
   size: number,
   flat: number,
   core = 2,
-  repeat = 2,
+  many = false,
 ) {
+  const repeat = 1.6;
   const rand = rng(seed);
   const lobes: { c: THREE.Vector3; r: number }[] = [{ c: new THREE.Vector3(0, 0.1, 0), r: 0.6 }];
   const n = 8;
@@ -158,10 +217,14 @@ function crownGeometry(
   const dir = new THREE.Vector3();
   const p = new THREE.Vector3();
   const v = new THREE.Vector3();
+  const grow = new THREE.Vector3();
+  const side = new THREE.Vector3();
+  const turn = new THREE.Matrix4();
+  const base = new THREE.Vector2();
   for (let i = 0; i < cards; i++) {
     const L = lobes[Math.floor(rand() * lobes.length)];
     dir.set(rand() * 2 - 1, rand() * 1.9 - 0.85, rand() * 2 - 1).normalize();
-    p.copy(L.c).addScaledVector(dir, L.r * (0.72 + Math.pow(rand(), 1.5) * 0.66));
+    p.copy(L.c).addScaledVector(dir, L.r * (0.72 + Math.pow(rand(), 1.4) * 0.46));
     // Cards buried in another lobe are wasted: move on.
     if (lobes.some((o) => o !== L && p.distanceTo(o.c) < o.r * 0.7)) {
       if (rand() < 0.85) {
@@ -175,32 +238,51 @@ function crownGeometry(
       .normalize()
       .lerp(dir, 0.55)
       .normalize();
-    q.setFromUnitVectors(
-      zUp,
-      dir
-        .clone()
-        .add(new THREE.Vector3(rand() - 0.5, rand() * 0.6, rand() - 0.5))
-        .normalize(),
-    );
-    q.multiply(q2.setFromAxisAngle(zUp, rand() * Math.PI * 2));
+    if (rand() < 0.5) {
+      // Facing out, turned any way: the leafy face of the crown.
+      q.setFromUnitVectors(
+        zUp,
+        dir
+          .clone()
+          .add(new THREE.Vector3(rand() - 0.5, rand() * 0.6, rand() - 0.5))
+          .normalize(),
+      );
+      q.multiply(q2.setFromAxisAngle(zUp, rand() * Math.PI * 2));
+      base.set(0.5, 0.5);
+    } else {
+      // Reaching out, its tip drooping a little: what breaks the outline into branches.
+      grow
+        .copy(dir)
+        .add(v.set((rand() - 0.5) * 0.7, (rand() - 0.7) * 0.6, (rand() - 0.5) * 0.7))
+        .normalize();
+      side
+        .set(rand() - 0.5, rand() - 0.5, rand() - 0.5)
+        .cross(grow)
+        .normalize();
+      q.setFromRotationMatrix(turn.makeBasis(side, grow, v.crossVectors(side, grow)));
+      base.set(0.5, 0.42);
+    }
     const s = size * (0.75 + rand() * 0.5);
     // Deep between the lobes and underneath, little light arrives.
     const depth = THREE.MathUtils.clamp((p.length() - 0.45) / 0.55, 0, 1);
     const ao = (0.42 + 0.58 * depth) * (0.62 + 0.38 * THREE.MathUtils.smoothstep(p.y, -0.5, 0.3));
     const b = pos.length / 3;
-    for (const [x, y, uu, vv] of [
-      [-0.5, -0.5, 0, 0],
-      [0.5, -0.5, 1, 0],
-      [0.5, 0.5, 1, 1],
-      [-0.5, 0.5, 0, 1],
+    const cell = Math.floor(rand() * 4);
+    const own = 0.82 + rand() * 0.36;
+    for (const [uu, vv] of [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
     ]) {
-      v.set(x * s, y * s, 0)
+      v.set((uu - base.x) * s, (vv - base.y) * s, 0)
         .applyQuaternion(q)
         .add(p);
       pos.push(v.x, v.y, v.z);
       nor.push(out.x, out.y, out.z);
-      uv.push(uu * repeat, vv * repeat);
-      col.push(ao, ao, ao);
+      if (many) uv.push(uu, vv);
+      else uv.push((uu + (cell % 2)) / 2, (vv + (cell >> 1)) / 2);
+      col.push(ao * own * 1.03, ao * own, ao * own * 0.94);
     }
     idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
   }
@@ -210,7 +292,7 @@ function crownGeometry(
   leaves.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   leaves.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   leaves.setIndex(idx);
-  // Behind the cards each lobe is a solid mass in the shade, drawn with the same leaves.
+  // Behind the cards each lobe has a second layer of leaves in the shade, so a crown is deep, not hollow.
   const inner = lobes.map((L) => {
     const s = new THREE.IcosahedronGeometry(1, core);
     const pp = s.getAttribute("position");
@@ -223,10 +305,10 @@ function crownGeometry(
       nn.set([v.x, v.y, v.z], i * 3);
       // One turn of the texture per half turn of the lobe; the seam is hidden by the cards.
       uvs.set([-50 + (v.x + v.z * 0.6) * repeat * 0.9, (v.y + v.z * 0.5) * repeat * 0.9], i * 2);
-      const lump = 0.64 + 0.15 * Math.sin(v.x * 7 + seed) * Math.sin(v.y * 6 + v.z * 8);
+      const lump = 0.6 + 0.12 * Math.sin(v.x * 7 + seed) * Math.sin(v.y * 6 + v.z * 8);
       v.multiplyScalar(L.r * lump).add(L.c);
       pp.setXYZ(i, v.x, v.y, v.z);
-      cc.fill(0.24 + 0.2 * THREE.MathUtils.smoothstep(v.y, -0.2, 0.5), i * 3, i * 3 + 3);
+      cc.fill(0.4 + 0.34 * THREE.MathUtils.smoothstep(v.y, -0.2, 0.5), i * 3, i * 3 + 3);
     }
     s.setAttribute("normal", new THREE.BufferAttribute(nn, 3));
     s.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
@@ -238,7 +320,7 @@ function crownGeometry(
 }
 
 /** A tall trunk of height 1 and radius 1: buttressed foot, long clean bole, a few limbs into the crown. */
-function trunkGeometry(seed: number) {
+function trunkGeometry(seed: number, limbs = 5, spread = 1) {
   const rand = rng(seed);
   const parts: THREE.BufferGeometry[] = [];
   const bend = [rand() * 6.28, 0.9 + rand() * 0.8, rand() * 6.28];
@@ -273,11 +355,13 @@ function trunkGeometry(seed: number) {
   bole.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   bole.setIndex(idx);
   parts.push(bole);
-  for (let i = 0; i < 5; i++) {
+  /** Where the limbs end (radii across, 0..1 up), and the top: the places a crown hangs on. */
+  const ends = [new THREE.Vector3(...[axis(1)[0], 0.985, axis(1)[1]])];
+  for (let i = 0; i < limbs; i++) {
     const t0 = 0.76 + rand() * 0.16;
-    const a = (i / 5) * Math.PI * 2 + rand();
+    const a = (i / limbs) * Math.PI * 2 * (limbs > 5 ? 2.38 : 1) + rand();
     const [ax, az] = axis(t0);
-    const reach = 7 + rand() * 6;
+    const reach = (7 + rand() * 6) * spread;
     const curve = new THREE.QuadraticBezierCurve3(
       new THREE.Vector3(ax, t0, az),
       new THREE.Vector3(
@@ -287,6 +371,7 @@ function trunkGeometry(seed: number) {
       ),
       new THREE.Vector3(ax + Math.cos(a) * reach, t0 + 0.16, az + Math.sin(a) * reach),
     );
+    ends.push(curve.getPoint(0.96));
     // The y axis is stretched about 25 to 1 against the radius, so the limb's ring is drawn in x and z only.
     const L: number[] = [];
     const U: number[] = [];
@@ -316,6 +401,7 @@ function trunkGeometry(seed: number) {
   }
   const g = mergeGeometries(parts)!;
   g.computeVertexNormals();
+  g.userData.ends = ends;
   return g;
 }
 
@@ -387,15 +473,9 @@ export function buildCanopy(
     );
     // A rough mass of leaves has no glossy rim, and leaves between the eye and the sun let light through.
     sh.fragmentShader = sh.fragmentShader
-      // (The solid mass inside a crown carries uv near −50: leaves are drawn on it too, dark
-      // between them, and it is cut out along its outline only, so no smooth ball shows.)
       .replace(
         "#include <alphatest_fragment>",
-        `if (diffuseColor.a < alphaTest) {
-  if (vMapUv.x > -20.0 || abs(dot(normalize(vNormal), normalize(vViewPosition))) < 0.8) discard;
-  diffuseColor.rgb *= 0.45;
-}
-diffuseColor.a = 1.0;`,
+        "if (diffuseColor.a < alphaTest) discard;\ndiffuseColor.a = 1.0;",
       )
       .replace(
         "#include <lights_physical_fragment>",
@@ -479,7 +559,7 @@ diffuseColor.a = 1.0;`,
       if (clear.spots.some((s) => Math.hypot(x - s.x, z - s.z) < s.crown + r)) continue;
       const c = new THREE.Vector3(x, h, z);
       if (clear.flight.some((s) => distToSeg3(c, s) < r * 1.2 + 2)) continue;
-      // Over the walk they stay well above the lens, and off its first metres from the viper.
+      // Over the walk they stay well above the lens, and off its first metres from the snake.
       if (clear.walk.some((s) => distToSeg2(x, z, s) < r + 1.2) && h < 11) continue;
       under.push({ x, z, h, r });
       // A side bough or two, lower: no small tree is one round ball on a pole.
@@ -497,14 +577,72 @@ diffuseColor.a = 1.0;`,
     }
   }
 
+  // The tall ones (V79): a few giants stand clear of the roof beyond the gap. They are what is seen
+  // behind the kapok from the ground, and they are still there from the top of the climb.
+  const tall: (Tree & { kind: number; turned: number })[] = [];
+  const tallKinds = [trunkGeometry(51, 9, 1.35), trunkGeometry(52, 10, 1.3)];
+  const tufts: Tree[] = [];
+  const spin = (a: number) =>
+    new THREE.Vector2(
+      toGiant.x * Math.cos(a) - toGiant.z * Math.sin(a),
+      toGiant.x * Math.sin(a) + toGiant.z * Math.cos(a),
+    );
+  // Beside the kapok and over the roof's edge first (angle off the view, metres off), then anywhere.
+  const wanted = [
+    [-0.2, 118],
+    [0.17, 108],
+    [0.31, 92],
+    [-0.36, 84],
+    [0.62, 58],
+    [-0.66, 52],
+    [0.95, 46],
+    [-1.0, 60],
+  ];
+  for (let tries = 0; tall.length < (lite ? 15 : 22) && tries < 900; tries++) {
+    const hint = wanted[tries >> 3];
+    const w = spin(hint ? hint[0] + (rand() - 0.5) * 0.08 : (rand() - 0.5) * 2.6);
+    const f = hint ? hint[1] + (rand() - 0.5) * 16 : 46 + Math.pow(rand(), 0.8) * 120;
+    const x = stand.x + w.x * f;
+    const z = stand.z + w.y * f;
+    const h = (hint ? 46 : 38) + rand() * 9;
+    if (inGap(x, z, 9) || Math.hypot(x - giant.x, z - giant.z) < 27) continue;
+    if (tall.some((t) => Math.hypot(t.x - x, t.z - z) < 17)) continue;
+    if (streamD(x, z) < 8) continue;
+    if (clear.spots.some((s) => Math.hypot(x - s.x, z - s.z) < Math.max(s.trunk, s.crown + 6)))
+      continue;
+    if (clear.walk.some((s) => distToSeg2(x, z, s) < 4)) continue;
+    if (clear.look.some((s) => distToSeg2(x, z, s) < 4)) continue;
+    if (clear.flight.some((s) => distToSeg2(x, z, s) < 17)) continue;
+    // An open, spreading crown: clumps of leaves at the ends of long limbs.
+    const kind = tall.length % tallKinds.length;
+    const rad = 0.52 + rand() * 0.16;
+    const turned = rand() * 6.283;
+    tall.push({ x, z, h, r: rad, kind, turned });
+    for (const e of tallKinds[kind].userData.ends as THREE.Vector3[]) {
+      const c = Math.cos(turned);
+      const n = Math.sin(turned);
+      const ex = (e.x * c + e.z * n) * rad;
+      const ez = (e.z * c - e.x * n) * rad;
+      const at = { x: x + ex, z: z + ez, h: e.y * h, r: 2.5 + rand() * 1.1 };
+      tufts.push(at);
+      // …and a smaller one part of the way in, under it.
+      if (rand() < 0.6)
+        tufts.push({ x: x + ex * 0.6, z: z + ez * 0.6, h: at.h - 1.7, r: at.r * 0.66 });
+    }
+  }
+
   // ── Crowns: full ones near the camera's flight, simpler ones beyond ──────────────────────────
   const eyeLine = clear.flight;
   const nearTo = (t: Tree) => Math.min(...eyeLine.map((s) => distToSeg2(t.x, t.z, s)));
   const [near, nearOff] = [2, 0].map((core) =>
     [0, 1, 2].map((k) => crownGeometry(500 + k, lite ? 320 : 760, 0.3, 0.55 + k * 0.12, core)),
   );
-  const far = [0, 1].map((k) => crownGeometry(600 + k, lite ? 60 : 105, 0.52, 0.6 + k * 0.1, 1));
-  const farOff = [0, 1].map((k) => crownGeometry(600 + k, lite ? 60 : 105, 0.52, 0.6 + k * 0.1, 0));
+  const far = [0, 1].map((k) =>
+    crownGeometry(600 + k, lite ? 60 : 105, 0.56, 0.6 + k * 0.1, 1, true),
+  );
+  const farOff = [0, 1].map((k) =>
+    crownGeometry(600 + k, lite ? 60 : 105, 0.56, 0.6 + k * 0.1, 0, true),
+  );
   const list: { geo: THREE.BufferGeometry; of: Tree[] }[] = [
     ...near.map((geo) => ({ geo, of: [] as Tree[] })),
     ...far.map((geo) => ({ geo, of: [] as Tree[] })),
@@ -570,15 +708,17 @@ diffuseColor.a = 1.0;`,
   };
   list.forEach((l, i) => crownSet(l.geo, l.of, true, i < 3 ? nearOff[i] : farOff[i - 3]));
   // The far roof is only ever seen from above it: under the trees the nearer ones hide it.
-  const horizon = crownSet(crownGeometry(660, lite ? 36 : 62, 0.66, 0.6, 0), ring, true);
+  const horizon = crownSet(crownGeometry(660, lite ? 36 : 62, 0.7, 0.6, 0, true), ring, true);
   if (horizon) horizon.userData.ownVisibility = true;
   /** The same crown twice: as it is seen from near, and with a plainer inner mass for far off. */
-  const pair = (seed: number, cards: number, size: number, flat: number, repeat = 2) =>
-    [1, 0].map((core) => crownGeometry(seed, cards, size, flat, core, repeat));
+  const pair = (seed: number, cards: number, size: number, flat: number, many = false) =>
+    [1, 0].map((core) => crownGeometry(seed, cards, size, flat, core, many));
   const [underNear, underFar] = pair(650, lite ? 90 : 170, 0.44, 0.9);
   crownSet(underNear, under, false, underFar);
   const [boughNear, boughFar] = pair(651, lite ? 60 : 110, 0.5, 0.9);
   crownSet(boughNear, boughs, false, boughFar);
+
+  crownSet(crownGeometry(652, lite ? 90 : 150, 0.62, 0.8, 1, true), tufts, false);
 
   // ── Undergrowth: shrubs and saplings, thick beyond the walk, so no bare floor shows between trunks ──
   const shrubs: Tree[] = [];
@@ -600,7 +740,7 @@ diffuseColor.a = 1.0;`,
     shrubs.push({ x, z, h: low ? r * 0.45 : 0.4 + r * (0.4 + rand() * 1.1), r });
     i++;
   }
-  const [shrubNear, shrubFar] = pair(700, lite ? 90 : 170, 0.36, 1.0, 1);
+  const [shrubNear, shrubFar] = pair(700, lite ? 90 : 170, 0.4, 1.0);
   crownSet(shrubNear, shrubs, false, shrubFar);
 
   // ── Close to the walk, real scanned plants (the opening's own), instanced: palms, ferns, aroids ──────
@@ -656,9 +796,9 @@ diffuseColor.a = 1.0;`,
     roughness: 0.95,
     envMapIntensity: 0.7,
   });
-  const boles = [...trees, ...under].filter(
-    (t) => Math.hypot(t.x - 8, t.z + 78) < (lite ? 62 : 92),
-  );
+  const boles = [
+    ...[...trees, ...under].filter((t) => Math.hypot(t.x - 8, t.z + 78) < (lite ? 62 : 92)),
+  ];
   const kinds = [trunkGeometry(41), trunkGeometry(42), trunkGeometry(43)];
   kinds.forEach((geo, k) => {
     const of = boles.filter((_, i) => i % 3 === k);
@@ -678,6 +818,22 @@ diffuseColor.a = 1.0;`,
     inst.computeBoundingSphere();
     inst.userData.keep = true;
     inst.userData.patch = 26;
+    scene.add(inst);
+  });
+  tallKinds.forEach((geo, k) => {
+    const of = tall.filter((t) => t.kind === k);
+    if (!of.length) return;
+    const inst = new THREE.InstancedMesh(geo, barkMat, of.length);
+    of.forEach((t, i) => {
+      q.setFromAxisAngle(up, t.turned);
+      inst.setMatrixAt(
+        i,
+        m.compose(new THREE.Vector3(t.x, -0.15, t.z), q, new THREE.Vector3(t.r, t.h, t.r)),
+      );
+      inst.setColorAt(i, tint.setScalar(1.1 + rand() * 0.5));
+    });
+    inst.computeBoundingSphere();
+    inst.userData.keep = true;
     scene.add(inst);
   });
 
