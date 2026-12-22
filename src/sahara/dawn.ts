@@ -1,7 +1,7 @@
 /**
  * Chapters 01 and 02 of the Sahara (V60).
  * 01 · Dawn: a fennec fox on a dune crest, lit by the first sun (the animated fennec by
- *      animalanimator.com, CC BY: its own fur and its idle clip, alert and yawning).
+ *      animalanimator.com, CC BY: its own fur and the alert part of its idle clip).
  * 02 · Early morning: a jerboa hopping home to its burrow after its night out ("Jerboa" by yanix,
  *      CC BY). Fennecs hunt jerboas, so the two share the dawn.
  * Both are in the scene from the first frame (no pop-in). The jerboa hops in real time, each hop a
@@ -61,6 +61,27 @@ function fit(root: THREE.Object3D, size: number, axis: "y" | "z") {
   return holder;
 }
 
+/**
+ * Fur as hair, not flakes (V80): each hair card is as see-through as its picture says. Which pixels it
+ * fills changes from frame to frame, and lib/taa.ts adds the frames up into soft hair.
+ */
+const furTurn = { value: 0 };
+function softFur(mat: THREE.Material) {
+  mat.alphaTest = 0;
+  mat.alphaHash = true;
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uTurn = furTurn;
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform float uTurn;")
+      .replace(
+        "#include <alphahash_fragment>",
+        `{ vec2 q = gl_FragCoord.xy + 5.588238 * uTurn;
+  float t = fract(52.9829189 * fract(dot(q, vec2(0.06711056, 0.00583715))));
+  if (diffuseColor.a * 1.25 < t * 0.92 + 0.05) discard; diffuseColor.a = 1.0; }`,
+      );
+  };
+}
+
 export type Dawn = {
   update: (g: number, dt: number, sunDir: THREE.Vector3, snap: boolean) => void;
 };
@@ -74,24 +95,82 @@ export function buildDawn(scene: THREE.Scene, { fox, jerboa }: { fox: GLTF; jerb
       m.castShadow = true;
       m.receiveShadow = true;
       m.frustumCulled = false;
+      for (const mat of [m.material].flat()) if (/Fur/.test(mat.name)) softFur(mat);
     }
   });
   const foxMixer = new THREE.AnimationMixer(foxRoot);
   const idle = fox.animations.find((a) => /Idle/.test(a.name)) ?? fox.animations[0];
-  if (idle) foxMixer.clipAction(idle).play();
+  if (idle) {
+    // The watchful part of its clip, there and back (the rest is one long yawn, mouth to the lens):
+    // from 7.7 s over the loop's seam to 1.7 s, which are one movement.
+    const FPS = 30;
+    const at = Array.from({ length: 120 }, (_, i) => (7.7 + i / FPS) % idle.duration);
+    const alert = new THREE.AnimationClip(
+      "alert",
+      -1,
+      idle.tracks.map((t): THREE.KeyframeTrack => {
+        const from = (
+          t as unknown as { createInterpolant: (r: Float32Array) => THREE.Interpolant }
+        ).createInterpolant(new Float32Array(t.getValueSize()));
+        const values = at.flatMap((x) => Array.from(from.evaluate(x) as ArrayLike<number>));
+        const Track = t.constructor as new (
+          n: string,
+          times: number[],
+          v: number[],
+        ) => THREE.KeyframeTrack;
+        return new Track(
+          t.name,
+          at.map((_, i) => i / FPS),
+          values,
+        );
+      }),
+    );
+    foxMixer.clipAction(alert).setLoop(THREE.LoopPingPong, Infinity).play();
+  }
   // A fennec stands about 20 cm at the shoulder; its ears reach about 37 cm.
   const foxObj = fit(foxRoot, 0.37, "y");
   const fp = ground(FOX_AT, -0.004);
   foxObj.position.copy(fp);
-  // Face the morning sun (east-north-east), turned a little towards the slope below.
-  foxObj.rotation.y = Math.atan2(0.9, -0.42);
+  // Three-quarters to the lens and looking into the picture, the first sun on its flank. An animal stands upright
+  // on a slope, more than square to it.
+  const facing0 = new THREE.Vector3(0.85, 0, 0.53).normalize();
+  foxObj.rotation.y = Math.atan2(facing0.x, facing0.z);
   const tilt = new THREE.Quaternion().setFromUnitVectors(
     new THREE.Vector3(0, 1, 0),
-    sandNormal(FOX_AT.x, FOX_AT.y),
+    sandNormal(FOX_AT.x, FOX_AT.y)
+      .lerp(new THREE.Vector3(0, 1, 0), 0.6)
+      .normalize(),
   );
   foxObj.quaternion.premultiply(tilt);
   foxObj.userData.keep = true;
   scene.add(foxObj);
+
+  // The clip holds its nose in the air; a fox on watch looks out level. Its neck and head are turned
+  // down by a share each, over whatever the clip does.
+  const nod = new THREE.Vector3(0, 1, 0).cross(facing0).normalize();
+  const bent = [
+    [/^neck_01/, 0.05],
+    [/^neck_03/, 0.14],
+    [/^head/, 0.24],
+  ].flatMap(([re, by]) => {
+    let bone: THREE.Object3D | undefined;
+    foxRoot.traverse((o) => {
+      if (!bone && (re as RegExp).test(o.name)) bone = o;
+    });
+    return bone ? [{ bone, by: by as number, clip: bone.quaternion.clone() }] : [];
+  });
+  const pq = new THREE.Quaternion();
+  const turn = new THREE.Quaternion();
+  const foxFrame = (dt: number) => {
+    for (const b of bent) b.bone.quaternion.copy(b.clip);
+    foxMixer.update(dt);
+    for (const b of bent) {
+      b.clip.copy(b.bone.quaternion);
+      b.bone.parent!.getWorldQuaternion(pq);
+      turn.setFromAxisAngle(nod, b.by).multiply(pq).premultiply(pq.invert());
+      b.bone.quaternion.premultiply(turn);
+    }
+  };
 
   // ----- the jerboa and its burrow.
   const jRoot = jerboa.scene;
@@ -192,8 +271,11 @@ export function buildDawn(scene: THREE.Scene, { fox, jerboa }: { fox: GLTF; jerb
 
   return {
     update(g, dt, sunDir, snap) {
-      // The fox lives (looks round, yawns) while it can be seen: the opening and chapter 01.
-      if (g < 2.4) foxMixer.update(snap ? 2.5 : dt);
+      // The fox lives (looks round, blinks) while it can be seen: the opening and chapter 01.
+      // (Past that the walk has left it behind the dune.)
+      foxObj.visible = g < 2.6;
+      if (g < 2.4) foxFrame(snap ? 0.6 : dt);
+      furTurn.value = (furTurn.value + 1) % 64;
       void sunDir;
 
       // Chapter 02 runs over g 2..3: most of the way by the middle, then the last hops in full view
