@@ -512,3 +512,133 @@
 .home-sahara .op-loader-bar i {
   background: #f1c98d;
 }
+
+/* The reef (V83): water-blue under everything, the kicker in sunlit aqua. */
+.home-reef {
+  background: #03131f;
+}
+.home-reef .ch-kicker {
+  color: #c4f7f2;
+  text-shadow:
+    0 0 10px rgb(0 28 44 / 0.95),
+    0 1px 3px rgb(0 20 36 / 0.9);
+}
+.home-reef .ch {
+  text-shadow:
+    0 1px 14px rgb(0 20 36 / 0.75),
+    0 0 40px rgb(0 0 0 / 0.35);
+}
+/* Pale sand and coral lie behind some captions: a soft shade of deep water under the words. */
+.home-reef .ch-link {
+  color: #d3fbe9;
+}
+@media (min-width: 601px) {
+  /* (It hangs on the title, so it comes and goes with the words.) */
+  .home-reef .ch-kicker,
+  .home-reef .ch-line,
+  .home-reef .ch-link,
+  .home-reef .ch-tag {
+    position: relative;
+    z-index: 1;
+  }
+  .home-reef .ch-title {
+    position: relative;
+  }
+  .home-reef .ch-title::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: -130px;
+    top: -130px;
+    width: 740px;
+    height: 520px;
+    background: radial-gradient(
+      closest-side,
+      rgb(0 24 36 / 0.62),
+      rgb(0 24 36 / 0.42) 55%,
+      transparent
+    );
+    pointer-events: none;
+  }
+}
+.home-reef .op-loader-bar i {
+  background: #8fe3e0;
+}
+
+/* Everest (V85): night blue under everything; the kicker in the colour of snow at first light. */
+.home-everest {
+  background: #070d1a;
+}
+.home-everest .ch-kicker {
+  color: #ffe0c4;
+  text-shadow:
+    0 0 10px rgb(8 12 26 / 0.95),
+    0 1px 3px rgb(8 12 26 / 0.9);
+}
+.home-everest .ch-link {
+  color: #ffe9d6;
+}
+.home-everest .ch {
+  text-shadow:
+    0 1px 14px rgb(8 12 26 / 0.8),
+    0 0 40px rgb(0 0 0 / 0.35);
+}
+.home-everest .op-loader-bar i {
+  background: #ffe0c4;
+}
+/* The altimeter: the true height of the ground at each place, read from the survey. */
+.alti {
+  position: absolute;
+  right: clamp(16px, 3vw, 40px);
+  top: clamp(16px, 3vw, 28px);
+  z-index: 3;
+  margin: 0;
+  color: #fffdf8;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-shadow:
+    0 0 10px rgb(8 12 26 / 0.9),
+    0 1px 3px rgb(8 12 26 / 0.8);
+  opacity: 0;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+.alti[data-on="1"] {
+  opacity: 0.92;
+}
+.alti b {
+  display: inline-block;
+  min-width: 3.1em;
+  font-size: 19px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+@media (min-width: 601px) {
+  .home-everest .ch-kicker,
+  .home-everest .ch-line,
+  .home-everest .ch-link,
+  .home-everest .ch-tag {
+    position: relative;
+    z-index: 1;
+  }
+  .home-everest .ch-title {
+    position: relative;
+  }
+  .home-everest .ch-title::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: -130px;
+    top: -130px;
+    width: 740px;
+    height: 520px;
+    background: radial-gradient(
+      closest-side,
+      rgb(10 14 28 / 0.5),
+      rgb(10 14 28 / 0.32) 55%,
+      transparent
+    );
+    pointer-events: none;
+  }
+}
