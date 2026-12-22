@@ -10,6 +10,7 @@
  */
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { rng } from "./physics";
 import { thinned } from "./economy";
 
@@ -68,7 +69,7 @@ function leafPieceGeometry() {
 export function buildAnts(
   scene: THREE.Scene,
   antG: GLTF,
-  opts: { center: THREE.Vector3; length: number; count: number },
+  opts: { center: THREE.Vector3; length: number; count: number; lite: boolean },
 ) {
   const rand = rng(303);
   // The ant's geometry (head +X, up +Y), scaled to 1 unit = body length, feet at y = 0.
@@ -313,6 +314,63 @@ export function buildAnts(
     leafMesh.instanceMatrix.needsUpdate = true;
     minimMesh.instanceMatrix.needsUpdate = true;
   }
+  // ── The ground at an ant's scale (V82): crumbs of soil, bits of leaf and twig, a few millimetres
+  // across. The floor's picture is made for a walker's eye and has nothing to stand on this close.
+  {
+    const column = trail.getPointAt(0.55);
+    update(0, 1); // where the one that leaves ends up: thickest there
+    const mid = strayPos.clone();
+    const crumb = mergeVertices(
+      new THREE.IcosahedronGeometry(1, 0).deleteAttribute("uv").deleteAttribute("normal"),
+    );
+    const cp = crumb.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < cp.count; i++) {
+      const n =
+        0.78 + 0.34 * Math.sin(cp.getX(i) * 5 + cp.getY(i) * 3) * Math.cos(cp.getZ(i) * 4 + 1);
+      cp.setXYZ(i, cp.getX(i) * n, cp.getY(i) * n * 0.75, cp.getZ(i) * n);
+    }
+    crumb.computeVertexNormals();
+    const flake = leafPieceGeometry().rotateX(-Math.PI / 2);
+    const twig = new THREE.CylinderGeometry(0.16, 0.12, 4, 6).rotateZ(Math.PI / 2);
+    const tint = new THREE.Color();
+    const set = (geo: THREE.BufferGeometry, n: number, lo: number, hi: number, cols: number[]) => {
+      const inst = new THREE.InstancedMesh(
+        geo,
+        new THREE.MeshStandardMaterial({ roughness: 0.95, side: THREE.DoubleSide }),
+        n,
+      );
+      const mm = new THREE.Matrix4();
+      const qq = new THREE.Quaternion();
+      const e = new THREE.Euler();
+      for (let i = 0; i < n; i++) {
+        const r = Math.pow(rand(), 0.8) * 0.2;
+        const c = rand() < 0.7 ? mid : column;
+        const th = rand() * Math.PI * 2;
+        const size = lo + (hi - lo) * Math.pow(rand(), 3);
+        qq.setFromEuler(e.set((rand() - 0.5) * 0.5, rand() * 6.28, (rand() - 0.5) * 0.5));
+        inst.setMatrixAt(
+          i,
+          mm.compose(
+            new THREE.Vector3(c.x + Math.cos(th) * r, 0.0028, c.z + Math.sin(th) * r),
+            qq,
+            new THREE.Vector3().setScalar(size),
+          ),
+        );
+        inst.setColorAt(
+          i,
+          tint.set(cols[Math.floor(rand() * cols.length)]).multiplyScalar(0.7 + rand() * 0.6),
+        );
+      }
+      inst.receiveShadow = inst.castShadow = true;
+      inst.userData.keep = true;
+      inst.computeBoundingSphere();
+      scene.add(inst);
+    };
+    set(crumb, opts.lite ? 5000 : 9000, 0.0003, 0.0021, [0x4a3423, 0x5c422c, 0x6b5138, 0x3a2a1e]);
+    set(flake, 420, 0.003, 0.011, [0x5e3f26, 0x6d4d2c, 0x4a3220, 0x56522c]);
+    set(twig, 170, 0.0006, 0.0026, [0x6a543c, 0x4d3b2a]);
+  }
+
   update(0, 0);
   return { update, strayPos, column: trail.getPointAt(0.55) };
 }
