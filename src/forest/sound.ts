@@ -1,18 +1,21 @@
 /**
  * Sound of the Amazon world. Music leads: "Memories of Stone" by Scott Buckley (CC BY 4.0). Under it,
  * real Amazon recordings (CC0): a forest morning by Felix Blume for the day, a night at the Nouragues
- * station (French Guiana) by Clément Baudet for the night river. Creature sounds are made here, in
+ * station (French Guiana) by Clément Baudet for the night river, and a waterfall on the Rorota trail
+ * (French Guiana) by Felix Blume for the one the walk turns back to. Creature sounds are made here, in
  * time with the picture:
  *
  *   descending        the day bed darkens a little as the camera goes down from the canopy to the floor
  *   chapter 04        each tree frog's note is heard as its vocal sac fills (events from chorus.ts)
  *   chapter 05        the hummingbird's wing hum; as time slows (the "slowed down" tag), so do its wings
+ *   chapters 08, 09   the waterfall is heard through the trees before it is seen, and fullest at dusk
  *   the finale        as night falls on the stream, the day fades into the night recording
  *
  * Browsers only let sound start inside a click, tap or key press (or after one on the same page).
  */
 
 import { FINALE_AT } from "./layout";
+import { MomentAudio } from "@/lib/moments";
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -26,6 +29,7 @@ export const FOREST_AUDIO = {
   music: "/audio/forest/memories-of-stone.mp3",
   day: "/audio/forest/amazon-day.mp3",
   night: "/audio/forest/amazon-night.mp3",
+  fall: "/audio/forest/waterfall.mp3",
 };
 /** Where the day starts to give way to the night (global progress g): early in chapter 09, at dusk.
  *  The night bed has taken over by the time the camera reaches the stream. */
@@ -35,18 +39,22 @@ const MASTER = 0.9;
 const MUSIC = 0.5;
 const DAY = 0.75;
 const NIGHT = 0.8;
+const FALL = 0.42;
 const FROGS = 0.12;
 const HUM = 0.16;
 
-type Buffers = { music: AudioBuffer; day: AudioBuffer; night: AudioBuffer };
+type Buffers = { music: AudioBuffer; day: AudioBuffer; night: AudioBuffer; fall: AudioBuffer };
 
 export class ForestSound {
+  readonly moments: MomentAudio;
   readonly ctx: BaseAudioContext;
   private master: GainNode;
   private music: HTMLAudioElement | null = null;
   private dayGain: GainNode;
   private dayLP: BiquadFilterNode;
   private nightGain: GainNode;
+  private fallGain: GainNode;
+  private fallLP: BiquadFilterNode;
   private frogBus: GainNode;
   private humGain: GainNode;
   private humAM: GainNode;
@@ -66,16 +74,19 @@ export class ForestSound {
     this.ctx = offline?.ctx ?? new Ctx();
     const ctx = this.ctx;
 
-    const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -6;
-    limiter.knee.value = 8;
-    limiter.ratio.value = 6;
-    limiter.attack.value = 0.003;
-    limiter.release.value = 0.25;
+    const out = ctx.createDynamicsCompressor();
+    out.threshold.value = -6;
+    out.knee.value = 8;
+    out.ratio.value = 6;
+    out.attack.value = 0.003;
+    out.release.value = 0.25;
     this.master = ctx.createGain();
     this.master.gain.value = 0;
     this.master.gain.setTargetAtTime(MASTER, ctx.currentTime, 0.8);
-    limiter.connect(this.master).connect(ctx.destination);
+    out.connect(this.master).connect(ctx.destination);
+    // Key moments (V71): the world plays through the moment bus, so a moment can hush it.
+    this.moments = new MomentAudio(ctx, out, ["drop", "thunder", "whoosh"]);
+    const limiter = this.moments.bus;
 
     // Music: streamed live (it is long); a buffer offline.
     const musicGain = ctx.createGain();
@@ -105,6 +116,13 @@ export class ForestSound {
     this.nightGain = ctx.createGain();
     this.nightGain.gain.value = 0;
     this.nightGain.connect(limiter);
+    // The waterfall: dull while the forest stands between, clear once it is in view.
+    this.fallLP = ctx.createBiquadFilter();
+    this.fallLP.type = "lowpass";
+    this.fallLP.frequency.value = 700;
+    this.fallGain = ctx.createGain();
+    this.fallGain.gain.value = 0;
+    this.fallLP.connect(this.fallGain).connect(limiter);
     const bed = (buf: AudioBuffer, to: AudioNode, at = 0) => {
       const s = ctx.createBufferSource();
       s.buffer = buf;
@@ -115,12 +133,16 @@ export class ForestSound {
     if (offline) {
       bed(offline.buffers.day, this.dayLP);
       bed(offline.buffers.night, this.nightGain);
+      bed(offline.buffers.fall, this.fallLP);
     } else {
       const load = (url: string) =>
         fetch(url)
           .then((r) => r.arrayBuffer())
           .then((a) => ctx.decodeAudioData(a));
       void load(FOREST_AUDIO.day).then((b) => bed(b, this.dayLP, Math.random() * b.duration));
+      void load(FOREST_AUDIO.fall)
+        .then((b) => bed(b, this.fallLP))
+        .catch(() => {});
       void load(FOREST_AUDIO.night).then((b) => bed(b, this.nightGain, Math.random() * b.duration));
     }
 
@@ -239,6 +261,16 @@ export class ForestSound {
     this.set(this.nightGain.gain, NIGHT * night, 0.4);
     // Brighter up in the canopy, a little darker down on the floor.
     this.set(this.dayLP.frequency, 16000 - 9000 * smooth(1.5, 3.2, g), 0.5);
+
+    // The waterfall: a murmur from the giant's foot (08), clear at the turn to the water (09), further
+    // off at the bank.
+    const near = smooth(8.9, 9.6, g);
+    this.set(
+      this.fallGain.gain,
+      FALL * (0.3 * smooth(7.9, 8.6, g) + 0.7 * near) * (1 - 0.35 * smooth(10, 10.6, g)),
+      0.4,
+    );
+    this.set(this.fallLP.frequency, 700 + 11000 * near * near, 0.4);
 
     // Chapter 04: the chorus.
     this.set(this.frogBus.gain, FROGS * windowed(3.95, 4.15, 4.9, 5.05, g), 0.2);
