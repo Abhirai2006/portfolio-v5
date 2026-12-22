@@ -3,14 +3,13 @@
  * as the chapter goes on, the others join one by one, until the whole hollow is calling: one voice,
  * then many backing it (a complaint becomes official once enough verified students back it).
  *
- * As in life: tree frogs sit on broad leaves above wet ground; a call is a burst of short notes (~4 per
- * second for about a second), each note inflating the throat's vocal sac to roughly the size of the
- * head and letting it fall back; the flanks pump as air is pushed back and forth. The frog is a CC0
- * photo scan (Schlegel's green tree frog, ffish.asia / floraZia.com), posed in its own sitting frame.
+ * As in life: leaf frogs climb on twigs over still water; a call is a burst of short notes, each one
+ * swelling the vocal sac under the chin and letting it fall back; the flanks pump as air is pushed back
+ * and forth. The model is the tiger-striped leaf frog (Callimedusa tomopterna), which lives in the
+ * Amazon ("Tiger Striped Leaf Frog" by Peter Linejung, CC BY 4.0), without the branch it came on (V74).
  */
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { rng } from "./physics";
 
 type Frog = {
@@ -21,11 +20,18 @@ type Frog = {
   rate: number;
 };
 
+/** The stems the frogs hold (radius, m): the thickness their hands close round in the scan. */
+const STEM_R = 0.0115;
+
 export function buildChorus(
   scene: THREE.Scene,
   frogG: GLTF,
   calG: GLTF,
-  opts: { center: THREE.Vector3; count: number },
+  opts: {
+    center: THREE.Vector3;
+    count: number;
+    bark: { map: THREE.Texture; normal: THREE.Texture };
+  },
 ) {
   const rand = rng(404);
   const { center, count } = opts;
@@ -54,111 +60,158 @@ export function buildChorus(
     return holder;
   });
 
-  // A darker, wet patch of ground: the hollow they call over.
+  // The hollow they call over: a shallow rain pool with an uneven, soaked edge.
   {
-    const g = new THREE.CircleGeometry(0.75, 48);
+    const g = new THREE.PlaneGeometry(1.9, 1.5, 1, 1);
     g.rotateX(-Math.PI / 2);
-    const wet = new THREE.Mesh(
-      g,
-      new THREE.MeshStandardMaterial({
-        color: 0x1a140c,
-        roughness: 0.15,
-        transparent: true,
-        opacity: 0.55,
-        depthWrite: false,
-      }),
-    );
-    wet.position.copy(center).setY(0.003);
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0x120d07,
+      roughness: 0.12,
+      transparent: true,
+      depthWrite: false,
+      envMapIntensity: 0.55,
+    });
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec2 vPool;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPool = position.xz;");
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying vec2 vPool;")
+        .replace(
+          "#include <roughnessmap_fragment>",
+          `#include <roughnessmap_fragment>
+{ float a = atan(vPool.y, vPool.x); float r = length(vPool * vec2(1.0, 1.28));
+  float R = 0.56 + 0.07 * sin(a * 3.0 + 0.7) + 0.045 * sin(a * 5.0 + 2.1) + 0.03 * sin(a * 9.0) + 0.018 * sin(a * 17.0 + 1.3);
+  float water = 1.0 - smoothstep(R - 0.04, R, r);
+  // Water inside; round it a rim of soaked, darker litter that dries out over a hand's width.
+  roughnessFactor = mix(0.7, 0.1, water);
+  diffuseColor.a = mix(0.55 * (1.0 - smoothstep(R - 0.02, R + 0.3, r)), 0.72, water); }`,
+        );
+    };
+    const wet = new THREE.Mesh(g, mat);
+    wet.position.copy(center).setY(0.004);
     wet.renderOrder = 1;
     scene.add(wet);
   }
 
   const frogs: Frog[] = [];
-  const ray = new THREE.Raycaster();
-  const down = new THREE.Vector3(0, -1, 0);
-  // The frog's head faces −X; it is posed in a sitting frame of its own animation.
-  const clip = frogG.animations[0];
   for (let i = 0; i < count; i++) {
-    // A loose arc facing the camera side (+Z), the first caller nearest the front.
+    // A loose arc round the far side of the hollow.
     const a =
       -Math.PI * 0.85 + (i / Math.max(1, count - 1)) * Math.PI * 0.7 + (rand() - 0.5) * 0.15;
-    const r = i === 0 ? 0.05 : 0.3 + rand() * 0.3;
+    const r = 0.52 + rand() * 0.34;
     // The three big Calathea variants only (the small ones are seedlings).
     const plant = plants[Math.floor(rand() * Math.min(3, plants.length))].clone(true);
-    // The arc lies behind the hollow (−Z), the first caller in front of it, nearest the camera.
-    plant.position.set(
-      center.x + Math.cos(a) * r,
-      0,
-      center.z + Math.sin(a) * r * 0.8 + (i === 0 ? 0.12 : 0),
-    );
+    // The arc lies behind the hollow (−Z): a wall of leaves, the frogs' stems in front of it.
+    plant.position.set(center.x + Math.cos(a) * r, 0, center.z + Math.sin(a) * r * 0.8);
     plant.scale.setScalar(0.85 + rand() * 0.3);
     plant.rotation.y = rand() * Math.PI * 2;
     scene.add(plant);
     plant.updateMatrixWorld(true);
+  }
 
-    // A perch: the highest nearly level spot on the plant's leaves.
-    let best: THREE.Intersection | null = null;
-    for (let gx = -4; gx <= 4; gx++)
-      for (let gz = -4; gz <= 4; gz++) {
-        ray.set(
-          new THREE.Vector3(plant.position.x + gx * 0.035, 2, plant.position.z + gz * 0.035),
-          down,
-        );
-        const hit = ray.intersectObject(plant, true)[0];
-        if (!hit || !hit.face || hit.point.y < 0.12) continue;
-        const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
-        if (Math.abs(n.y) < 0.85) continue;
-        if (!best || hit.point.y > best.point.y) best = hit;
+  // ── Perches: thin mossy stems arching over the hollow. Leaf frogs sleep, call and climb on twigs like
+  // these over water, and the scan was made on one, so every hand and foot closes round its stem.
+  const barkMat = new THREE.MeshStandardMaterial({
+    map: opts.bark.map,
+    normalMap: opts.bark.normal,
+    color: 0x9aa07a,
+    roughness: 0.95,
+  });
+  const at = (x: number, y: number, z: number) => new THREE.Vector3(center.x + x, y, center.z + z);
+  const stems = [
+    [
+      at(-0.62, -0.05, 0.1),
+      at(-0.3, 0.17, 0.06),
+      at(0.06, 0.235, 0.05),
+      at(0.42, 0.2, 0.0),
+      at(0.75, 0.05, -0.12),
+    ],
+    [
+      at(-0.78, -0.05, -0.5),
+      at(-0.46, 0.25, -0.3),
+      at(-0.08, 0.36, -0.22),
+      at(0.28, 0.42, -0.3),
+      at(0.6, 0.44, -0.5),
+    ],
+    [
+      at(0.66, -0.05, 0.14),
+      at(0.5, 0.2, -0.05),
+      at(0.2, 0.33, -0.36),
+      at(-0.2, 0.43, -0.55),
+      at(-0.6, 0.47, -0.66),
+    ],
+  ].map((pts) => new THREE.CatmullRomCurve3(pts, false, "centripetal"));
+  for (const curve of stems) {
+    const g = new THREE.TubeGeometry(curve, 90, STEM_R, 10);
+    const p = g.getAttribute("position");
+    const uv = g.getAttribute("uv");
+    const v = new THREE.Vector3();
+    for (let i = 0; i <= 90; i++) {
+      const c = curve.getPointAt(i / 90);
+      // Its far end thins to a twig; nodes thicken it a little along the way (never under a frog's hold).
+      const k = 1 - 0.75 * Math.max(0, (i / 90 - 0.86) / 0.14);
+      for (let j = 0; j <= 10; j++) {
+        const n = i * 11 + j;
+        v.fromBufferAttribute(p, n)
+          .sub(c)
+          .multiplyScalar(k * (1 + 0.05 * Math.sin(j * 2.1 + i * 0.7)))
+          .add(c);
+        p.setXYZ(n, v.x, v.y, v.z);
+        uv.setXY(n, uv.getX(n) * 5, uv.getY(n) * 0.35);
       }
-    const perch = best ? best.point.clone() : plant.position.clone().setY(0.25);
-
-    const frog = cloneSkinned(frogG.scene);
-    const mixer = new THREE.AnimationMixer(frog);
-    const act = mixer.clipAction(clip);
-    act.play();
-    act.paused = true;
-    act.time = 6 + rand() * 0.4; // a sitting frame
-    mixer.update(0);
-    frog.updateMatrixWorld(true);
-    // A 4–5 cm tree frog, standing on the perch by its lowest point.
-    const box = new THREE.Box3().setFromObject(frog);
-    const len = box.max.x - box.min.x;
-    const k = (0.04 + rand() * 0.012) / len;
+    }
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, barkMat);
+    m.castShadow = m.receiveShadow = true;
+    scene.add(m);
+  }
+  // Which stem, how far along it, and which way each frog faces; the first caller sits nearest the lens.
+  const PERCH: [number, number, 1 | -1][] = [
+    [0, 0.52, -1],
+    [1, 0.5, -1],
+    [0, 0.76, 1],
+    [2, 0.42, 1],
+    [1, 0.72, 1],
+    [2, 0.66, -1],
+    [1, 0.3, 1],
+    [0, 0.3, -1],
+  ];
+  frogG.scene.updateMatrixWorld(true);
+  for (let i = 0; i < Math.min(count, PERCH.length); i++) {
+    const [si, t, way] = PERCH[i];
+    const curve = stems[si];
+    const fwd = curve.getTangentAt(t).multiplyScalar(way).normalize();
+    const upV = new THREE.Vector3(0, 1, 0).addScaledVector(fwd, -fwd.y).normalize();
+    const sideV = new THREE.Vector3().crossVectors(upV, fwd);
     const holder = new THREE.Group();
-    frog.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
-    holder.add(frog);
-    holder.scale.setScalar(k);
-    holder.position.copy(perch);
-    // Face the front of the hollow (+Z) with some variety; the head is −X.
-    holder.rotation.y =
-      -Math.PI / 2 + (rand() - 0.5) * 0.9 + Math.atan2(perch.x - center.x, 1.2) * 0.6;
+    // The model's origin is on the stem's axis, its head towards +z, a 5 cm body on a stem 23 mm thick.
+    holder.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(sideV, upV, fwd));
+    holder.position.copy(curve.getPointAt(t));
+    const frog = frogG.scene.clone(true);
     frog.traverse((m) => {
       const mesh = m as THREE.Mesh;
       if (!mesh.isMesh) return;
       mesh.castShadow = true;
-      mesh.frustumCulled = false;
       const mat = mesh.material as THREE.MeshStandardMaterial;
-      mat.roughness = Math.min(mat.roughness ?? 0.5, 0.35); // moist skin
+      mat.metalness = 0;
+      mat.roughness = 0.38; // moist skin
     });
+    holder.add(frog);
     scene.add(holder);
 
-    // The vocal sac: under the chin, pale and thin-skinned.
-    const chin = new THREE.Vector3(
-      box.min.x + len * 0.16 - (box.min.x + box.max.x) / 2,
-      (box.max.y - box.min.y) * 0.28,
-      0,
-    );
+    // The vocal sac: a small one under the chin, thin-skinned, the colour of the throat.
     const sac = new THREE.Mesh(
-      new THREE.SphereGeometry(len * 0.13, 20, 14),
+      new THREE.SphereGeometry(0.0062, 20, 14),
       new THREE.MeshPhysicalMaterial({
-        color: 0xf2efc6,
-        roughness: 0.2,
-        transmission: 0.35,
+        color: 0xf0c088,
+        roughness: 0.25,
+        transmission: 0.25,
         thickness: 0.002,
         clearcoat: 0.6,
       }),
     );
-    sac.position.copy(chin);
+    sac.position.set(-0.0012, 0.0178, 0.0205);
     sac.scale.setScalar(0.001);
     holder.add(sac);
     frogs.push({
@@ -170,7 +223,7 @@ export function buildChorus(
     });
   }
 
-  const firstPos = frogs[0].root.position.clone().add(new THREE.Vector3(0, 0.02, 0));
+  const firstPos = frogs[0].root.position.clone().add(new THREE.Vector3(0, 0.022, 0));
 
   // Each note's start (frog index, −1..1 across the arc), for the sound to call in time with the sacs.
   const was = frogs.map(() => 0);
