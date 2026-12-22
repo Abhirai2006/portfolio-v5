@@ -4,8 +4,9 @@
  * out. Also drives the sun light, the sky light, the haze and the exposure (the eye adjusting).
  */
 import * as THREE from "three";
+import { PUFFS_GLSL } from "@/lib/air";
 
-type Key = {
+export type SkyKey = {
   el: number; // sun elevation, degrees
   zenith: string;
   horizon: string;
@@ -19,7 +20,7 @@ type Key = {
 
 // Read from photographs of desert skies at each sun height (twilight bands: civil 0..-6°, nautical
 // to -12°, astronomical to -18°, after which the sky is fully dark).
-const KEYS: Key[] = [
+const KEYS: SkyKey[] = [
   {
     el: -20,
     zenith: "#01030a",
@@ -123,7 +124,7 @@ const KEYS: Key[] = [
 
 const lin = (hex: string) => new THREE.Color(hex); // THREE.Color converts sRGB hex to linear
 
-function sample(elDeg: number) {
+function sample(elDeg: number, KEYS: SkyKey[]) {
   let i = 0;
   while (i < KEYS.length - 2 && elDeg > KEYS[i + 1].el) i++;
   const a = KEYS[i];
@@ -153,7 +154,7 @@ void main(){
 
 const FRAG = /* glsl */ `
 uniform vec3 uZenith, uHorizon, uGlow, uSunDir, uSunCol;
-uniform float uBright, uNight, uSunVis, uDust;
+uniform float uBright, uNight, uSunVis, uDust, uGlare; uniform vec3 uPole, uCore; uniform vec4 uVeil; uniform float uDrift; ${PUFFS_GLSL}
 varying vec3 vDir;
 float hash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x){
@@ -169,7 +170,7 @@ void main(){
   // Light scattered around the sun, strongest near the horizon (long path through the air).
   float c = max(dot(d, uSunDir), 0.0);
   float low = 1.0 - smoothstep(-0.05, 0.45, uSunDir.y);
-  col += uGlow * (pow(c, 6.0) * (0.35 + 0.65 * low) + pow(c, 48.0) * 0.8) * (1.0 - 0.6 * h);
+  col += uGlow * mix(0.62, 1.0, uGlare) * (pow(c, 6.0) * (0.35 + 0.65 * low) + pow(c, 48.0) * 0.8) * (1.0 - 0.6 * h);
   // A thin warm band right on the horizon at dawn and dusk.
   col += uGlow * low * 0.35 * exp(-abs(d.y) * 18.0) * (0.4 + 0.6 * pow(c, 2.0));
   col *= uBright;
@@ -179,13 +180,11 @@ void main(){
   col += uSunCol * disc * 60.0 * uSunVis * (0.75 + 0.25 * smoothstep(0.0048, 0.0, r));
   // Glare: the eye (and any lens) spreads the sun's light around its disc.
   float day = smoothstep(0.0, 0.25, uSunDir.y);
-  col += uSunCol * uSunVis * (exp(-r * r / 0.0011) * 2.6 + exp(-r / 0.045) * 0.9 + exp(-r / 0.19) * 0.22) * mix(0.35, 1.0, day);
+  col += uSunCol * uSunVis * (exp(-r * r / 0.0011) * 2.6 + exp(-r / 0.045) * 0.9 + exp(-r / 0.19) * 0.22) * mix(0.35, 1.0, day) * uGlare;
   // The Milky Way: a band of faint light with dark dust lanes, brightest towards its core.
   if (uNight > 0.001) {
-    // Where it really stands (V72): the September equinox at 23.4 N, 20:30 local solar time. The core
-    // (Sagittarius) is in the south-west, 24 degrees up; n is the galactic pole.
-    vec3 n = normalize(vec3(-0.808, -0.162, -0.566));
-    vec3 core = normalize(vec3(-0.578, 0.410, 0.706));
+    // Where it really stands (GALAXY below): core is Sagittarius, n the galactic pole.
+    vec3 n = uPole; vec3 core = uCore;
     float b = dot(d, n);
     float clump = fbm(d * 11.0 + vec3(1.7));
     float fine = fbm(d * 38.0);
@@ -199,6 +198,7 @@ void main(){
     // Extinction: faint near the horizon.
     col += mw * uNight * smoothstep(0.0, 0.25, d.y);
   }
+  if (uVeil.a > 0.0) col = mix(col, uVeil.rgb * puffs(d, uDrift), uVeil.a);
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -235,11 +235,33 @@ export type Sky = {
   night: number;
   /** Horizon haze colour (also the fog colour). */
   haze: THREE.Color;
+  /** Cloud over the sky: colour and cover (0..1). */
+  veil: THREE.Vector4;
 };
+
+/** The Sahara (V72): the September equinox at 23.4 N, 20:30 local solar time; the core in the south-west. */
+const GALAXY = { pole: [-0.808, -0.162, -0.566], core: [-0.578, 0.41, 0.706] };
 
 export function buildSky(
   scene: THREE.Scene,
-  { lite, pixelRatio }: { lite: boolean; pixelRatio: number },
+  {
+    lite,
+    pixelRatio,
+    keys = KEYS,
+    galaxy = GALAXY,
+    desert = true,
+    glare = 1,
+  }: {
+    lite: boolean;
+    pixelRatio: number;
+    /** Another place's sky colours by sun height (Everest's, V85). */
+    keys?: SkyKey[];
+    galaxy?: { pole: number[]; core: number[] };
+    /** Desert haze, dust and warm light thrown back by the sand. */
+    desert?: boolean;
+    /** How far the sun's light spreads round its disc: less in thin, clean air. */
+    glare?: number;
+  },
 ): Sky {
   const uniforms = {
     uZenith: { value: new THREE.Color() },
@@ -252,6 +274,12 @@ export function buildSky(
     uSunVis: { value: 1 },
     /** Dust lifted by the day's heat, 0..1: the haze reaches higher up the sky. */
     uDust: { value: 0 },
+    uPole: { value: new THREE.Vector3(...galaxy.pole).normalize() },
+    uCore: { value: new THREE.Vector3(...galaxy.core).normalize() },
+    uGlare: { value: glare },
+    /** Cloud closing in: its colour, and how much of the sky it hides. */
+    uVeil: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uDrift: { value: 0 },
   };
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(800, 48, 24),
@@ -284,7 +312,8 @@ export function buildSky(
       // More than half the faint stars crowd towards the galaxy's plane (seen edge-on from inside it).
       for (let k = 0; k < 40; k++) {
         const rr = Math.sqrt(1 - y * y);
-        const lat = Math.cos(a) * rr * -0.808 + y * -0.162 + Math.sin(a) * rr * -0.566;
+        const [px, py, pz] = galaxy.pole;
+        const lat = Math.cos(a) * rr * px + y * py + Math.sin(a) * rr * pz;
         if (rnd() < Math.exp(-(lat * lat) / 0.014)) break;
         y = rnd();
         a = rnd() * Math.PI * 2;
@@ -336,7 +365,7 @@ export function buildSky(
   const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
   scene.add(hemi);
   const haze = new THREE.Color();
-  scene.fog = new THREE.FogExp2(haze, 0.00125);
+  if (desert) scene.fog = new THREE.FogExp2(haze, 0.00125);
 
   const sky: Sky = {
     sun,
@@ -344,11 +373,12 @@ export function buildSky(
     exposure: 1,
     night: 0,
     haze,
+    veil: uniforms.uVeil.value,
     update(sunDir, time, camPos) {
       dome.position.copy(camPos);
       stars.position.copy(camPos);
       const el = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(sunDir.y, -1, 1)));
-      const k = sample(el);
+      const k = sample(el, keys);
       uniforms.uZenith.value.copy(k.zenith);
       uniforms.uHorizon.value.copy(k.horizon);
       uniforms.uGlow.value.copy(k.glow);
@@ -357,12 +387,13 @@ export function buildSky(
       uniforms.uBright.value = k.bright;
       uniforms.uNight.value = k.night;
       uniforms.uSunVis.value = THREE.MathUtils.smoothstep(el, -0.6, 0.4);
-      const dust = THREE.MathUtils.smoothstep(el, 14, 42);
+      const dust = desert ? THREE.MathUtils.smoothstep(el, 14, 42) : 0;
       uniforms.uDust.value = dust;
       // Air clear enough to see the far megadunes; hazier once the day has lifted the dust.
-      (scene.fog as THREE.FogExp2).density = 0.00125 + 0.0005 * dust;
-      starU.uNight.value = k.night;
+      if (scene.fog) (scene.fog as THREE.FogExp2).density = 0.00125 + 0.0005 * dust;
+      starU.uNight.value = k.night * (1 - uniforms.uVeil.value.w);
       starU.uTime.value = time;
+      uniforms.uDrift.value = time;
       sun.color.copy(k.sun);
       sun.intensity = k.sunI;
       sun.visible = k.sunI > 0.01;
@@ -372,7 +403,9 @@ export function buildSky(
         .lerp(k.horizon, 0.35)
         .multiplyScalar(0.9 * k.bright);
       // Bright sand throws back about a third of the sunlight: by day it lights the shadows from below.
-      hemi.groundColor.set("#c08550").multiplyScalar(0.12 + 0.3 * k.sunI);
+      hemi.groundColor
+        .set(desert ? "#c08550" : "#8f98a6")
+        .multiplyScalar(desert ? 0.12 + 0.3 * k.sunI : 0.05 + 0.13 * k.sunI);
       hemi.intensity = 1.0 + 0.55 * THREE.MathUtils.smoothstep(el, 4, 30) + 2.4 * k.night;
       // At night the starlit sand still shows a little (the eye adapts; this is the floor of it).
       if (k.night > 0) hemi.color.lerp(new THREE.Color("#2a3a66"), k.night * 0.8);
@@ -380,7 +413,7 @@ export function buildSky(
         .copy(k.horizon)
         .multiplyScalar(k.bright)
         .lerp(k.glow.clone().multiplyScalar(k.bright), 0.15);
-      (scene.fog as THREE.FogExp2).color.copy(haze);
+      if (scene.fog) (scene.fog as THREE.FogExp2).color.copy(haze);
       sky.exposure = k.exposure;
       sky.night = k.night;
     },
