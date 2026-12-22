@@ -2,10 +2,11 @@
  * Chapter 06 of the Sahara (V60), "A house you walk into": a sandstone arch standing out of the sand,
  * like those the wind has carved in the Sahara's plateaus (Tassili n'Ajjer, Ennedi). The camera walks
  * through it on the way to the oasis. Its shape is drawn in code (a thick tube along an arched curve,
- * roughened, and a few fallen blocks at its feet); its surface is a real rock scan (V68, see RockMaps).
+ * worn back bed by bed); its surface is a real rock scan (V68, see RockMaps). It stands on the bedrock
+ * of plateau.ts (V72).
  */
 import * as THREE from "three";
-import { duneHeight } from "./dunes";
+import { duneHeight, GLSL_HEIGHT } from "./dunes";
 
 /** Where it stands, and the way through it (the walk's direction from chapter 06 to 07). */
 export const ARCH_AT = new THREE.Vector2(-108.8, -11.6);
@@ -38,7 +39,7 @@ vec4 tri(sampler2D t, vec3 p, vec3 w){
 }
 `;
 
-function stoneMaterial(rock: RockMaps) {
+export function stoneMaterial(rock: RockMaps, sandy = false) {
   const mat = new THREE.MeshStandardMaterial({
     color: "#ffffff",
     roughness: 1,
@@ -55,7 +56,7 @@ function stoneMaterial(rock: RockMaps) {
         "#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvWN = normalize(mat3(modelMatrix) * objectNormal);",
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\n${STONE_GLSL}`)
+      .replace("#include <common>", `#include <common>\n${STONE_GLSL}\n${sandy ? GLSL_HEIGHT : ""}`)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
@@ -68,10 +69,20 @@ vec3 rArm = tri(rockArm, rp, rw).rgb;
   vec3 rock = tri(rockDiff, rp, rw).rgb;
   float y = vWP.y + 0.4 * sin(vWP.x * 0.3 + vWP.z * 0.2);
   float band = sin(y * 2.3 + 1.1) * 0.5 + 0.5;
-  vec3 tint = mix(vec3(1.36, 0.98, 0.74), vec3(1.5, 1.14, 0.88), band);
+  vec3 tint = mix(vec3(1.22, 1.02, 0.86), vec3(1.36, 1.18, 1.0), band);
   diffuseColor.rgb *= rock * tint * mix(1.0, rArm.r, 0.7);
   // Desert varnish: darker where rain once ran down.
   diffuseColor.rgb *= 1.0 - 0.16 * smoothstep(0.6, 1.0, sin(vWP.x * 2.0 + vWP.z * 1.3) * 0.5 + 0.5);
+  ${
+    sandy
+      ? `// Bedrock: blown sand lies on the level tops and drifts over the feet of the ledges.
+  float above = vWP.y - duneHeight(vWP.xz);
+  float drift = 0.5 + 0.5 * sin(vWP.x * 1.3 + 2.0 * sin(vWP.z * 0.9)) * sin(vWP.z * 1.7);
+  float flat_ = smoothstep(0.9, 0.995, normalize(vWN).y);
+  float cover = max(1.0 - smoothstep(0.02, 0.16 + 0.22 * drift, above), flat_ * smoothstep(0.42, 0.8, drift) * 0.85);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.665, 0.323, 0.120), cover);`
+      : ""
+  }
 }`,
       )
       .replace(
@@ -115,8 +126,8 @@ export function buildArch(scene: THREE.Scene, { lite, rock }: { lite: boolean; r
   const curve = new THREE.CatmullRomCurve3(pts);
   // Rings along the curve: thick in the arch's plane at the feet, thinner at the top, and deep through
   // the way (a slab of rock more than a rope), roughened.
-  const along = lite ? 60 : 110;
-  const around = lite ? 14 : 22;
+  const along = lite ? 130 : 260;
+  const around = lite ? 40 : 84;
   const pos: number[] = [];
   const idx: number[] = [];
   const C = new THREE.Vector3();
@@ -136,7 +147,22 @@ export function buildArch(scene: THREE.Scene, { lite, rock }: { lite: boolean; r
         .addScaledVector(N, Math.cos(a) * rN)
         .addScaledVector(B, Math.sin(a) * rB);
       const n = bumps(v.x * 0.8, v.y * 0.8, v.z * 0.8);
-      v.addScaledVector(N, Math.cos(a) * n * 0.28).addScaledVector(B, Math.sin(a) * n * 0.35);
+      // Bedding: the rock is laid down in level beds, some harder than others. The soft ones are worn
+      // back, so the arch is ledged, not smooth; joints notch it here and there.
+      const bed = v.y / 0.62 + 0.35 * Math.sin(v.x * 0.5 + v.z * 0.4);
+      const bi = Math.floor(bed);
+      const bf = bed - bi;
+      const hard = (i0: number) => {
+        const h = Math.sin(i0 * 91.7 + 3.1) * 43758.5;
+        return h - Math.floor(h);
+      };
+      const mixT = Math.min(1, Math.max(0, (bf - 0.78) / 0.2));
+      const ledge = hard(bi) + (hard(bi + 1) - hard(bi)) * mixT * mixT * (3 - 2 * mixT);
+      const groove = Math.exp(-Math.pow((bf - 0.9) / 0.07, 2));
+      const joint = Math.pow(0.5 + 0.5 * Math.sin(v.x * 2.1 + Math.floor(bed * 0.5) * 2.4), 14);
+      const chips = bumps(v.x * 4.1 + 7, v.y * 3.7, v.z * 4.3);
+      const out = n * 0.34 + (ledge - 0.5) * 0.5 - groove * 0.13 - joint * 0.12 + chips * 0.045;
+      v.addScaledVector(N, Math.cos(a) * out).addScaledVector(B, Math.sin(a) * out);
       pos.push(v.x, v.y, v.z);
       if (i < along && k < around) {
         const r0 = i * (around + 1) + k;
@@ -155,33 +181,6 @@ export function buildArch(scene: THREE.Scene, { lite, rock }: { lite: boolean; r
   arch.receiveShadow = true;
   group.add(arch);
 
-  // Fallen blocks at its feet.
-  const blocks: [number, number, number][] = [
-    [-5.6, 1.1, 0.9],
-    [5.8, -0.6, 0.7],
-    [3.9, 2.4, 0.45],
-    [-3.2, -2.6, 0.55],
-  ];
-  for (const [u, w, s] of blocks) {
-    const g = new THREE.IcosahedronGeometry(1, 2);
-    const q = g.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < q.count; i++) {
-      const v = new THREE.Vector3().fromBufferAttribute(q, i);
-      v.multiplyScalar(1 + bumps(v.x * 2 + u, v.y * 2, v.z * 2 + w) * 0.18);
-      v.y *= 0.62;
-      q.setXYZ(i, v.x, v.y, v.z);
-    }
-    g.computeVertexNormals();
-    const m = new THREE.Mesh(g, stone);
-    m.scale.setScalar(s);
-    const x = ARCH_AT.x + side.x * u + THROUGH.x * w;
-    const z = ARCH_AT.y + side.y * u + THROUGH.y * w;
-    m.position.set(x - ARCH_AT.x, duneHeight(x, z) - base - s * 0.25, z - ARCH_AT.y);
-    m.rotation.y = u * 1.7;
-    m.castShadow = true;
-    m.receiveShadow = true;
-    group.add(m);
-  }
   // Turn the arch's plane across the way through.
   arch.rotation.y = Math.atan2(-side.y, side.x);
   group.position.set(ARCH_AT.x, base, ARCH_AT.y);
