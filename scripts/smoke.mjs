@@ -93,12 +93,14 @@ for (const route of routes) {
         if (!reached) fail(`${tag}: Tab did not reach a skip control within 8 presses`);
       }
       if (route.forestCheck && width === 1280) {
-        // The WebGL forest opening: the loader finishes, the canvas draws, scrolling moves the camera.
+        // The WebGL opening: the loader finishes, the canvas draws, scrolling moves the camera. The tier is
+        // forced: a machine without a real GPU is given the still page (lib/tier.ts).
+        await page.goto(`${base}${route.path}?tier=lite`, { waitUntil: "load" });
         const staged = await page
           .waitForSelector(".opening[data-phase=on]", { state: "attached", timeout: 120000 })
           .then(() => true)
           .catch(() => false);
-        if (!staged) fail(`${tag}: the WebGL forest never became ready`);
+        if (!staged) fail(`${tag}: the 3D world never became ready`);
         else {
           await page.mouse.wheel(0, 1600);
           await page.waitForTimeout(800);
