@@ -116,8 +116,25 @@ export function buildDawn(scene: THREE.Scene, { fox, jerboa }: { fox: GLTF; jerb
     polygonOffsetFactor: -2,
   });
   const hole = new THREE.Mesh(sandPatch(BURROW_AT.x, BURROW_AT.y, 0.045, 20, 0.003), burrowMat);
-  hole.scale.set(1, 1, 1);
   scene.add(hole);
+  // The sand round the mouth falls away into it, in shade.
+  for (const [r, o] of [
+    [0.06, 0.4],
+    [0.085, 0.22],
+  ])
+    scene.add(
+      new THREE.Mesh(
+        sandPatch(BURROW_AT.x, BURROW_AT.y, r, 24, 0.0015),
+        new THREE.MeshStandardMaterial({
+          color: "#6b3f1f",
+          roughness: 1,
+          transparent: true,
+          opacity: o,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+        }),
+      ),
+    );
   // The sand it dug out, in a low fan on the downhill side.
   const spoil = new THREE.Mesh(
     new THREE.SphereGeometry(0.16, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -129,8 +146,10 @@ export function buildDawn(scene: THREE.Scene, { fox, jerboa }: { fox: GLTF; jerb
   scene.add(spoil);
 
   // The path home and its prints: a jerboa lands on both hind feet side by side.
-  const path = (s: number) => JERBOA_FROM.clone().lerp(BURROW_AT, s);
-  const L = JERBOA_FROM.distanceTo(BURROW_AT);
+  // (The model's middle is halfway to its tail tip, so it stops with its feet, not its middle, at the hole.)
+  const HOME = BURROW_AT.clone().lerp(JERBOA_FROM, 0.12 / BURROW_AT.distanceTo(JERBOA_FROM));
+  const path = (s: number) => JERBOA_FROM.clone().lerp(HOME, s);
+  const L = JERBOA_FROM.distanceTo(HOME);
   const HOP = 0.32;
   const n = Math.floor(L / HOP);
   const printMat = new THREE.MeshStandardMaterial({
@@ -177,10 +196,15 @@ export function buildDawn(scene: THREE.Scene, { fox, jerboa }: { fox: GLTF; jerb
       if (g < 2.4) foxMixer.update(snap ? 2.5 : dt);
       void sunDir;
 
-      // Chapter 02 runs over g 2..3: home between 18% and 70% of it, down the hole by 80%.
+      // Chapter 02 runs over g 2..3: most of the way by the middle, then the last hops in full view
+      // while the caption is up, and down the hole at the very end.
       const u = g - 2;
-      const target = THREE.MathUtils.clamp((u - 0.18) / 0.52, 0, 1);
-      const wantIn = THREE.MathUtils.clamp((u - 0.72) / 0.08, 0, 1);
+      const target = THREE.MathUtils.clamp(
+        u < 0.5 ? ((u - 0.18) / 0.32) * 0.74 : 0.74 + ((u - 0.5) / 0.41) * 0.26,
+        0,
+        1,
+      );
+      const wantIn = THREE.MathUtils.clamp((u - 0.92) / 0.06, 0, 1);
       if (snap) {
         flight = null;
         at = target;
