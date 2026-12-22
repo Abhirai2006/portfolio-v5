@@ -123,7 +123,9 @@
   justify-items: center;
   gap: 18px;
   background: var(--leaf-950);
-  transition: opacity 1.2s ease 0.2s, visibility 0s linear 1.4s;
+  transition:
+    opacity 1.2s ease 0.2s,
+    visibility 0s linear 1.4s;
   z-index: 3;
 }
 .op-loader.is-done {
@@ -377,12 +379,7 @@
     height: 64%;
     z-index: 1;
     pointer-events: none;
-    background: linear-gradient(
-      to top,
-      rgb(0 0 0 / 0.58),
-      rgb(0 0 0 / 0.36) 42%,
-      rgb(0 0 0 / 0)
-    );
+    background: linear-gradient(to top, rgb(0 0 0 / 0.58), rgb(0 0 0 / 0.36) 42%, rgb(0 0 0 / 0));
   }
 }
 
@@ -487,6 +484,22 @@
 /* Shares the forest's captions, loader and night footer; only the colours change. */
 .home-sahara {
   background: #05070d;
+}
+@media (min-width: 601px) {
+  /* The camel that strays is far to the right: its label stands above it, inside the frame. */
+  .home-sahara .stray-tag .op-frog-line {
+    left: 0;
+    top: -78px;
+    width: 1px;
+    height: 56px;
+    transform: none;
+  }
+  .home-sahara .stray-tag .op-frog-text {
+    left: 0;
+    top: -142px;
+    transform: translateX(-50%);
+    justify-items: center;
+  }
 }
 .home-sahara .ch-kicker {
   color: #f1c98d;
