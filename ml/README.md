@@ -2,7 +2,7 @@
 
 `src/data/churn/*.json` is generated from Abhishek's public capstone repo,
 [telco-churn-intelligence-system](https://github.com/Abhirai2006/telco-churn-intelligence-system), by `export_churn.py`.
-The Churn Lab on the homepage runs these exported LightGBM trees in the browser.
+The TypeScript in `src/lib/churn` runs these exported LightGBM trees. The tests check it against Python; no page shows it yet.
 
 ```bash
 python -m venv .venv
