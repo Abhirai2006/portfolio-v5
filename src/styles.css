@@ -477,36 +477,6 @@ html.forest-on .home-forest .finale {
   overflow-x: auto;
   border-radius: 6px;
 }
-.anime-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 28px 20px;
-  list-style: none;
-  padding: 0;
-}
-.anime-card {
-  display: flex;
-  flex-direction: column;
-}
-.anime-card img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 2 / 3;
-  object-fit: cover;
-  background: var(--night-2);
-  border-radius: 4px;
-}
-.anime-card p {
-  margin: 0;
-  padding: 10px 0 0;
-  font: 500 15px/1.3 var(--serif);
-}
-.anime-card small {
-  display: block;
-  font: 400 12px var(--mono);
-  color: var(--text-dim);
-  margin-top: 4px;
-}
 .badge {
   display: inline-block;
   font: 400 12.5px var(--mono);
@@ -968,6 +938,687 @@ html.forest-on .home-forest .finale {
 .slim-credits a {
   text-decoration: underline;
   text-decoration-color: rgb(238 236 230 / 0.3);
+}
+
+/* ------------------------------------------------------------------ the anime shop (V95) */
+/* A wet night in Tokyo: the page keeps the shop's deep blue. */
+.shop-page {
+  --h: 262;
+}
+/* The header lies over the street, and lets a little of it through. (A fully solid one makes Chromium trim
+   the canvas under it by the header's height, at the foot of the picture.) */
+.shop-page .page-nav {
+  position: fixed;
+  inset: 0 0 auto;
+  background: rgb(6 11 24 / 0.88);
+}
+.shop-page:has(.an-card[data-shop="1"]) :is(.shop-words, .shop-title, .shop-skip) {
+  opacity: 0;
+}
+.shop {
+  position: relative;
+}
+.shop-view {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  background: #04060c;
+}
+.shop-still,
+.shop-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.shop-canvas {
+  opacity: 0;
+  transition: opacity 0.9s;
+  touch-action: pan-y;
+}
+.shop[data-phase="on"] .shop-canvas {
+  opacity: 1;
+}
+/* The still leaves once the shop has faded in over it. */
+.shop[data-phase="on"] .shop-still {
+  visibility: hidden;
+  transition: visibility 0s 1s;
+}
+/* The words stand on the dark at the foot of the picture. */
+.shop-view::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 46%;
+  pointer-events: none;
+  background: linear-gradient(to top, rgb(3 5 11 / 0.86), rgb(3 5 11 / 0.42) 45%, transparent);
+}
+.shop-title,
+.shop-words {
+  position: absolute;
+  z-index: 2;
+  left: clamp(18px, 5vw, 72px);
+  right: 230px;
+  bottom: clamp(26px, 6vh, 56px);
+  max-width: 640px;
+  color: #f7f2e8;
+  opacity: 0;
+  translate: 0 10px;
+  pointer-events: none;
+  transition:
+    opacity 0.45s,
+    translate 0.45s;
+}
+.shop [data-on="1"]:is(.shop-title, .shop-words) {
+  opacity: 1;
+  translate: 0 0;
+}
+.shop-title h1 {
+  margin: 0 0 8px;
+  font-size: clamp(38px, 6vw, 76px);
+}
+.shop-words h2 {
+  margin: 0 0 4px;
+  font: 400 clamp(24px, 3vw, 36px) / 1.12 var(--serif);
+  text-wrap: balance;
+}
+.shop-title p,
+.shop-words p {
+  margin: 0;
+  font-size: clamp(16px, 1.4vw, 19px);
+  line-height: 1.45;
+  color: #d9d6d2;
+}
+.shop-load {
+  position: absolute;
+  z-index: 2;
+  right: clamp(18px, 5vw, 72px);
+  bottom: 86px;
+  margin: 0;
+  padding-bottom: 8px;
+  font: 400 13px var(--mono);
+  color: #d9d6d2;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.shop-load[data-on="1"] {
+  opacity: 1;
+}
+.shop-load i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--firefly);
+  transform-origin: left;
+}
+.shop-skip,
+.shop-sound {
+  position: absolute;
+  z-index: 3;
+  background: rgb(6 9 18 / 0.72);
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: 4px;
+  color: #f3efe6;
+}
+.shop-skip {
+  right: 76px;
+  bottom: 22px;
+  height: 46px;
+  padding: 0 14px;
+  display: grid;
+  place-items: center;
+  font: 400 13px var(--mono);
+  text-decoration: none;
+}
+.shop-skip:hover {
+  color: var(--firefly);
+}
+.shop-sound {
+  right: 18px;
+  bottom: 22px;
+  display: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  cursor: pointer;
+}
+.shop[data-phase="on"] .shop-sound {
+  display: grid;
+}
+.shop-tip {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  max-width: 230px;
+  padding: 6px 10px;
+  background: #fffdf4;
+  color: #1b1b1e;
+  border: 2px solid #e2342b;
+  font: 500 15px/1.25 var(--serif);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.shop-tip[data-on="1"] {
+  opacity: 1;
+}
+
+.an-card {
+  width: min(620px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: oklch(0.2 0.035 262);
+  color: var(--text);
+  font-family: var(--serif);
+  overflow: auto;
+}
+.an-card::backdrop {
+  background: rgb(3 5 11 / 0.7);
+}
+/* In the shop the figure stays in view: the words take the right side, or the lower half on a phone. */
+.an-card[data-shop="1"] {
+  /* (Not quite solid: Chromium leaves out the part of a canvas it thinks a solid box covers, upside down.) */
+  opacity: 0.999;
+  width: min(440px, 42vw);
+  margin: auto clamp(20px, 5vw, 84px) auto auto;
+}
+.an-card[data-shop="1"]::backdrop {
+  background: transparent;
+}
+.an-in {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 20px 24px;
+  align-items: start;
+  padding: 26px;
+}
+.an-card[data-shop="1"] .an-in {
+  grid-template-columns: 112px minmax(0, 1fr);
+}
+.an-in > .btn-ink {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.an-poster img,
+.an-noposter {
+  display: grid;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 390 / 554;
+  object-fit: cover;
+  border-radius: 3px;
+  background: oklch(0.27 0.04 262);
+}
+.an-noposter {
+  place-items: center;
+  padding: 10px;
+  text-align: center;
+  font:
+    700 16px/1.4 "Hiragino Kaku Gothic ProN",
+    "Yu Gothic",
+    "Noto Sans JP",
+    sans-serif;
+}
+.an-card p {
+  margin: 0 0 12px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+.an-card h2 {
+  margin: 0 0 8px;
+  font: 400 28px/1.12 var(--serif);
+  text-wrap: balance;
+}
+.an-card .an-ja {
+  margin: 0 0 4px;
+  font:
+    500 14px/1.4 "Hiragino Kaku Gothic ProN",
+    "Yu Gothic",
+    "Noto Sans JP",
+    sans-serif;
+  color: var(--text-dim);
+}
+.an-card .an-figure {
+  color: var(--firefly);
+}
+.an-seen b {
+  display: block;
+  font-weight: 600;
+}
+.an-card .an-facts {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text-dim);
+}
+.an-bar {
+  display: block;
+  height: 3px;
+  margin-top: 8px;
+  background: var(--rule-strong);
+}
+.an-bar i {
+  display: block;
+  height: 100%;
+  background: var(--firefly);
+}
+@media (max-width: 520px) {
+  .shop-skip {
+    top: 104px;
+    right: 14px;
+    bottom: auto;
+    height: 38px;
+  }
+  .shop-title,
+  .shop-words {
+    right: 76px;
+  }
+}
+@media (max-width: 700px), (max-aspect-ratio: 95/100) {
+  .an-card[data-shop="1"] {
+    width: calc(100vw - 24px);
+    max-height: 56dvh;
+    margin: auto auto 12px;
+  }
+  .an-in,
+  .an-card[data-shop="1"] .an-in {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 14px 16px;
+    padding: 18px;
+  }
+  .an-card h2 {
+    font-size: 23px;
+  }
+  .an-card p {
+    margin-bottom: 9px;
+    font-size: 16px;
+  }
+}
+
+.an-wrap {
+  max-width: 1180px;
+  scroll-margin-top: 60px;
+}
+.an-h {
+  margin: 0 0 22px;
+  font: 400 clamp(28px, 3.4vw, 42px) / 1.1 var(--serif);
+}
+.an-mood {
+  max-width: 700px;
+  margin-bottom: 30px;
+}
+.an-mood label {
+  font-size: 19px;
+}
+.an-mood > div,
+.an-search {
+  display: flex;
+  gap: 14px;
+  align-items: end;
+}
+.an-mood input,
+.an-search input {
+  flex: 1;
+  min-width: 0;
+}
+.an-mood p,
+.an-count {
+  margin: 10px 0 0;
+  color: var(--text-dim);
+}
+.an-count {
+  margin: 0 0 22px;
+}
+.filters select {
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  background: var(--night);
+  color: var(--text-dim);
+  font: 400 13px var(--mono);
+}
+.an-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--firefly);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.an-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 34px 22px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.an-grid button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.an-grid img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 390 / 554;
+  object-fit: cover;
+  border-radius: 3px;
+  background: oklch(0.27 0.04 262);
+}
+.an-grid b {
+  display: block;
+  margin-top: 11px;
+  font: 500 17px/1.25 var(--serif);
+}
+.an-grid button:hover b {
+  text-decoration: underline;
+  text-decoration-color: var(--firefly);
+  text-underline-offset: 4px;
+}
+.an-grid small {
+  display: block;
+  margin-top: 4px;
+  font: 400 14px/1.35 var(--serif);
+  color: var(--text-dim);
+}
+.an-rec {
+  margin-top: 88px;
+  align-items: start;
+}
+.an-rec .an-h {
+  font-size: 30px;
+}
+.an-hits,
+.an-recs {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.an-hits {
+  max-height: 290px;
+  overflow: auto;
+}
+.an-hits button {
+  width: 100%;
+  padding: 11px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  color: var(--text);
+  font: 400 17px var(--serif);
+  text-align: left;
+  cursor: pointer;
+}
+.an-hits button:hover {
+  color: var(--firefly);
+}
+.an-send {
+  margin-top: 18px;
+}
+.an-recs li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.an-recs p {
+  flex: 1;
+  margin: 0;
+}
+.an-recs small {
+  display: block;
+  color: var(--text-dim);
+}
+.an-foot {
+  max-width: 44em;
+  margin: 72px 0 0;
+  font-size: 15px;
+  color: var(--text-dim);
+}
+@media (max-width: 480px) {
+  .an-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px 16px;
+  }
+  .an-mood > div {
+    flex-wrap: wrap;
+  }
+  .an-mood input {
+    flex-basis: 100%;
+  }
+}
+
+/* ------------------------------------------------------------------ the churn model (V93) */
+.try {
+  margin: 48px 0;
+  padding-top: 28px;
+  border-top: 1px solid var(--rule-strong);
+  scroll-margin-top: 80px;
+}
+.try h2 {
+  font: 400 32px/1.15 var(--serif);
+  margin: 0 0 10px;
+}
+.try h3 {
+  font: 400 22px/1.2 var(--serif);
+  margin: 28px 0 10px;
+}
+.try p {
+  max-width: 38em;
+  margin: 0 0 16px;
+  font-size: 18px;
+  line-height: 1.55;
+}
+.try .lab-quiet {
+  font-size: 16px;
+  color: var(--text-dim);
+}
+.try-room {
+  min-height: 1040px;
+}
+.lab-two {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-rows: auto 1fr;
+  gap: 14px 56px;
+  margin: 28px 0 44px;
+}
+.lab-form {
+  grid-row: span 2;
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+.lab-field label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 16px;
+}
+.lab output {
+  font: 400 15px var(--mono);
+}
+.lab select {
+  width: 100%;
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 0;
+  background: var(--night);
+  color: var(--text);
+  font: 400 16px var(--serif);
+}
+.lab select:disabled {
+  color: var(--text-dim);
+}
+.lab input[type="range"] {
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  accent-color: var(--firefly);
+}
+.lab-more {
+  display: grid;
+}
+.lab-more summary {
+  padding: 8px 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+.lab-more .lab-field {
+  margin-top: 14px;
+}
+.lab-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.lab-buttons button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.try .lab-score {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 0;
+  color: var(--text-dim);
+}
+.lab-score b {
+  min-width: 1.1em;
+  font: 300 84px/0.9 var(--serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--text);
+}
+.lab-bar {
+  position: relative;
+  height: 8px;
+  margin: 18px 0 0;
+  background: var(--rule);
+}
+.lab-bar i {
+  display: block;
+  height: 100%;
+  background: var(--firefly);
+  transition: width 0.25s ease-out;
+}
+.lab-bar em {
+  position: absolute;
+  top: -6px;
+  width: 2px;
+  height: 20px;
+  background: var(--text);
+}
+.try .lab-verdict {
+  min-height: 3.1em;
+  margin: 0 0 10px;
+}
+.case-body .lab-why {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+}
+.lab-why li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 16px;
+  line-height: 1.3;
+}
+.lab-push {
+  display: grid;
+  gap: 5px;
+}
+.lab-push i {
+  display: block;
+  height: 5px;
+  min-width: 3px;
+  background: var(--text-dim);
+}
+.lab-push[data-up="1"] i {
+  background: var(--firefly);
+}
+.lab-push small {
+  font: 400 13px var(--mono);
+  color: var(--text-dim);
+}
+.lab-line {
+  max-width: 38em;
+  margin: 24px 0 18px;
+}
+.lab-team b {
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.lab-reset {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--firefly);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .lab-two {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    gap: 24px;
+  }
+  /* The score stays in view while the answers below it change. */
+  .lab-head {
+    order: -1;
+    position: sticky;
+    top: var(--nav-h, 0px);
+    z-index: 5;
+    padding: 12px 0 16px;
+    background: var(--night);
+  }
+  .lab-form {
+    grid-row: auto;
+  }
+  .lab-score b {
+    font-size: 52px;
+  }
+  .try-room {
+    min-height: 1700px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-bar i {
+    transition: none;
+  }
+}
+@media print {
+  .try {
+    display: none;
+  }
 }
 
 /* The quick row (V92): all worlds, the 30-second summary, the résumé, and a way past the scroll. */
