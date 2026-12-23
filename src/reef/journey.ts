@@ -134,7 +134,7 @@ export const POSES: Pose[] = [
     look: by(AT.deep, -0.36, 0.78, 0),
     fov: 44,
     fNumber: 8,
-    lamp: 0.16,
+    lamp: 0.05,
     narrow: { eye: by(AT.deep, 0.2, 0.95, 2.1), look: by(AT.deep, 0.24, 0.55, 0), fov: 52 },
   },
   // The finale: back on the reef, after dark and before the moon is up, as the corals spawn.
@@ -211,13 +211,14 @@ export function placeCamera(camera: THREE.PerspectiveCamera, g: number, t: numbe
   // so the lens goes until nothing can be seen, and comes out of the same dark somewhere else.
   let light = 1;
   if (k >= 9) {
-    const drop = k === 9 ? 2.4 : -0.8;
+    const drop = k === 9 ? 8 : -0.8;
     const up = THREE.MathUtils.smootherstep(u, 0, 0.2);
-    const out = THREE.MathUtils.smootherstep(u, 0.2, 0.5);
+    // (Going down takes longer: two animals are met on the way, each alone.)
+    const out = THREE.MathUtils.smootherstep(u, 0.2, k === 9 ? 0.6 : 0.5);
     light =
       u < 0.2
         ? 1 - THREE.MathUtils.smoothstep(u, 0.06, 0.19)
-        : THREE.MathUtils.smoothstep(u, 0.21, 0.4);
+        : THREE.MathUtils.smoothstep(u, 0.21, k === 9 ? 0.29 : 0.4);
     const at = u < 0.2 ? from : to;
     eye.copy(at.eye);
     eye.y += u < 0.2 ? (k === 9 ? 1.6 : 3.4) * up : drop * (1 - out);
