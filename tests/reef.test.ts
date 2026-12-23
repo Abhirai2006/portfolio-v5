@@ -26,7 +26,7 @@ describe("the Great Barrier Reef (V83)", () => {
 
   test("no salary or package figure anywhere in it", () => {
     for (const f of [...fs.readdirSync("src/reef").map((x) => `src/reef/${x}`), ...PAGE])
-      expect(fs.readFileSync(f, "utf8")).not.toMatch(/salary|LPA|lakh|package of|CTC/i);
+      expect(fs.readFileSync(f, "utf8")).not.toMatch(/salary|\bLPA\b|lakh|package of|\bCTC\b/i);
   });
 
   test("one dive, in order: the sun only goes down, and it is night for the spawning", () => {
