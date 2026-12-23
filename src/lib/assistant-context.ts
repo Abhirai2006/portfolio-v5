@@ -18,7 +18,7 @@ EDUCATION
 INTERNSHIP
 - Core AI & ML Intern, Bluemind Solutions Pvt. Ltd. (Aug to Sep 2026). Completed a 4-week internship of about 120 hours.
 - Capstone: Customer Churn Intelligence System on IBM Telco Customer Churn data. Built a leak-free preprocessing pipeline, compared Logistic Regression, Random Forest, XGBoost and LightGBM, tuned the threshold for business cost, added SHAP-style analysis, and shipped a live Streamlit dashboard for single and batch scoring.
-- Final model: LightGBM with 0.849 cross-validation ROC-AUC and 82% recall on churners; estimated ~$179k annual recoverable revenue.
+- Final model: LightGBM with 0.847 ROC-AUC on held-out data (0.849 in cross-validation) and 82% recall on churners; about $179k a year recoverable, assuming 35% of flagged customers can be kept (an assumption, not a measurement).
 
 SHIPPED PROJECTS
 1. Customer Churn Intelligence System: Bluemind Solutions AI/ML internship capstone; IBM Telco data, leak-free pipeline, model comparison, business threshold tuning, SHAP-style analysis and Streamlit dashboard. LightGBM: 0.849 CV ROC-AUC, 82% churner recall, estimated ~$179k annual recoverable revenue.
