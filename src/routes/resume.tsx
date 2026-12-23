@@ -21,7 +21,7 @@ export const Route = createFileRoute("/resume")({
       {
         property: "og:description",
         content:
-          "Aspiring ML engineer looking for ML internships. B.E. AI & ML, GPA 9.44/10, Bluemind Solutions AI & ML intern, a live churn model and a paid client project.",
+          "Aspiring ML engineer looking for ML internships. B.E. AI & ML, GPA 9.44/10, Bluemind Solutions AI & ML intern, a tested churn model and a paid client project.",
       },
       { property: "og:type", content: "profile" },
       { property: "og:url", content: `${SITE}/resume` },
@@ -199,11 +199,7 @@ function ResumePage() {
                   flexWrap: "wrap",
                 }}
               >
-                <Link
-                  to="/projects/$slug"
-                  params={{ slug: p.slug }}
-                  className="rs-project"
-                >
+                <Link to="/projects/$slug" params={{ slug: p.slug }} className="rs-project">
                   {p.title}
                   {p.client ? " (paid client project)" : ""}
                 </Link>
