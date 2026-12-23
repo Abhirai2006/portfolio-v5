@@ -19,7 +19,7 @@ export function llmsTxt(site: string): string {
     `- [The Amazon](${site}/amazon): his story as a walk down through a real rainforest, with every project, his skills and contact`,
     `- [The Sahara](${site}/sahara): the same story as one day's walk across the dunes, from dawn to the Milky Way`,
     `- [The Great Barrier Reef](${site}/reef): the same story as one dive, from the sunny surface down into the dark, and up again to the night the corals spawn`,
-    `- [Mount Everest](${site}/everest): the same story as one climb among the real mountains, from the forests below to sunrise on the summit`,
+    `- [Mount Everest](${site}/everest): the same story as a journey through the Everest region, from the forests below to sunrise on the summit`,
     `- [Résumé](${site}/resume): education, internship, projects and skills`,
     "",
     "## Main projects",
