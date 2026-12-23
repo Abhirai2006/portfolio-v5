@@ -363,9 +363,9 @@ export function stupaNight(k: Kit, bearing: number): Scene {
     { seed: 6, wind: 0.34 },
   );
   flags.wind.copy(right).multiplyScalar(0.34).setY(0.03);
-  // On the open ground in front, at the edge of the lamplight: a snow leopard passing by.
+  // Well beyond the lamplight, since they keep away from people: a snow leopard.
   const cat = buildLeopard(k.models.leopard, k.lite);
-  const cp = V(0, 0, 0).addScaledVector(ahead, -2.5).addScaledVector(right, -3.45);
+  const cp = V(0, 0, 0).addScaledVector(ahead, 4.5).addScaledVector(right, -5);
   cat.root.position.set(cp.x, plot.at(cp.x, cp.z) - 0.01, cp.z);
   const to = right.clone().multiplyScalar(-0.93).addScaledVector(ahead, -0.36);
   cat.root.rotation.y = Math.atan2(to.x, to.z);
