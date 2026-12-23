@@ -132,7 +132,7 @@ function ResumePage() {
           <Row
             left="Core AI & ML Intern, Bluemind Solutions Pvt. Ltd."
             right="Aug to Sep 2026"
-            sub="4 weeks, ~120 hours · Capstone: Customer Churn Intelligence System (IBM Telco data): leak-free scikit-learn pipeline, Logistic Regression / Random Forest / XGBoost / LightGBM comparison with stratified 5-fold CV, business-cost threshold, SHAP explanations, Streamlit dashboard. LightGBM: 0.849 CV ROC-AUC, 0.847 test ROC-AUC, 82% churner recall."
+            sub="4 weeks, ~120 hours · Capstone: Customer Churn Intelligence System (IBM Telco data): leak-free scikit-learn pipeline, Logistic Regression / Random Forest / XGBoost / LightGBM comparison with stratified 5-fold CV, business-cost threshold, SHAP explanations, Streamlit dashboard. LightGBM: 0.849 CV ROC-AUC, 0.847 test ROC-AUC, 72% churner recall."
           />
         </Block>
 
