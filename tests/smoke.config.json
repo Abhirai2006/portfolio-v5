@@ -116,7 +116,7 @@
     },
     {
       "path": "/anime",
-      "mustContain": ["anime"],
+      "mustContain": ["Abhi's anime shelf", "3,633", "Frieren", "Merch", "Skip to the list"],
       "settleMs": 2500
     },
     {
@@ -143,6 +143,7 @@
       "path": "/projects/customer-churn-intelligence-system",
       "mustContain": [
         "going public soon",
+        "Try the model",
         "GitHub",
         "telco-churn-intelligence-system",
         "BreadcrumbList"
