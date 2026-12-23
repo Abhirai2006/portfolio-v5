@@ -35,7 +35,7 @@ export function depthAt(g: number, lens: number) {
     const u = Math.min(1, Math.max(0, (g - a) / (b - a)));
     return u * u * (3 - 2 * u);
   };
-  const down = t(9.08, 9.36) * (1 - t(10.04, 10.34));
+  const down = t(9.08, 9.6) * (1 - t(10.04, 10.34));
   const near = Math.min(45, Math.max(0, lens));
   return near + (600 - near) * down;
 }
