@@ -19,6 +19,7 @@
  */
 import * as THREE from "three";
 import type { BangTier } from "./bang";
+import { buildBelts } from "./belts";
 import { FLIGHT_END_SLOPE } from "./galaxy";
 import { GALAXY_VH, SOLAR_VH } from "./timeline";
 import { WORLDS, type World } from "./worlds";
@@ -66,12 +67,14 @@ const onPlane = (a: number, deg: number) => {
 /** Camera path: in at the Sun, back out, then a turn and a straight flight to Earth. */
 const START = 4000; // AU: the Sun is still a point
 const CLOSE = 0.03; // AU: its disc fills about a third of the view's height
-const WIDE = 52; // AU: all eight orbits in view
+const WIDE = 64; // AU: all eight orbits in view, and the icy ring beyond them (V92)
 /** Scroll stages (this part's progress s). */
 const IN_END = 0.31;
 const OUT = [0.33, 0.62] as const;
 const TRIP = [0.62, 0.98] as const;
 const TURN = [0.62, 0.72] as const;
+/** The part of that flight spent in the asteroid belt (of the trip, 0..1). */
+const BELT = [0.32, 0.55] as const;
 /** The flight in begins at the pace the galaxy flight ended with (log distance per unit of s). */
 const IN_SLOPE = (FLIGHT_END_SLOPE * SOLAR_VH) / GALAXY_VH;
 
@@ -370,7 +373,21 @@ export function buildSolar(tier: BangTier) {
   const toSun = E.clone().negate().normalize();
   const sunSide = toSun.clone().addScaledVector(back, -toSun.dot(back)).normalize();
   const SWING = THREE.MathUtils.degToRad(15);
-  const endDir = back.clone().multiplyScalar(Math.cos(SWING)).addScaledVector(sunSide, -Math.sin(SWING));
+  const endDir = back
+    .clone()
+    .multiplyScalar(Math.cos(SWING))
+    .addScaledVector(sunSide, -Math.sin(SWING));
+  // The small bodies (V92): belts, a comet, meteors. The stones lie beside both ways through the belt.
+  const belts = buildBelts(scene, {
+    tier,
+    frame: { U, V, N: NORMAL },
+    ways: [
+      [new THREE.Vector3(0, 0, CLOSE), P0],
+      [P0, E.clone().addScaledVector(endDir, earth.R * 5)],
+    ],
+    jupiter: { mesh: bodies.find((b) => b.name === "jupiter")!.mesh, deg: ANGLE.jupiter },
+    earth,
+  });
   const euler = new THREE.Euler(0, 0, 0, "YXZ");
   // Heading (yaw, pitch; order YXZ, no roll) that looks along d.
   const yawOf = (d: THREE.Vector3) => Math.atan2(-d.x, -d.z);
@@ -391,7 +408,12 @@ export function buildSolar(tier: BangTier) {
   moon.position
     .copy(E)
     .addScaledVector(
-      endLook.clone().multiplyScalar(0.92).addScaledVector(endUp, 0.36).addScaledVector(endRight, 0.18).normalize(),
+      endLook
+        .clone()
+        .multiplyScalar(0.92)
+        .addScaledVector(endUp, 0.36)
+        .addScaledVector(endRight, 0.18)
+        .normalize(),
       MOON_DIST,
     );
   moon.visible = false;
@@ -493,7 +515,11 @@ export function buildSolar(tier: BangTier) {
       const phi = THREE.MathUtils.degToRad(w.lon + 180);
       return [
         w.id,
-        new THREE.Vector3(-Math.cos(phi) * Math.cos(lat), Math.sin(lat), Math.sin(phi) * Math.cos(lat)),
+        new THREE.Vector3(
+          -Math.cos(phi) * Math.cos(lat),
+          Math.sin(lat),
+          Math.sin(phi) * Math.cos(lat),
+        ),
       ] as const;
     }),
   );
@@ -594,20 +620,23 @@ export function buildSolar(tier: BangTier) {
         camera.position.set(0, 0, logLerp(CLOSE, WIDE, smooth(OUT[0], OUT[1], s)));
       } else {
         // Most of the scroll crosses the 50 AU to Earth's neighbourhood (the stars stream past);
-        // the rest closes in on the globe. Distance left along the line, in log, through 1 AU at
-        // MID, at rest at both ends.
+        // it slows through the asteroid belt (V92), and the rest closes in on the globe. Distance left
+        // along the line, in log, at rest at both ends.
         endPos.copy(E).addScaledVector(endDir, endD);
         const len = endPos.distanceTo(P0);
         const u = THREE.MathUtils.clamp((s - TRIP[0]) / (TRIP[1] - TRIP[0]), 0, 1);
-        const MID = 0.6;
+        const [IN, BY] = BELT;
         const a0 = Math.log(len + endD);
-        const a2 = Math.log(endD);
-        const a1 = Math.log(1);
-        const m = a2 - a0; // pace through the knot: the trip's mean, per unit of u
+        const a1 = Math.log(4.1);
+        const a2 = Math.log(2.3);
+        const a3 = Math.log(endD);
+        const m = (a2 - a1) / (BY - IN); // the pace among the stones, per unit of u
         const q =
-          u < MID
-            ? hermite(a0, a1, 0, m * MID, u / MID)
-            : hermite(a1, a2, m * (1 - MID), 0, (u - MID) / (1 - MID));
+          u < IN
+            ? hermite(a0, a1, 0, m * IN, u / IN)
+            : u < BY
+              ? a1 + m * (u - IN)
+              : hermite(a2, a3, m * (1 - BY), 0, (u - BY) / (1 - BY));
         const left = Math.max(0, Math.exp(q) - endD);
         camera.position.copy(endPos).addScaledVector(P0.clone().sub(endPos).normalize(), left);
         // Aimed at Earth; the turn from the Sun to Earth is one eased segment at the start.
@@ -655,6 +684,7 @@ export function buildSolar(tier: BangTier) {
       } else spin += 0.02 * dt;
       earth.mesh.rotation.set(0, spin, TILT_E);
       earth.mesh.updateMatrixWorld();
+      belts.update(camera, px, time, planets, chooser, viewport);
       if (ring) (ring.material as THREE.ShaderMaterial).uniforms.uShow.value = planets;
       // The Moon: hidden inside Earth's drawn dot until the dot shrinks back (in true terms) well
       // inside the Moon's orbit; then it comes out from behind Earth. Drawn larger, so it shows.
@@ -704,7 +734,7 @@ export function buildSolar(tier: BangTier) {
       state.worlds.fall = fall;
       state.worlds.fade = smooth(0.62, 1, fall);
 
-      const near = Math.max(1e-8, Math.min(0.05, nearest() * 0.3));
+      const near = Math.max(1e-8, Math.min(0.015, nearest() * 0.3));
       if (Math.abs(camera.near - near) > near * 0.05) {
         camera.near = near;
         camera.far = Math.max(near * 2e6, 1);
