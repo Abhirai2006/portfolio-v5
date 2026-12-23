@@ -408,6 +408,16 @@
 .stray-tag[data-on="1"] {
   opacity: 1;
 }
+@media (min-width: 601px) {
+  /* (Its words slide back when they would leave the screen.) */
+  .stray-tag .op-frog-text {
+    translate: min(0px, calc(100vw - var(--xv, 0px) - 330px)) max(0px, calc(90px - var(--yv, 50vh)));
+  }
+  .home-sahara .stray-tag .op-frog-text {
+    translate: min(0px, calc(100vw - var(--xv, 0px) - 150px))
+      max(0px, calc(156px - var(--yv, 50vh)));
+  }
+}
 /* Chapter 05: shown while time runs slowed down, like a high-speed camera's readout. */
 .slow-tag {
   position: absolute;
