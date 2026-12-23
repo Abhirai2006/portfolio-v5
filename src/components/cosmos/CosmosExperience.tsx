@@ -13,6 +13,7 @@ import { useNavigate } from "@tanstack/react-router";
 import type { CosmosStage } from "@/cosmos/CosmosStage";
 import { CosmosSound } from "@/cosmos/sound";
 import { PERSON } from "@/lib/facts";
+import { SKIP_TO_WORLDS } from "@/components/site/QuickBar";
 import { BANG_VH, COSMIC_NOTES, GALAXY_VH, SOLAR_VH } from "@/cosmos/timeline";
 import { SpeakerIcon } from "@/components/site/Chrome";
 import { WORLDS, type World } from "@/cosmos/worlds";
@@ -193,8 +194,9 @@ export function CosmosExperience() {
       (window as unknown as { __cosmosDrive: unknown }).__cosmosDrive = drive;
       if (pinned !== undefined) drive(pinned);
       // Coming back from a world ("/#worlds"): land on the chooser, already at the end of the journey.
-      if (pinned === undefined && location.hash === "#worlds" && section.current) {
+      const arrive = () => {
         const sec = section.current;
+        if (!sec) return;
         const land = () => {
           const end = sec.offsetTop + sec.offsetHeight - innerHeight;
           if (Math.abs(scrollY - end) < 2) return;
@@ -205,8 +207,14 @@ export function CosmosExperience() {
         drive(LEGS.length);
         // The router restores scroll after navigation, so land again once it has.
         land();
-        for (const ms of [60, 250, 600, 1200]) setTimeout(land, ms);
+        return land;
+      };
+      if (pinned === undefined && location.hash === "#worlds") {
+        const land = arrive();
+        if (land) for (const ms of [60, 250, 600, 1200]) setTimeout(land, ms);
       }
+      // "Skip to the worlds" (V92).
+      addEventListener(SKIP_TO_WORLDS, arrive);
       const trigger = ScrollTrigger.create({
         trigger: section.current,
         start: "top top",
@@ -216,6 +224,7 @@ export function CosmosExperience() {
       // Measure again once layout has settled (fonts, the loader leaving), and whenever the page grows.
       requestAnimationFrame(() => ScrollTrigger.refresh());
       cleanup = () => {
+        removeEventListener(SKIP_TO_WORLDS, arrive);
         trigger.kill();
         tl.kill();
         if (lenis) {
