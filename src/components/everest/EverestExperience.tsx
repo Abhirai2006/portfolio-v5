@@ -338,7 +338,7 @@ export function EverestExperience() {
             <p className="ch-line">
               The road led to <b>{PERSON.city}</b>.
             </p>
-            <p className="ch-tag">A Himalayan tahr on the ridge above the forest</p>
+            <p className="ch-tag">Himalayan tahr, with Kangtega and Thamserku behind</p>
           </div>
 
           <div className="ch ch-02">
@@ -354,11 +354,11 @@ export function EverestExperience() {
             <p className="ch-line">
               GPA <b>{PERSON.gpa}</b>.
             </p>
-            <p className="ch-tag">Butter lamps on a stupa, under Ama Dablam</p>
+            <p className="ch-tag">A snow leopard by a stupa, under Ama Dablam</p>
           </div>
 
           <div className="ch ch-03">
-            <p className="ch-kicker">03 · First sun</p>
+            <p className="ch-kicker">03 · Over the lakes</p>
             <h2 className="ch-title">Who leaves the trail</h2>
             <p className="ch-line">
               <b>Bluemind Solutions.</b> His AI &amp; ML internship capstone:
@@ -376,11 +376,11 @@ export function EverestExperience() {
             >
               Read the case study →
             </a>
-            <p className="ch-tag">Bar-headed geese crossing the Himalaya</p>
+            <p className="ch-tag">Bar-headed geese above the Gokyo lakes</p>
           </div>
 
           <div className="ch ch-04">
-            <p className="ch-kicker">04 · On the pass</p>
+            <p className="ch-kicker">04 · On the trail</p>
             <h2 className="ch-title">One voice, then many</h2>
             <p className="ch-line">
               <b>{MUSE?.title}.</b> {MUSE?.hook}
@@ -391,7 +391,7 @@ export function EverestExperience() {
             <a className="ch-link" href="/projects/muse-students-voice" tabIndex={-1}>
               Read the case study →
             </a>
-            <p className="ch-tag">Prayer flags, one gust of wind</p>
+            <p className="ch-tag">A yak caravan below the great wall of Lhotse</p>
           </div>
 
           <div className="ch ch-05">
