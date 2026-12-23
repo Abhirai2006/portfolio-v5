@@ -127,6 +127,8 @@ export function SaharaExperience() {
           if (!st) return;
           st.style.setProperty("--x", `${(info.stray.x * 100).toFixed(2)}%`);
           st.style.setProperty("--y", `${(info.stray.y * 100).toFixed(2)}%`);
+          st.style.setProperty("--xv", `${(info.stray.x * 100).toFixed(2)}vw`);
+          st.style.setProperty("--yv", `${(info.stray.y * 100).toFixed(2)}vh`);
           st.dataset.on = info.stray.visible ? "1" : "0";
         },
       });
