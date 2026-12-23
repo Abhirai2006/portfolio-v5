@@ -3,7 +3,8 @@ import { SITE } from "@/lib/site";
 import ogCover from "@/assets/og-cover.jpg.asset.json";
 import { ReefStory } from "@/components/reef/ReefStory";
 import { ReefExperience } from "@/components/reef/ReefExperience";
-import { Finale, Footer, WorldsButton } from "@/components/site/Chrome";
+import { Finale, Footer } from "@/components/site/Chrome";
+import { QuickBar } from "@/components/site/QuickBar";
 
 // The third world (V83): the same story, told in one dive on the Great Barrier Reef.
 const TITLE = "The Great Barrier Reef · Abhishek Rai A, Aspiring ML Engineer · Abhishek's World";
@@ -41,7 +42,7 @@ function Reef() {
       <a className="skip-link" href="#contact">
         Skip to contact
       </a>
-      <WorldsButton />
+      <QuickBar place="world" />
       <ReefStory />
       <ReefExperience />
       <Finale place="The night the corals spawn" />
