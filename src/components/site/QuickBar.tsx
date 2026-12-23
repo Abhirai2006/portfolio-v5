@@ -104,7 +104,7 @@ export function QuickBar({ place }: { place: "home" | "world" }) {
               <dd>
                 <a href={`/projects/${CHURN?.slug}`}>{CHURN?.title}</a>: finds customers about to
                 leave. {AUC} ROC-AUC on data it had never seen, and it catches {RECALL} of the
-                people who leave. You can try the model on its page.
+                people who leave.
               </dd>
             </div>
             <div>
