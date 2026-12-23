@@ -14,7 +14,8 @@ export function ReefStory() {
     <article className="forest-static" aria-labelledby="reef-title">
       <header className="fs-hero">
         <p className="fs-kicker">
-          One dive on the Great Barrier Reef, from the sunny surface to the night the corals spawn
+          One dive on the Great Barrier Reef, from the sunny surface down into the dark, and up
+          again to the night the corals spawn
         </p>
         <h1 id="reef-title" className="fs-title">
           <span className="script-a">Abhishek's</span> <span className="script-b">World</span>
