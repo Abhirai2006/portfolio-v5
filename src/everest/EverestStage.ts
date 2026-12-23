@@ -122,6 +122,9 @@ export class EverestStage {
         raven,
         iceA,
         iceB,
+        goose,
+        yak,
+        leopard,
         ground,
         tRelief,
         tGround,
@@ -142,6 +145,9 @@ export class EverestStage {
         model("everest/raven"),
         model("everest/ice_a"),
         model("everest/ice_b"),
+        model("everest/goose"),
+        model("everest/yak"),
+        model("everest/leopard"),
         Ground.load(),
         tex(lite ? "relief_2k" : "relief_4k", { once: true }),
         tex(lite ? "ground_2k" : "ground_4k", { once: true }),
@@ -165,7 +171,7 @@ export class EverestStage {
         return {
           land: (x, z) => ground.height(h.e + x, h.n - z) - y0,
           lite,
-          models: { tahr, stupa, stones, boulder, rocks },
+          models: { tahr, stupa, stones, boulder, rocks, goose, yak, leopard },
           fir,
           high: { spider, raven, iceA, iceB },
         };
@@ -173,10 +179,10 @@ export class EverestStage {
       const rock = warmRock(kit(5), 96);
       const scenes: (Scene & { drift?: Drift })[] = [
         forestEdge(kit(0), { bearing: 57, animal: false }),
-        forestEdge(kit(1), { bearing: 72, animal: true }),
-        stupaNight(kit(2), 73),
-        geesePass(kit(3), 252),
-        flagPass(kit(4), 144),
+        forestEdge(kit(1), { bearing: 136, animal: true }),
+        stupaNight(kit(2), 138),
+        geesePass(kit(3), 108),
+        flagPass(kit(4), 42),
         rock,
         baseCamp(kit(6), 112),
         inTheIce(kit(7), 104),
@@ -209,6 +215,7 @@ export class EverestStage {
         sky.update(sunDir, t, this.camera.position);
         // Snow and bright rock all round throw light back into the shadows.
         sky.hemi.intensity *= 1.45;
+        air.uPool.value.copy(sky.hemi.color).multiplyScalar(0.62 * Math.min(1, sky.hemi.intensity));
         // Above Base Camp what lies below is snow: the light it throws up has the colour of the sky.
         if (here.snowy) sky.hemi.groundColor.lerp(sky.hemi.color, here.snowy);
         if (here.moon) {
