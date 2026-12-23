@@ -28,7 +28,22 @@ import { buildAnemone } from "./anemone";
 import { buildCrab, buildLobster, buildMantis } from "./dwellers";
 import { buildJelly } from "./jelly";
 import { buildSparks, buildSpawn, swimmerAt, SWIMMERS } from "./night";
-import { TOTAL } from "./layout";
+import { buildBoat, buildDeep, buildTerrace, buildWanderers, type DeepFiles } from "./deep";
+import { depthAt, TOTAL } from "./layout";
+
+const DEEP = [
+  "boat",
+  "wreck",
+  "bottles",
+  "net",
+  "manta",
+  "blacktip",
+  "humpback",
+  "angler",
+  "dumbo",
+  "nautilus",
+  "isopod",
+] as const;
 
 export type Tier = "high" | "lite";
 export type FrameInfo = { depth: number };
@@ -123,6 +138,7 @@ export class ReefStage {
         decorator,
         coralsFar,
         corals,
+        beyond,
       ] = await Promise.all([
         tex("rock_diff", true),
         tex("rock_nor"),
@@ -139,12 +155,14 @@ export class ReefStage {
         model("decorator"),
         model("corals_far"),
         Promise.all(CORALS.map((n) => model(n))),
+        Promise.all(DEEP.map((n) => model(n))),
       ]);
       await simplifierReady;
       const files = Object.fromEntries(CORALS.map((n, i) => [n, corals[i]])) as Record<
         CoralName,
         GLTF
       >;
+      const deepFiles = Object.fromEntries(DEEP.map((n, i) => [n, beyond[i]])) as DeepFiles;
       buildGround(this.scene, { rock, rockN, sand, sandN }, lite);
       const garden = buildGarden(this.scene, files, coralsFar, lite);
       const { sources } = dressSets(this.scene, garden, lite);
@@ -163,6 +181,10 @@ export class ReefStage {
       const crab = buildCrab(this.scene, decorator, lite);
       const sparks = buildSparks(this.scene, lite);
       const spawn = buildSpawn(this.scene, sources, lite);
+      const boat = buildBoat(this.scene, deepFiles.boat);
+      const wanderers = buildWanderers(this.scene, deepFiles);
+      const terrace = buildTerrace(this.scene, deepFiles, lite);
+      const abyss = buildDeep(this.scene, deepFiles, lite);
       // The fish whose wakes light the plankton (09): the same trevally, now that it is dusk and the
       // school has broken up to feed.
       const dusk = fishBody(trevally, 0.5);
@@ -188,7 +210,7 @@ export class ReefStage {
         sea.uSeaTime.value = t;
         sea.uSplit.value = eye.y > -0.75 ? 1 : 0;
         light.update(p);
-        renderer.toneMappingExposure = light.exposure;
+        renderer.toneMappingExposure = light.exposure * shot.light;
         this.caustics.render(renderer);
         const off = eye.distanceTo(shot.target);
         aimShadow(
@@ -211,6 +233,7 @@ export class ReefStage {
           .applyQuaternion(this.camera.quaternion);
         lamp.position.copy(eye).lerp(shot.target, 0.42).add(v);
         lamp.target.position.copy(shot.target);
+        lamp.distance = p > 10 ? 11 : 5;
         lamp.intensity =
           shot.lamp * 2.3 * Math.pow(Math.min(2.4, lamp.position.distanceTo(shot.target)), 2);
         garden.update(this.camera);
@@ -225,7 +248,11 @@ export class ReefStage {
         jelly.update(p, dt, t, sunLit, this.snapNext);
         crab.update(p, t);
         sparks.update(p);
-        swimmers.mesh.visible = p > 8.4;
+        boat.update(p, t, this.camera.aspect < 0.8);
+        wanderers.update(p, dt, t);
+        terrace.update(p, t);
+        abyss.update(p, dt, t, px);
+        swimmers.mesh.visible = p > 10.15;
         if (swimmers.mesh.visible) {
           for (let i = 0; i < SWIMMERS; i++) {
             swimmerAt(i, t, v, w);
@@ -234,9 +261,11 @@ export class ReefStage {
           swimmers.done();
         }
 
+        // (After dark the bundles are lit by the diver's lamp.)
+        if (p > 10) sunLit.setRGB(1, 0.93, 0.82).multiplyScalar(0.62);
         spawn.update(p, sunLit, px);
         this.snapNext = false;
-        info.depth = -eye.y;
+        info.depth = depthAt(p, -eye.y);
         opts.onFrame?.(info, p);
         return { focus: shot.focus, fNumber: shot.fNumber };
       };

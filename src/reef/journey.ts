@@ -36,12 +36,16 @@ export const AT = {
   /** 06: the anemone, near the top of its mound. */
   anemone: pad(PADS.anemone),
   /** 07: jellyfish, in open water. */
-  jelly: new THREE.Vector3(1.2, -9.4, -61.5),
-  /** 08: the crab. */
+  jelly: new THREE.Vector3(1.2, -11.2, -108),
+  /** 08: the crab, on the terrace below the reef's edge, by the wreck. */
   crab: pad(PADS.crab),
   /** 09 and the finale: open sand among mounds. */
   sand: pad(PADS.sand),
+  /** 09: the floor of the deep, where no daylight comes. */
+  deep: pad(PADS.deep),
 };
+/** 08: where the old ship's stem stands; it lies away from there. */
+export const WRECK = new THREE.Vector3(6.1, 0, -131.5);
 
 const by = (p: THREE.Vector3, x: number, y: number, z: number): V3 => [p.x + x, p.y + y, p.z + z];
 
@@ -115,30 +119,32 @@ export const POSES: Pose[] = [
     lamp: 0.5,
     narrow: { eye: by(AT.jelly, 0, -0.3, 1.35), look: by(AT.jelly, 0.07, -0.1, 0), fov: 48 },
   },
-  // 08 down at the crab's height.
+  // 08 on the terrace: the crab among what people have let fall, the old ship standing behind it.
   {
-    eye: by(AT.crab, 0.05, 0.1, 0.31),
-    look: by(AT.crab, -0.05, 0.032, 0),
-    fov: 30,
-    fNumber: 11,
-    lamp: 1,
-    narrow: { eye: by(AT.crab, 0.03, 0.14, 0.38), look: by(AT.crab, 0, -0.015, 0), fov: 36 },
+    eye: by(AT.crab, -0.21, 0.24, 0.74),
+    look: by(AT.crab, -0.36, 0.23, -1.2),
+    fov: 46,
+    fNumber: 26,
+    lamp: 0.8,
+    narrow: { eye: by(AT.crab, 0.02, 0.36, 1.25), look: by(AT.crab, 0.2, 0.0, -1), fov: 60 },
   },
-  // 09 dusk, low over the sand, the mounds dark against the last light.
+  // 09 in the dark, by the light the animals make.
   {
-    eye: by(AT.sand, 0.4, 0.95, 4.6),
-    look: by(AT.sand, -0.8, 2.7, -9),
-    fov: 54,
-    fNumber: 5.6,
-    narrow: { look: by(AT.sand, 0, 1.4, -9), fov: 60 },
+    eye: by(AT.deep, -0.1, 0.92, 1.75),
+    look: by(AT.deep, -0.36, 0.78, 0),
+    fov: 44,
+    fNumber: 8,
+    lamp: 0.16,
+    narrow: { eye: by(AT.deep, 0.2, 0.95, 2.1), look: by(AT.deep, 0.24, 0.55, 0), fov: 52 },
   },
-  // The finale: night, looking up through the spawn to the moon.
+  // The finale: back on the reef, after dark and before the moon is up, as the corals spawn.
   {
     eye: by(AT.sand, 0.2, 1.25, 1.4),
-    look: by(AT.sand, -0.6, 6.4, -7),
+    look: by(AT.sand, -0.6, 3.9, -7),
     fov: 62,
     fNumber: 5.6,
-    narrow: { look: by(AT.sand, 0, 5.8, -7), fov: 66 },
+    lamp: 0.9,
+    narrow: { look: by(AT.sand, 0, 3.2, -7), fov: 66 },
   },
 ];
 
@@ -201,6 +207,40 @@ export function placeCamera(camera: THREE.PerspectiveCamera, g: number, t: numbe
     -Math.cos(yaw) * Math.cos(pitch),
   );
   eye.addScaledVector(dir, dist * drift);
+  // Down into the deep, and up from it to the reef again: both ways lead through water with no light in it,
+  // so the lens goes until nothing can be seen, and comes out of the same dark somewhere else.
+  let light = 1;
+  if (k >= 9) {
+    const drop = k === 9 ? 2.4 : -0.8;
+    const up = THREE.MathUtils.smootherstep(u, 0, 0.2);
+    const out = THREE.MathUtils.smootherstep(u, 0.2, 0.5);
+    light =
+      u < 0.2
+        ? 1 - THREE.MathUtils.smoothstep(u, 0.06, 0.19)
+        : THREE.MathUtils.smoothstep(u, 0.21, 0.4);
+    const at = u < 0.2 ? from : to;
+    eye.copy(at.eye);
+    eye.y += u < 0.2 ? (k === 9 ? 1.6 : 3.4) * up : drop * (1 - out);
+    camera.position.copy(eye);
+    camera.rotation.set(
+      at.pitch + (u < 0.2 ? 0.12 * up : (k === 9 ? -0.16 : -0.1) * (1 - out)),
+      at.yaw,
+      0,
+      "YXZ",
+    );
+    if (Math.abs(camera.fov - at.fov) > 1e-3) {
+      camera.fov = at.fov;
+      camera.updateProjectionMatrix();
+    }
+    const see = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    return {
+      focus: at.dist,
+      fNumber: at.fNumber,
+      lamp: at.lamp * light,
+      light,
+      target: eye.clone().addScaledVector(see, Math.min(at.dist, u < 0.2 ? 12 : 3)),
+    };
+  }
   if (c > 1) {
     // Between two places the lens rises over what lies between them, and is never in the ground.
     const lift = Math.sin(Math.PI * k2) * 1.3;
@@ -220,6 +260,7 @@ export function placeCamera(camera: THREE.PerspectiveCamera, g: number, t: numbe
     lamp:
       from.lamp * (1 - THREE.MathUtils.smoothstep(k2, 0.05, 0.4)) +
       to.lamp * THREE.MathUtils.smoothstep(k2, 0.55, 1),
+    light,
     target: eye.clone().addScaledVector(dir, Math.min(dist, 12)),
   };
 }

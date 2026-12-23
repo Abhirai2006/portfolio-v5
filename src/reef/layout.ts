@@ -26,7 +26,21 @@ export function sunHeightAt(g: number) {
   return SUN[i] + (SUN[i + 1] - SUN[i]) * (c - i);
 }
 
-/** 0 by day, 1 at night: how far the moon has taken over from the sun. */
+/**
+ * What the depth gauge reads, metres. It is the lens's own depth as far as the terrace; the deep is drawn
+ * nearer than it is (nothing can be seen on the way), and stands for six hundred metres: all the animals there live at that depth.
+ */
+export function depthAt(g: number, lens: number) {
+  const t = (a: number, b: number) => {
+    const u = Math.min(1, Math.max(0, (g - a) / (b - a)));
+    return u * u * (3 - 2 * u);
+  };
+  const down = t(9.08, 9.36) * (1 - t(10.04, 10.34));
+  const near = Math.min(45, Math.max(0, lens));
+  return near + (600 - near) * down;
+}
+
+/** 0 by day, 1 at night: how far starlight has taken over from the sun. */
 export function nightAt(g: number) {
   const t = Math.min(1, Math.max(0, (g - 9.15) / 1.05));
   return t * t * (3 - 2 * t);

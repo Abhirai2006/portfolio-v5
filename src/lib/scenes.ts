@@ -80,7 +80,7 @@ const SCENES: Record<string, Scene> = {
     seen: [
       amazon("08 · The nest"),
       sahara("08 · Sunset"),
-      reef("08 · Among the rubble"),
+      reef("08 · What people leave"),
       everest("08 · On the ridge"),
     ],
   },
@@ -91,7 +91,7 @@ const SCENES: Record<string, Scene> = {
     seen: [
       amazon("09 · Dusk"),
       sahara("09 · Dusk"),
-      reef("09 · Dusk"),
+      reef("09 · Where the day ends"),
       everest("09 · Before dawn"),
     ],
   },

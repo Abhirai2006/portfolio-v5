@@ -1,7 +1,8 @@
 /**
  * The light of one afternoon, evening and night, as it reaches the reef (V83). The sun goes down through
- * the dive; under water it always seems high, because the surface bends its light downwards. After dark
- * the moon takes its place: the corals here spawn on the nights after a full moon.
+ * the dive; under water it always seems high, because the surface bends its light downwards. The last scene
+ * has no moon (V91): corals spawn in the dark between sunset and moonrise, some nights after it was full
+ * (Lin et al., PNAS 2021). There is starlight, and the diver's own lamp.
  */
 import * as THREE from "three";
 import { airUniforms } from "./surface";
@@ -76,13 +77,13 @@ export function buildLight(scene: THREE.Scene, lite: boolean) {
       c.copy(low).lerp(noon, ss(sunHeightAt(g), 0, 38));
       if (useMoon) c.copy(moon);
       sun.color.copy(c);
-      // The sun hands over to the moon through a moment with neither.
+      // The sun hands over to the starlight through a moment with neither.
       const handover = Math.abs(night - 0.5) * 2;
-      sun.intensity = useMoon ? 0.62 * handover : mix(0.25, 3.5, day) * (night > 0 ? handover : 1);
+      sun.intensity = useMoon ? 0.1 * handover : mix(0.25, 3.5, day) * (night > 0 ? handover : 1);
       airUniforms.uSunCol.value
         .copy(c)
-        .multiplyScalar(useMoon ? 0.16 * handover : mix(0.7, 1, day));
-      airUniforms.uDisc.value.set(useMoon ? 0.99955 : 0.99985, useMoon ? 34 : 60);
+        .multiplyScalar(useMoon ? 0.02 * handover : mix(0.7, 1, day));
+      airUniforms.uDisc.value.set(0.99985, useMoon ? 0 : 60);
       airUniforms.uStars.value = night;
       airUniforms.uCloud.value = 1 - 0.7 * night;
       three(airUniforms.uZenith.value, zenith, dusk, night);
@@ -95,8 +96,8 @@ export function buildLight(scene: THREE.Scene, lite: boolean) {
         .setRGB(0.5, 0.6, 0.56)
         .multiplyScalar(mix(mix(0.62, 0.24, dusk), 0.03, night));
       hemi.intensity = 1;
-      sea.uNet.value = useMoon ? 0.7 : mix(0.35, 1, day);
-      this.beams = useMoon ? 0.5 * handover : mix(0.3, 1, day) * (night > 0 ? handover : 1);
+      sea.uNet.value = useMoon ? 0 : mix(0.35, 1, day);
+      this.beams = useMoon ? 0 : mix(0.3, 1, day) * (night > 0 ? handover : 1);
       // The eye (and the camera) opens up as the light goes and as the water deepens.
       this.exposure = mix(mix(1.0, 1.55, ss(g, 1.5, 6)), 2.5, dusk) * mix(1, 1.5, night);
     },

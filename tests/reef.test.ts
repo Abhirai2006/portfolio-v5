@@ -82,6 +82,17 @@ describe("the Great Barrier Reef (V83)", () => {
   test("every model, picture and sound it ships is credited on the credits page", () => {
     const page = fs.readFileSync("src/lib/credits.ts", "utf8");
     const uid: Record<string, string> = {
+      "boat.glb": "f791868a8b5f4996a49a3c8cd99336f6",
+      "wreck.glb": "1916420a764c4e73b754755d7f2780ce",
+      "manta.glb": "494e827d52dc486db358cae3523b3a2a",
+      "blacktip.glb": "a52bb96c5a0c4157b49982471f8902b0",
+      "humpback.glb": "bd64878acb0844b2be796ee91855c69e",
+      "angler.glb": "5e2f4b2d2e1a4613a008b6caaf40d50c",
+      "dumbo.glb": "b798bba56507441fb9abf959128f5f26",
+      "nautilus.glb": "e5b5085369674ed28354d2a08f027d91",
+      "isopod.glb": "3979c291d1f9454c90851efe291eab60",
+      "bottles.glb": "0262aab0829a47d48cae63c21dd6f9bc",
+      "net.glb": "cbb4bfc4e5654500a70dfe72ffc0ce0a",
       "flatback.glb": "442372b7f02b4730882d41d959726156",
       "lobster.glb": "d7cc2b585ad943ef81274e014e6f745b",
       "trevally.glb": "cad0abfc668e4e3486e930491ac0d840",

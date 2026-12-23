@@ -41,9 +41,10 @@ export function crackleAt(g: number) {
     [5.7, 0.8],
     [6.7, 0.95], // the anemone
     [7.7, 0.25], // jellyfish, far from the rock
-    [8.7, 0.9], // the crab
-    [9.8, 0.8], // dusk
-    [10.8, 0.95],
+    [8.7, 0.12], // the wreck, below the reef
+    [9.2, 0], // the deep is silent
+    [10.1, 0],
+    [10.5, 0.95],
   ];
   if (g <= keys[0][0]) return keys[0][1];
   for (let i = 1; i < keys.length; i++)

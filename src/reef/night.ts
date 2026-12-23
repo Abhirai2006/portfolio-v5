@@ -1,5 +1,6 @@
 /**
  * 09 and the finale (V83).
+ *   (Both on the reef after dark, V91: the deep comes between dusk and this.)
  *   sparks   living plankton that flashes when the water round it is stirred (dinoflagellates; their
  *            light has been measured on the Great Barrier Reef, at Davies Reef). A few fish pass in the
  *            dusk, and each draws a blue wake.
@@ -95,10 +96,10 @@ export function buildSparks(scene: THREE.Scene, lite: boolean) {
   return {
     update(p: number) {
       const on =
-        THREE.MathUtils.smoothstep(p, 8.75, 9.35) *
-        (1 - 0.8 * THREE.MathUtils.smoothstep(p, 10.05, 10.4));
+        THREE.MathUtils.smoothstep(p, 10.2, 10.3) *
+        (1 - 0.7 * THREE.MathUtils.smoothstep(p, 10.6, 10.9));
       // As the night comes the fish move off, further down the sand.
-      shift.value = 7.5 * THREE.MathUtils.smoothstep(p, 9.92, 10.45);
+      shift.value = 2.5 + 5 * THREE.MathUtils.smoothstep(p, 10.45, 10.95);
       points.visible = on > 0.01;
       u.uOn.value = on;
     },
@@ -145,7 +146,7 @@ export function buildSpawn(scene: THREE.Scene, sources: THREE.Vector3[], lite: b
     fragmentShader: `uniform vec3 uLit; varying float vA; varying vec3 vW; varying float vS; ${SEA_GLSL}
       void main(){ vec2 q = (gl_PointCoord - 0.5) * 2.0; float d = dot(q, q); if (d > 1.0 || vA < 0.01) discard;
         vec3 n = vec3(q.x, -q.y, sqrt(1.0 - d)); float l = 0.35 + 0.65 * max(0.0, n.y * 0.7 + n.z * 0.5);
-        vec3 c = mix(vec3(0.95, 0.27, 0.32), vec3(1.0, 0.50, 0.40), vS) * (uLit * l * 1.5 + uWater * 5.0) + vec3(0.02, 0.006, 0.006);
+        vec3 c = mix(vec3(0.95, 0.27, 0.32), vec3(1.0, 0.50, 0.40), vS) * (uLit * l * 1.5 / (1.0 + 0.16 * dot(vW - cameraPosition, vW - cameraPosition)) + uWater * 3.0) + vec3(0.02, 0.006, 0.006);
         gl_FragColor = vec4(throughSea(c, cameraPosition, vW), vA * smoothstep(1.0, 0.7, d)); }`,
   });
   const points = new THREE.Points(g, mat);
@@ -154,7 +155,7 @@ export function buildSpawn(scene: THREE.Scene, sources: THREE.Vector3[], lite: b
   scene.add(points);
   return {
     update(p: number, moon: THREE.Color, height: number) {
-      const go = THREE.MathUtils.clamp((p - 9.98) / 0.6, 0, 1);
+      const go = THREE.MathUtils.clamp((p - 10.12) / 0.55, 0, 1);
       points.visible = go > 0;
       u.uGo.value = go;
       u.uLit.value.copy(moon);

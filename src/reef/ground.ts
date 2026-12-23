@@ -32,8 +32,9 @@ export const PADS = {
   brain: { x: -1.62, z: -30.4, r: 0.5, rock: 1, fine: 0.014 },
   burrow: { x: 3.6, z: -43.6, r: 1.6, rock: 0, fine: 0.01 },
   anemone: { x: -2.5, z: -51.3, r: 0.55, rock: 1, fine: 0.014 },
-  crab: { x: 4.6, z: -65.5, r: 0.5, rock: 0.62, fine: 0.012 },
+  crab: { x: 3.4, z: -122.5, r: 0.9, rock: 0.12, fine: 0.012 },
   sand: { x: 1.6, z: -73, r: 4.2, rock: 0 },
+  deep: { x: 3, z: -226, r: 1.6, rock: 0, fine: 0.014 },
 } satisfies Record<string, Pad>;
 const padList: Pad[] = Object.values(PADS);
 
@@ -74,7 +75,10 @@ function slope(s: number) {
     2.3 +
     1.1 * ss(-4, 10, s) +
     13.4 * ss(9, 47, s) * (0.86 + 0.14 * ss(30, 47, s)) +
-    1.3 * ss(47, 110, s)
+    1.3 * ss(47, 110, s) +
+    // The reef's outer edge: down to a terrace, and from the terrace into the dark.
+    22 * ss(100, 118, s) +
+    140 * ss(174, 214, s)
   );
 }
 /** How much a place belongs to a ridge (1) rather than a groove of sand (0), on the slope. */
@@ -88,6 +92,11 @@ export function rockAt(x: number, z: number) {
   const s = -z;
   let r = spur(x, s) * (1 - ss(40, 50, s)) + (1 - ss(3, 11, s)) * (0.55 + 0.45 * spur(x, s));
   r = Math.min(1, r) * (0.72 + 0.5 * fbm(x * 0.35, z * 0.35, 3));
+  r = Math.max(
+    r,
+    0.95 * ss(101, 104, s) * (1 - ss(114, 119, s) * (0.7 + 0.5 * fbm(x * 0.2, z * 0.2, 2))),
+  );
+  r = Math.max(r, 0.9 * ss(173, 178, s) * (1 - ss(208, 214, s)));
   for (const m of MOUNDS) {
     const d = Math.hypot(x - m.x, z - m.z) / m.r;
     if (d < 1.5) r = Math.max(r, 1 - ss(0.75, 1.15, d + (fbm(x * 1.1, z * 1.1, 2) - 0.5) * 0.5));
@@ -272,7 +281,8 @@ vec3 gNor(sampler2D t, float s, float k){ vec3 a = texture2D(t, vG.zy * s).xyz *
             x,
             round
               ? fineBed(x, z) - 0.3 * ss(FINE - 0.12, FINE, out)
-              : seabed(x, z) - (hole ? 0.25 : duck(x, z)),
+              : seabed(x, z) -
+                (hole ? 0.25 + (x > -14 && x < 22 && z < -101 && z > -237 ? 2.2 : 0) : duck(x, z)),
             z,
           ],
           k * 3,
@@ -306,7 +316,10 @@ vec3 gNor(sampler2D t, float s, float k){ vec3 a = texture2D(t, vG.zy * s).xyz *
     return m;
   };
   patch(NEAR.x0, NEAR.x1, NEAR.z0, NEAR.z1, lite ? 0.36 : 0.2);
-  patch(-150, 150, -230, 90, 2.5, NEAR);
+  patch(-150, 150, -300, 90, 2.5, NEAR);
+  // The outer wall with its terrace, and the floor of the deep.
+  patch(-16, 24, -152, -99.6, lite ? 0.55 : 0.32);
+  patch(-12, 18, -238, -214, lite ? 0.5 : 0.3);
   for (const c of fine)
     patch(c.x - FINE, c.x + FINE, c.z - FINE, c.z + FINE, c.fine! * (lite ? 1.6 : 1), undefined, c);
 }

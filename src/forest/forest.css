@@ -614,6 +614,10 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+/* (The reef's depth gauge: the same, but its numbers are short.) */
+.alti-depth b {
+  min-width: 1.9em;
+}
 @media (min-width: 601px) {
   .home-everest .ch-kicker,
   .home-everest .ch-line,
