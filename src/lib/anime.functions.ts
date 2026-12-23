@@ -83,7 +83,7 @@ function safeCover(url: string | null): string | null {
 type KitsuAttributes = {
   canonicalTitle?: string;
   titles?: { en?: string; en_jp?: string };
-  posterImage?: { large?: string; original?: string };
+  posterImage?: { medium?: string; large?: string };
   startDate?: string;
   synopsis?: string;
   episodeCount?: number;
@@ -96,7 +96,7 @@ export const searchCatalogue = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ q: z.string().min(1).max(80) }).parse(input))
   .handler(async ({ data }): Promise<CatalogueHit[]> => {
     if (gate("search", 30)) return [];
-    const url = new URL("https://kitsu.io/api/edge/anime");
+    const url = new URL("https://kitsu.app/api/edge/anime");
     url.searchParams.set("filter[text]", data.q);
     url.searchParams.set("page[limit]", "12");
     url.searchParams.set(
@@ -116,7 +116,7 @@ export const searchCatalogue = createServerFn({ method: "POST" })
         catalogueId: row.id,
         title: a.titles?.en || a.canonicalTitle || a.titles?.en_jp || "Untitled",
         romaji: a.titles?.en_jp ?? null,
-        cover: a.posterImage?.large ?? a.posterImage?.original ?? null,
+        cover: a.posterImage?.medium ?? a.posterImage?.large ?? null,
         year: a.startDate ? Number(String(a.startDate).slice(0, 4)) : null,
         synopsis: a.synopsis ? String(a.synopsis).slice(0, 600) : null,
         episodes: a.episodeCount ?? null,
@@ -232,7 +232,7 @@ export const moodSearch = createServerFn({ method: "POST" })
     const menu = shelf
       .map(
         (a) =>
-          `${a.id} | ${a.title} | ${a.genres.join(", ")} | ${a.format} | ${a.episodesWatched} ep`,
+          `${a.id} | ${a.title} | ${a.genres.join(", ")} | ${a.film ? "film" : "series"} | ${a.line}`,
       )
       .join("\n");
 
