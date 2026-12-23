@@ -6,6 +6,7 @@ import { sceneFor } from "@/lib/scenes";
 import { mailto } from "@/lib/contact";
 import { PageNav, Footer } from "@/components/site/Chrome";
 import { SITE } from "@/lib/site";
+import { TryModel } from "@/components/churn/TryModel";
 
 // A case study (V65): it opens on a still from the project's own scene in the worlds, then reads
 // like a field journal entry: what the problem was, what had to hold, what was built, the decisions,
@@ -136,6 +137,11 @@ function CaseStudyPage() {
 
           <div className="case-body">
             <div className="case-links" aria-label="Project links">
+              {p.slug === "customer-churn-intelligence-system" && (
+                <a className="btn-ink primary" href="#try">
+                  Try the model
+                </a>
+              )}
               {p.live && (
                 <a className="btn-ink primary" href={p.live} target="_blank" rel="noreferrer">
                   {p.client ? "Live demo ↗" : "Live site ↗"}
@@ -187,6 +193,8 @@ function CaseStudyPage() {
                 ))}
               </p>
             )}
+
+            {p.slug === "customer-churn-intelligence-system" && <TryModel />}
 
             <Screens title={p.title} shots={p.images ?? []} />
 
