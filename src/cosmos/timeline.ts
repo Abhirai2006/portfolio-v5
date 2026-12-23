@@ -97,13 +97,29 @@ export const COSMIC_NOTES: CosmicNote[] = [
     // Eight planets (NASA). solar.ts draws their orbits at true distances and the planets larger
     // than life while far away (V44); the note says so.
     from: 2.42,
-    to: 2.68,
+    to: 2.55,
     when: "The planets",
     line: "Eight planets circle it. The distances are true; the planets are drawn larger so you can see them.",
   },
   {
+    // The Kuiper Belt: icy bodies beyond Neptune, Pluto among them, and a source of comets (NASA,
+    // "Kuiper Belt: Facts"). V92.
+    from: 2.56,
+    to: 2.69,
+    when: "Beyond Neptune",
+    line: "A wide ring of icy worlds. Pluto is one of them, and many comets come from here.",
+  },
+  {
+    // The asteroid belt lies between Mars and Jupiter; it is rock left over from the time the planets
+    // formed (NASA, "Asteroids: Facts"). belts.ts draws its stones larger and closer than they are. V92.
+    from: 2.705,
+    to: 2.835,
+    when: "The asteroid belt",
+    line: "Between Mars and Jupiter: rock left over from making the planets. The real stones are much farther apart.",
+  },
+  {
     // Earth is the third planet, about 150 million km from the Sun (NASA: 1 AU ≈ 150 million km).
-    from: 2.74,
+    from: 2.85,
     to: 2.975,
     when: "Earth",
     line: "The third planet, about 150 million km from the Sun, with the Moon beside it.",
