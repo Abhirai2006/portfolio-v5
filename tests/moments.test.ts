@@ -24,7 +24,8 @@ describe("key moments (V71)", () => {
 
   test("the moments' sound files are the ones the code asks for", () => {
     const code = fs.readFileSync("src/lib/moments.ts", "utf8");
-    for (const f of fs.readdirSync("public/audio/moments")) expect(code).toContain(`/audio/moments/${f}`);
+    for (const f of fs.readdirSync("public/audio/moments"))
+      expect(code).toContain(`/audio/moments/${f}`);
   });
 
   test("the impact frames are gone", () => {
