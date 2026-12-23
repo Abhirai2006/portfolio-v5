@@ -25,7 +25,7 @@ It begins at the Big Bang, lands on Earth, and lets you pick a world to walk thr
 |---|---|
 | **Studies** | B.E. in Artificial Intelligence and Machine Learning, Mysore University School of Engineering, 2024–2028. GPA 9.44 out of 10 |
 | **Internship** | Core AI & ML intern, Bluemind Solutions, August to September 2026 |
-| **Main ML work** | [Customer Churn Intelligence System](https://github.com/Abhirai2006/telco-churn-intelligence-system): LightGBM, 0.847 ROC-AUC on held-out data, catches 82% of the customers who leave |
+| **Main ML work** | [Customer Churn Intelligence System](https://github.com/Abhirai2006/telco-churn-intelligence-system): LightGBM, 0.847 ROC-AUC on held-out data, catches 72% of the customers who leave. [Try it](https://portfoli0.abhirai2006.workers.dev/projects/customer-churn-intelligence-system#try) |
 
 In a hurry? Every world on the site has an **In 30 seconds** button.
 
@@ -79,6 +79,7 @@ flowchart LR
 - **Everest is real ground.** The mountains come from the Copernicus elevation survey, coloured with Sentinel-2 satellite pictures.
 - **Nature is checked.** Captions only claim what a source supports, and tests guard the numbers in them.
 - **The camera behaves like a lens.** It has focus, depth of field and straight, level moves.
+- **The anime page is a shop you can walk into.** Sixty titles as boxes and figures in a small Tokyo figure shop. Pick one up to see how far I got.
 - **Real sound.** Music and field recordings follow the scroll. They stay off until you turn them on.
 
 ### What happens when a page opens
@@ -113,7 +114,7 @@ flowchart LR
   E --> F
 ```
 
-It isn't shown on a page yet. How the export works is in [`ml/README.md`](ml/README.md).
+[**Try the model**](https://portfoli0.abhirai2006.workers.dev/projects/customer-churn-intelligence-system#try): change a customer's details, see the risk score and the reasons, and move the line where the model starts to flag people. It runs in your browser. How the export works is in [`ml/README.md`](ml/README.md).
 
 ## Projects
 
