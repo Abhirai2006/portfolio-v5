@@ -139,11 +139,23 @@ export class CosmosStage {
     // The Sun appears as the bright star dead ahead over the last moments in the galaxy.
     this.solar.update(s, Math.min(1, Math.max(0, (g - 0.9) / 0.1)), t, view);
     // From the solar part on, the galaxy's camera follows the solar one, so its stars keep moving.
-    this.galaxy.update(Math.min(1, this.c), g, view, this.solar.skyDim, s > 0 ? this.solar.camera : null);
+    this.galaxy.update(
+      Math.min(1, this.c),
+      g,
+      view,
+      this.solar.skyDim,
+      s > 0 ? this.solar.camera : null,
+    );
     this.bang.fade(this.galaxy.webFade());
     this.composer.render(dt);
     // The words (V40), drawn over the finished frame so they stay crisp.
-    this.words.update(this.c, this.clock.elapsedTime, dt, this.size.w / this.size.h, this.size.h * pr);
+    this.words.update(
+      this.c,
+      this.clock.elapsedTime,
+      dt,
+      this.size.w / this.size.h,
+      this.size.h * pr,
+    );
     this.renderer.autoClear = false;
     this.renderer.render(this.words.scene, this.words.camera);
     this.renderer.autoClear = true;
