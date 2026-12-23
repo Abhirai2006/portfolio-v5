@@ -3,7 +3,7 @@ export type ScoredRow = { y: 0 | 1; p: number; monthly: number };
 /**
  * What a retention team would see at a given threshold on the held-out test set.
  * Money follows the capstone notebook: monthly revenue at risk is the MonthlyCharges of every flagged
- * customer; recoverable assumes `retention` (35% by default, an assumption, not a measurement) are saved.
+ * customer who really left; recoverable assumes `retention` (35% by default, an assumption, not a measurement) are saved.
  */
 export function metricsAt(rows: ScoredRow[], threshold: number, retention = 0.35) {
   let tp = 0,
@@ -13,7 +13,8 @@ export function metricsAt(rows: ScoredRow[], threshold: number, retention = 0.35
     monthlyAtRisk = 0;
   for (const r of rows) {
     const flag = r.p >= threshold;
-    if (flag) monthlyAtRisk += r.monthly;
+    // (A flagged customer who would have stayed keeps paying anyway, so there is nothing to recover.)
+    if (flag && r.y === 1) monthlyAtRisk += r.monthly;
     if (flag && r.y === 1) tp++;
     else if (flag) fp++;
     else if (r.y === 1) fn++;
