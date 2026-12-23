@@ -14,8 +14,9 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.metrics import precision_score, recall_score, roc_auc_score
-from sklearn.model_selection import train_test_split
+from sklearn.base import clone
+from sklearn.metrics import precision_recall_curve, precision_score, recall_score, roc_auc_score
+from sklearn.model_selection import StratifiedKFold, cross_val_predict, train_test_split
 
 DATA_URL = "https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv"
 
@@ -28,6 +29,16 @@ def load_split(csv: str):
     df["Churn"] = df["Churn"].map({"Yes": 1, "No": 0})
     X, y = df.drop(columns=["Churn"]), df["Churn"]
     return train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)
+
+
+def choose_threshold(pipe, X_train, y_train) -> float:
+    """The cut-off with the best F1, picked on training customers only: each is scored by a model that never
+    saw them (the notebook's own five folds). The test customers are kept for measuring."""
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    p = cross_val_predict(clone(pipe), X_train, y_train, cv=cv, method="predict_proba")[:, 1]
+    prec, rec, thr = precision_recall_curve(y_train, p)
+    f1 = 2 * prec * rec / (prec + rec + 1e-9)
+    return float(thr[np.argmax(f1[:-1])])
 
 
 def convert_node(node: dict) -> dict:
@@ -60,19 +71,20 @@ def main() -> None:
     a = ap.parse_args()
 
     pipe = joblib.load(Path(a.repo) / "app" / "churn_model.pkl")
-    threshold = float(joblib.load(Path(a.repo) / "app" / "model_meta.pkl")["threshold"])
     pre, clf = pipe.named_steps["pre"], pipe.named_steps["clf"]
     booster = clf.booster_
 
-    _, X_test, _, y_test = load_split(a.csv)
+    X_train, X_test, y_train, y_test = load_split(a.csv)
+    threshold = choose_threshold(pipe, X_train, y_train)
     p = pipe.predict_proba(X_test)[:, 1]
     pred = (p >= threshold).astype(int)
     checks = {
         "test rows == 1409": len(y_test) == 1409,
         "test ROC-AUC 0.8468": round(roc_auc_score(y_test, p), 4) == 0.8468,
-        "recall 0.8182": round(recall_score(y_test, pred), 4) == 0.8182,
-        "precision 0.5285": round(precision_score(y_test, pred), 4) == 0.5285,
-        "flagged 579": int(pred.sum()) == 579,
+        "threshold 0.5746": round(threshold, 4) == 0.5746,
+        "recall 0.7193": round(recall_score(y_test, pred), 4) == 0.7193,
+        "precision 0.5524": round(precision_score(y_test, pred), 4) == 0.5524,
+        "flagged 487": int(pred.sum()) == 487,
         "150 trees": booster.num_trees() == 150,
     }
     for name, ok in checks.items():
