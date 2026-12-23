@@ -190,7 +190,8 @@ function buildStars(tier: BangTier) {
       } else {
         // Arms are ragged, not drawn with a compass: the spread breathes along each arm.
         th =
-          armAngle(a, r) + gauss() * a.spread * (0.6 + 0.8 * Math.abs(Math.sin(r * 4.1 + a.off * 3)));
+          armAngle(a, r) +
+          gauss() * a.spread * (0.6 + 0.8 * Math.abs(Math.sin(r * 4.1 + a.off * 3)));
         young = rand() < 0.55 * a.w;
       }
     } else th = rand() * Math.PI * 2;
@@ -368,7 +369,8 @@ export function buildGalaxy(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       const inside = smooth(0.7, 0.85, g);
       // While it is still small among the others, ours shines out so the eye finds it.
       const beacon = 1 + 7 * spot * smooth(25, 70, dist);
-      starMat.uniforms.uGain.value = appear * (1 + 1.4 * find) * beacon * expo * still * (1 - 0.45 * inside) * dim;
+      starMat.uniforms.uGain.value =
+        appear * (1 + 1.4 * find) * beacon * expo * still * (1 - 0.45 * inside) * dim;
       dustMat.uniforms.uGain.value = appear * smooth(Math.log(0.15), Math.log(1.5), lnd) * still;
       nearMat.uniforms.uGain.value = 2.2 * dim;
       for (const m of mats) {
