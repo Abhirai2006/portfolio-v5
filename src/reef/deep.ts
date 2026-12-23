@@ -5,8 +5,8 @@
  *             whale far off in the blue beyond the edge (07 to 08)
  *   wreck     08: an old wooden ship on the terrace (a real wreck, scanned under water), with what people
  *             drop in the sea now: bottles, a bag, a lost net
- *   deep      09: where no daylight comes. An anglerfish with its lamp, a dumbo octopus, a nautilus, giant
- *             isopods on the mud, comb jellies and a long string of a siphonophore. One bottle, too: plastic
+ *   deep      09: where no daylight comes. Going down we pass a nautilus and a dumbo octopus,
+ *             each at its own depth; at the bottom an anglerfish with its lamp, giant isopods on the mud, comb jellies and a long string of a siphonophore. One bottle, too: plastic
  *             has been found at every depth there is (Chiba et al., Marine Policy 2018).
  */
 import * as THREE from "three";
@@ -563,6 +563,7 @@ export function buildDeep(scene: THREE.Scene, f: DeepFiles, lite: boolean) {
   string.renderOrder = 8;
   group.add(string);
   // The mud and the animals near the lamp, faintly, as a submersible's dimmed lights would show them.
+  const cold = new THREE.Color(0x5f9dff);
   const fill = new THREE.PointLight(0x5f9dff, 0, 7, 1.4);
   fill.position.set(deep.x - 1.3, deep.y + 2.1, deep.z + 0.9);
   scene.add(fill);
@@ -573,16 +574,25 @@ export function buildDeep(scene: THREE.Scene, f: DeepFiles, lite: boolean) {
   const tip = V(0, 0, 0);
   return {
     update(p: number, dt: number, t: number, height: number) {
-      const k = smooth((p - 9.2) / 0.14) * (1 - smooth((p - 10.06) / 0.12));
+      const k = smooth((p - 9.2) / 0.08) * (1 - smooth((p - 10.06) / 0.12));
       group.visible = k > 0 || (p > 9.1 && p < 10.3);
       on.value = group.visible ? 1 : 0;
-      lure.intensity = group.visible ? 1.5 * (0.85 + 0.15 * Math.sin(t * 2.1)) : 0;
-      fill.intensity = group.visible ? 0.85 : 0;
+      lure.intensity = group.visible ? 0.8 * (0.85 + 0.15 * Math.sin(t * 2.1)) : 0;
+      // The lens's own light on the way down; at the bottom only a little of it is left.
+      const down = smooth((p - 9.44) / 0.1);
+      fill.intensity = group.visible ? 6 + (0.12 - 6) * down : 0;
+      const lens = deep.y + 0.92 + 8 * (1 - THREE.MathUtils.smootherstep(p, 9.2, 9.6));
+      fill.color.set(0xe6f0ff).lerp(cold, down);
+      fill.position.set(
+        deep.x - 1.0,
+        THREE.MathUtils.lerp(lens + 0.6, deep.y + 2.1, down),
+        deep.z + 1.2,
+      );
       if (!group.visible) return;
       px.value = height;
       mixer.update(dt * 0.6);
       // It hangs still and lets things come to it; as the words come it turns its mouth to us.
-      const turn = smooth((p - 9.4) / 0.35);
+      const turn = smooth((p - 9.5) / 0.3);
       angler.position.set(
         deep.x + 0.34 + 0.02 * Math.sin(t * 0.3),
         deep.y + 0.8 + 0.018 * Math.sin(t * 0.47),
@@ -594,17 +604,15 @@ export function buildDeep(scene: THREE.Scene, f: DeepFiles, lite: boolean) {
       bulb?.getWorldPosition(tip);
       lure.position.copy(tip);
       glow.position.copy(tip);
-      dumbo.position.set(
-        deep.x - 0.0 + 0.1 * Math.sin(t * 0.16),
-        deep.y + 1.36 + 0.09 * Math.sin(t * 0.31) + 0.03 * Math.sin(t * 1.25),
-        deep.z - 1.1,
-      );
+      // Met one after the other as we sink past them.
+      const past = (o: THREE.Object3D, a: number, b: number, x: number, z: number) => {
+        const u = (p - a) / (b - a);
+        o.visible = u > 0 && u < 1;
+        o.position.set(deep.x + x, lens - 1.7 + 3.1 * u + 0.03 * Math.sin(t * 0.8), deep.z + z);
+      };
+      past(nautilus, 9.25, 9.36, -0.02, 0.45);
+      past(dumbo, 9.35, 9.455, 0.35, 0.1);
       dumbo.rotation.set(0.16, 0.5 + 0.2 * Math.sin(t * 0.2), 0.06 * Math.sin(t * 0.6));
-      nautilus.position.set(
-        deep.x + 0.74 - 0.05 * Math.sin(t * 0.8),
-        deep.y + 0.42 + 0.05 * Math.sin(t * 0.4),
-        deep.z - 0.75,
-      );
       nautilus.rotation.set(0.12 * Math.sin(t * 0.8), 0.6, 0);
       for (const s of isopods) {
         const go = ((t * 0.006 + s.x) % 1) * 0.35;
