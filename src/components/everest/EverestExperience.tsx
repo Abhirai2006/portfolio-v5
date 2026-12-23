@@ -42,6 +42,10 @@ const WL_PHOTOS = WL?.metrics.find((m) => /photos/i.test(m.label));
 export function EverestExperience() {
   const section = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  // (The altimeter goes once the last page slides in.)
+  const ending = () =>
+    (document.getElementById("contact")?.getBoundingClientRect().top ?? Infinity) <
+    innerHeight * 0.9;
   const alti = useRef<HTMLParagraphElement>(null);
   const [phase, setPhase] = useState<Phase>("off");
   const [sound, setSound] = useState("off" as SoundState);
@@ -135,7 +139,7 @@ export function EverestExperience() {
           const el = alti.current?.querySelector("b");
           const read = Math.round(height).toLocaleString("en-US");
           if (el && el.textContent !== read) el.textContent = read;
-          if (alti.current) alti.current.dataset.on = p > 0.55 ? "1" : "0";
+          if (alti.current) alti.current.dataset.on = p > 0.55 && !ending() ? "1" : "0";
           lastFrame = now;
         },
       });
@@ -354,7 +358,7 @@ export function EverestExperience() {
             <p className="ch-line">
               GPA <b>{PERSON.gpa}</b>.
             </p>
-            <p className="ch-tag">A snow leopard by a stupa, under Ama Dablam</p>
+            <p className="ch-tag">A snow leopard keeping its distance, under Ama Dablam</p>
           </div>
 
           <div className="ch ch-03">
