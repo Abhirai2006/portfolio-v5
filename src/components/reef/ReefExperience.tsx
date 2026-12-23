@@ -42,6 +42,10 @@ const WL_PHOTOS = WL?.metrics.find((m) => /photos/i.test(m.label));
 export function ReefExperience() {
   const section = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  // (The gauge goes once the last page slides in.)
+  const ending = () =>
+    (document.getElementById("contact")?.getBoundingClientRect().top ?? Infinity) <
+    innerHeight * 0.9;
   const gauge = useRef<HTMLParagraphElement>(null);
   const [phase, setPhase] = useState<Phase>("off");
   const [sound, setSound] = useState("off" as SoundState);
@@ -128,7 +132,7 @@ export function ReefExperience() {
             const read = String(Math.max(0, Math.round(info.depth)));
             const b = el.querySelector("b");
             if (b && b.textContent !== read) b.textContent = read;
-            el.dataset.on = p > 1.1 ? "1" : "0";
+            el.dataset.on = p > 1.1 && !ending() ? "1" : "0";
           }
           lastFrame = now;
         },
@@ -455,7 +459,9 @@ export function ReefExperience() {
             <a className="ch-link" href="/projects/ittige" tabIndex={-1}>
               Read the case study →
             </a>
-            <p className="ch-tag">A decorator crab among bottles, below an old wreck</p>
+            <p className="ch-tag">
+              A decorator crab among bottles. The wreck is a scan of a real one in Canada
+            </p>
           </div>
 
           <div className="ch ch-09">
