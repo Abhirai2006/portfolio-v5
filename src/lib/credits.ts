@@ -662,6 +662,12 @@ export const CREDIT_GROUPS: CreditGroup[] = [
         licence: "CC0",
       },
       {
+        what: "Cattle bells in Switzerland (recording), for the yaks",
+        by: "Astounded",
+        url: "https://freesound.org/people/Astounded/sounds/517468/",
+        licence: "CC0",
+      },
+      {
         what: "A flag beating in the wind (recording)",
         by: "felix.blume",
         url: "https://freesound.org/people/felix.blume/sounds/187364/",
