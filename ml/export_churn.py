@@ -1,4 +1,4 @@
-"""Export Abhishek's churn model (telco-churn-intelligence-system) to JSON for the in-browser Churn Lab.
+"""Export Abhishek's churn model (telco-churn-intelligence-system) to JSON for the TypeScript version in src/lib/churn.
 
 Reproduces the notebook's data prep and split exactly, checks the published test numbers, and only then
 writes model.json, test-set.json and parity.json. Run with the pinned versions in ml/requirements.txt:
