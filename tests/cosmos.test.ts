@@ -14,7 +14,9 @@ describe("the cosmos is honest", () => {
     // 100 billion stars and 100,000 light-years across, the Sun 26,000 light-years out (NASA).
     // The Sun about 4.6 billion years old; Earth about 150 million km from it (NASA).
     const allowed = new Set(["13.8", "380,000", "100", "200", "100,000", "26,000", "4.6", "150"]);
-    const numbers = COSMIC_NOTES.flatMap((n) => `${n.when} ${n.line}`.match(/\d+(?:[.,]\d+)?/g) ?? []);
+    const numbers = COSMIC_NOTES.flatMap(
+      (n) => `${n.when} ${n.line}`.match(/\d+(?:[.,]\d+)?/g) ?? [],
+    );
     expect(numbers.filter((n) => !allowed.has(n))).toEqual([]);
   });
 
@@ -29,7 +31,9 @@ describe("the cosmos is honest", () => {
 
 describe("the cosmos sound is credited", () => {
   test("every music file shipped is credited visibly (home footer and the credits page)", () => {
-    const footer = fs.readFileSync("src/components/site/Chrome.tsx", "utf8") + fs.readFileSync("src/lib/credits.ts", "utf8");
+    const footer =
+      fs.readFileSync("src/components/site/Chrome.tsx", "utf8") +
+      fs.readFileSync("src/lib/credits.ts", "utf8");
     const files = fs.existsSync("public/audio/cosmos") ? fs.readdirSync("public/audio/cosmos") : [];
     // Penumbra by Scott Buckley, CC BY 4.0: the licence asks for a visible credit.
     for (const f of files) {
@@ -50,7 +54,9 @@ describe("the cosmos sound is credited", () => {
   });
 
   test("the planet maps are credited visibly (home footer and the credits page)", () => {
-    const footer = fs.readFileSync("src/components/site/Chrome.tsx", "utf8") + fs.readFileSync("src/lib/credits.ts", "utf8");
+    const footer =
+      fs.readFileSync("src/components/site/Chrome.tsx", "utf8") +
+      fs.readFileSync("src/lib/credits.ts", "utf8");
     const maps = fs.readdirSync("public/3d/solar");
     // Solar System Scope textures, CC BY 4.0.
     expect(maps.length).toBeGreaterThan(0);
@@ -62,7 +68,9 @@ describe("the cosmos sound is credited", () => {
     const page = fs.readFileSync("src/components/cosmos/CosmosExperience.tsx", "utf8");
     const made = [...page.matchAll(/new CosmosSound\(/g)];
     expect(made.length).toBe(1);
-    expect(page).toMatch(/const startSound = useCallback\(\(\) => \{\s*if \(!soundRef\.current\) \{\s*const snd = new CosmosSound/);
+    expect(page).toMatch(
+      /const startSound = useCallback\(\(\) => \{\s*if \(!soundRef\.current\) \{\s*const snd = new CosmosSound/,
+    );
     expect(page).not.toMatch(/addEventListener\("(scroll|wheel|load)"/);
   });
 });
