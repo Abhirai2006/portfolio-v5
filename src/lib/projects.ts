@@ -84,8 +84,8 @@ const ALL: ProjectEntry[] = [
     },
     metrics: [
       { value: "0.847", label: "ROC-AUC on held-out data" },
-      { value: "82%", label: "churner recall" },
-      { value: "~$179k", label: "a year, if 35% can be kept" },
+      { value: "72%", label: "churner recall" },
+      { value: "~$85k", label: "a year, if 35% can be kept" },
     ],
     caseStudy: {
       summary:
@@ -106,7 +106,11 @@ const ALL: ProjectEntry[] = [
       tradeoffs: [
         {
           choice: "LightGBM as the final model",
-          why: "It delivered the strongest reported result in the comparison: 0.849 cross-validation ROC-AUC with 82% recall on churners.",
+          why: "It delivered the strongest reported result in the comparison: 0.849 cross-validation ROC-AUC.",
+        },
+        {
+          choice: "A cut-off chosen on training data only",
+          why: "The first version picked it on the test customers and reported 82% recall. Choosing it with cross-validation on the training customers, then measuring on the test set, gave a fairer 72%.",
         },
         {
           choice: "Threshold tuning instead of optimising accuracy alone",
@@ -118,8 +122,8 @@ const ALL: ProjectEntry[] = [
         },
       ],
       outcome: [
-        "LightGBM reached 0.847 ROC-AUC on the held-out test set (0.849 in cross-validation) and catches 82% of churners.",
-        "About $179k a year could be recovered at this customer base size, if 35% of the customers it flags can be kept. The 35% is an assumption, not a measurement.",
+        "LightGBM reached 0.847 ROC-AUC on the held-out test set (0.849 in cross-validation) and catches 72% of churners. 55% of the customers it flags really do leave.",
+        "About $85k a year could be recovered among the 1,409 test customers, if 35% of the leavers it catches can be kept. The 35% is an assumption, not a measurement.",
         "Completed as the capstone of a 4-week (~120 hour) Core AI & ML internship at Bluemind Solutions Pvt. Ltd.",
       ],
       stack: ["Python", "NumPy", "Pandas", "Scikit-learn", "XGBoost", "LightGBM", "Streamlit"],
