@@ -120,7 +120,6 @@ export function Finale({ place = "The river at night" }: { place?: string }) {
   );
 }
 
-
 export function Footer() {
   return (
     <footer className="site-footer">
@@ -148,8 +147,8 @@ export function Footer() {
         <p className="honesty">
           The ML and algorithm work is his. The web layer of this site was built with AI as a
           copilot, and he says so. The worlds use free 3D models, music and recordings by other
-          artists, all credited on the <Link to="/credits">credits page</Link>; the dunes, skies
-          and water are drawn in code.
+          artists, all credited on the <Link to="/credits">credits page</Link>; the dunes, skies and
+          water are drawn in code.
         </p>
       </div>
     </footer>
@@ -214,7 +213,8 @@ export function SlimFooter() {
         <a href="https://www.solarsystemscope.com/textures/" rel="noopener" target="_blank">
           Solar System Scope
         </a>{" "}
-        (CC BY 4.0, from NASA data). Sound effects are made in code for this site.
+        (CC BY 4.0, from NASA data). Every recording and model is on the{" "}
+        <a href="/credits">credits page</a>.
       </p>
     </footer>
   );
