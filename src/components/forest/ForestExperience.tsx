@@ -130,6 +130,8 @@ export function ForestExperience() {
             const v = info.stray?.visible ?? false;
             st.style.setProperty("--x", `${((info.stray?.x ?? 0) * 100).toFixed(2)}%`);
             st.style.setProperty("--y", `${((info.stray?.y ?? 0) * 100).toFixed(2)}%`);
+            st.style.setProperty("--xv", `${((info.stray?.x ?? 0) * 100).toFixed(2)}vw`);
+            st.style.setProperty("--yv", `${((info.stray?.y ?? 0) * 100).toFixed(2)}vh`);
             st.dataset.on = v ? "1" : "0";
           }
           const sl = slowTag.current;
