@@ -4,7 +4,7 @@ import { testRows } from "@/lib/churn/data";
 import { BUDGET, MOVES, play, startGame } from "@/lib/churn/game";
 
 const rows = testRows(testSet as never);
-const THRESHOLD = 0.48477971204830717;
+const THRESHOLD = 0.5745893097880257;
 
 describe("save the customer", () => {
   test("a seed always picks the same at-risk customer", () => {
