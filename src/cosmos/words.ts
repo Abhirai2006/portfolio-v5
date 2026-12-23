@@ -347,7 +347,8 @@ export class CosmicWords {
     this.dustMat.uniforms.uSpread.value.set(tanH * aspect, tanH);
     this.dustMat.uniforms.uPx.value = px;
     // …and mostly clears among the planets, so it never sits over the Sun's disc.
-    this.dustMat.uniforms.uShow.value = (1 - 0.6 * smooth(0.5, 0.7, c)) * (1 - 0.8 * smooth(2.0, 2.12, c));
+    this.dustMat.uniforms.uShow.value =
+      (1 - 0.6 * smooth(0.5, 0.7, c)) * (1 - 0.8 * smooth(2.0, 2.12, c));
 
     const L = this.layout;
     if (!L) return;
