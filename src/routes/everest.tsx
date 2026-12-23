@@ -3,12 +3,13 @@ import { SITE } from "@/lib/site";
 import ogCover from "@/assets/og-cover.jpg.asset.json";
 import { EverestStory } from "@/components/everest/EverestStory";
 import { EverestExperience } from "@/components/everest/EverestExperience";
-import { Finale, Footer, WorldsButton } from "@/components/site/Chrome";
+import { Finale, Footer } from "@/components/site/Chrome";
+import { QuickBar } from "@/components/site/QuickBar";
 
-// The fourth world (V85): the same story, told in one climb of Mount Everest.
+// The fourth world (V85): the same story, told as a journey through the Everest region.
 const TITLE = "Mount Everest · Abhishek Rai A, Aspiring ML Engineer · Abhishek's World";
 const DESCRIPTION =
-  "Abhishek Rai A is an aspiring machine learning engineer in Mysuru (B.E. AI & ML, GPA 9.44) looking for ML internships. His story as one climb of Mount Everest, from the forests below to sunrise on the summit: projects, résumé and contact.";
+  "Abhishek Rai A is an aspiring machine learning engineer in Mysuru (B.E. AI & ML, GPA 9.44) looking for ML internships. His story as a journey through the Everest region, from the forests below to sunrise on the summit: projects, résumé and contact.";
 
 export const Route = createFileRoute("/everest")({
   head: () => ({
@@ -41,7 +42,7 @@ function Everest() {
       <a className="skip-link" href="#contact">
         Skip to contact
       </a>
-      <WorldsButton />
+      <QuickBar place="world" />
       <EverestStory />
       <EverestExperience />
       <Finale place="Sunrise on the summit" />
