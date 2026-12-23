@@ -35,7 +35,6 @@ function journey(s: number) {
   return LEGS.length;
 }
 
-
 export function CosmosExperience() {
   const section = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -325,7 +324,13 @@ export function CosmosExperience() {
             </button>
           ))}
         </div>
-        <nav id="worlds" className="cz-worlds" ref={worldsRef} data-show="0" aria-label="Choose a world">
+        <nav
+          id="worlds"
+          className="cz-worlds"
+          ref={worldsRef}
+          data-show="0"
+          aria-label="Choose a world"
+        >
           <p className="cz-worlds-title">Choose a world</p>
           <ul>
             {WORLDS.map((w) => (
@@ -370,7 +375,9 @@ export function CosmosExperience() {
         data-state={sound}
         aria-pressed={sound === "on"}
         aria-label={sound === "on" ? "Mute sound" : "Turn sound on"}
-        title={sound === "on" ? "Mute" : sound === "waiting" ? "Sound starts when you tap" : "Sound on"}
+        title={
+          sound === "on" ? "Mute" : sound === "waiting" ? "Sound starts when you tap" : "Sound on"
+        }
         onClick={sound === "on" ? stopSound : startSound}
       >
         <SpeakerIcon on={sound === "on"} />
@@ -389,11 +396,18 @@ function feed(snd: CosmosSound, stage: CosmosStage) {
 
 function HeadphonesIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+    >
       <path d="M4 15v-3a8 8 0 0 1 16 0v3" strokeLinecap="round" />
       <rect x="3" y="14" width="4" height="6" rx="1.5" />
       <rect x="17" y="14" width="4" height="6" rx="1.5" />
     </svg>
   );
 }
-
