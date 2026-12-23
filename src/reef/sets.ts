@@ -124,22 +124,17 @@ export function dressSets(scene: THREE.Scene, garden: Garden, lite: boolean) {
   // 08
   setDown(garden, "fingers", {
     ...near(crab, -0.24, -0.13),
-    size: 0.42,
+    size: 0.36,
     turn: 1.7,
+    tint: 0x8d8684,
     sink: 0.04,
   });
   setDown(garden, "gardineroseris", {
     ...near(crab, 0.22, -0.32),
-    size: 0.34,
+    size: 0.3,
     turn: 0.2,
+    tint: 0x8f8c86,
     sink: 0.22,
-  });
-  setDown(garden, "seriatopora", {
-    ...near(crab, -0.42, -0.42),
-    size: 0.7,
-    turn: 2,
-    tint: 0xa9824f,
-    sink: 0.05,
   });
 
   // 09 and the night: branching and table corals (the ones that spawn in bundles) round the open sand.
