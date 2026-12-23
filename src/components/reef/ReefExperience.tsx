@@ -42,6 +42,7 @@ const WL_PHOTOS = WL?.metrics.find((m) => /photos/i.test(m.label));
 export function ReefExperience() {
   const section = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const gauge = useRef<HTMLParagraphElement>(null);
   const [phase, setPhase] = useState<Phase>("off");
   const [sound, setSound] = useState("off" as SoundState);
   const soundRef = useRef<ReefSound | null>(null);
@@ -121,6 +122,14 @@ export function ReefExperience() {
         onFrame: (info, p) => {
           const now = performance.now();
           soundRef.current?.update(p, Math.min(0.1, (now - lastFrame) / 1000), info);
+          // The depth gauge comes on once the lens is under.
+          const el = gauge.current;
+          if (el) {
+            const read = String(Math.max(0, Math.round(info.depth)));
+            const b = el.querySelector("b");
+            if (b && b.textContent !== read) b.textContent = read;
+            el.dataset.on = p > 1.1 ? "1" : "0";
+          }
           lastFrame = now;
         },
       });
@@ -313,6 +322,10 @@ export function ReefExperience() {
             </p>
           </div>
 
+          <p ref={gauge} className="alti alti-depth" data-on="0">
+            <span>Depth</span> <b /> m
+          </p>
+
           <div className="ch ch-01">
             <p className="ch-kicker">01 · Under the surface</p>
             <h2 className="ch-title">Where it starts</h2>
@@ -342,7 +355,7 @@ export function ReefExperience() {
             <p className="ch-line">
               GPA <b>{PERSON.gpa}</b>.
             </p>
-            <p className="ch-tag">A coral rock lobster in its hole, waiting for dark</p>
+            <p className="ch-tag">A coral rock lobster under a table coral, waiting for dark</p>
           </div>
 
           <div className="ch ch-03">
@@ -364,7 +377,7 @@ export function ReefExperience() {
             >
               Read the case study →
             </a>
-            <p className="ch-tag">Bigeye trevally turning in a school</p>
+            <p className="ch-tag">Bigeye trevally turning in a school, a manta ray above</p>
           </div>
 
           <div className="ch ch-04">
@@ -427,11 +440,11 @@ export function ReefExperience() {
             <a className="ch-link" href="/projects/arthra" tabIndex={-1}>
               Read the case study →
             </a>
-            <p className="ch-tag">Moon jellyfish, clear as the water</p>
+            <p className="ch-tag">Moon jellyfish, and a humpback whale going by</p>
           </div>
 
           <div className="ch ch-08">
-            <p className="ch-kicker">08 · Among the rubble</p>
+            <p className="ch-kicker">08 · What people leave</p>
             <h2 className="ch-title">Built from what&apos;s around</h2>
             <p className="ch-line">
               <b>{IT?.title}</b> is Kannada for brick. {IT?.hook}
@@ -442,23 +455,23 @@ export function ReefExperience() {
             <a className="ch-link" href="/projects/ittige" tabIndex={-1}>
               Read the case study →
             </a>
-            <p className="ch-tag">A decorator crab, dressed in what it found</p>
+            <p className="ch-tag">A decorator crab among bottles, below an old wreck</p>
           </div>
 
           <div className="ch ch-09">
-            <p className="ch-kicker">09 · Dusk</p>
+            <p className="ch-kicker">09 · Where the day ends</p>
             <h2 className="ch-title">The first lights</h2>
             <p className="ch-line">
               <b>{WL?.title}.</b> {WL?.hook}
             </p>
             <p className="ch-line">
-              <b>{WL_PHOTOS?.value}</b> {WL_PHOTOS?.label}, and one candle. Down here, the water
-              brings its own.
+              <b>{WL_PHOTOS?.value}</b> {WL_PHOTOS?.label}, and one candle. Down here, the animals
+              bring their own.
             </p>
             <a className="ch-link" href="/projects/wonderland" tabIndex={-1}>
               Read the case study →
             </a>
-            <p className="ch-tag">Plankton that lights up when it is touched</p>
+            <p className="ch-tag">An anglerfish, and the lamp it hunts with</p>
           </div>
 
           <div className="ch ch-night" aria-hidden="true">
