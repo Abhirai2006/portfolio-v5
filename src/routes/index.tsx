@@ -1,3 +1,4 @@
+import { QuickBar } from "@/components/site/QuickBar";
 import { createFileRoute } from "@tanstack/react-router";
 import { homeJsonLd } from "@/lib/seo";
 import { SITE } from "@/lib/site";
@@ -47,6 +48,7 @@ function Home() {
       <a className="skip-link" href="#worlds">
         Skip to the worlds
       </a>
+      <QuickBar place="home" />
       <CosmosExperience />
       <SlimFooter />
     </main>
