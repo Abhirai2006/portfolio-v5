@@ -659,3 +659,10 @@
     pointer-events: none;
   }
 }
+
+/* (On a phone the quick row fills the top line: the gauges stand under it, V92.) */
+@media (max-width: 640px) {
+  .alti {
+    top: 66px;
+  }
+}
