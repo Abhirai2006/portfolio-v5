@@ -14,7 +14,7 @@ export function EverestStory() {
     <article className="forest-static" aria-labelledby="everest-title">
       <header className="fs-hero">
         <p className="fs-kicker">
-          One climb of Mount Everest, from the forests below to sunrise on the summit
+          A journey through the Everest region, from the forests below to sunrise on the summit
         </p>
         <h1 id="everest-title" className="fs-title">
           <span className="script-a">Abhishek's</span> <span className="script-b">World</span>
