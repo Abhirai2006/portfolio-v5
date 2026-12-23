@@ -5,7 +5,11 @@ import { rng, smooth } from "@/forest/physics";
 import { parts } from "@/reef/garden";
 import { air } from "./thinair";
 import { buildPlot, fbm, noise, ss, type Plot, type Shape } from "./plot";
-import { flames, growGrass, hangFlags, plantFirs, strewStones } from "./props";
+import { flames, growGrass, hangFlags, strewStones } from "./props";
+import { plantFirs } from "./trees";
+import { growCoat } from "./fur";
+import { buildYaks } from "./yaks";
+import { buildLeopard } from "./cat";
 import { thinned } from "@/forest/economy";
 
 const STRAW = [0x8a7440, 0x9a8450, 0x75683a, 0x6b6a35, 0x5d6632];
@@ -14,7 +18,10 @@ import { buildGeese } from "./geese";
 export type Kit = {
   land: (x: number, z: number) => number;
   lite: boolean;
-  models: Record<"tahr" | "stupa" | "stones" | "boulder" | "rocks", GLTF>;
+  models: Record<
+    "tahr" | "stupa" | "stones" | "boulder" | "rocks" | "goose" | "yak" | "leopard",
+    GLTF
+  >;
   fir: THREE.Texture;
 };
 export type Scene = {
@@ -137,6 +144,7 @@ export function forestEdge(k: Kit, look: { bearing: number; animal: boolean }): 
           seed: 21,
         }),
     5,
+    k.lite,
   );
   if (!look.animal) return { group: plot.group };
 
@@ -183,10 +191,36 @@ export function forestEdge(k: Kit, look: { bearing: number; animal: boolean }): 
     beast.add(m);
   }
   beast.position.set(0, plot.at(0, 0) - 0.015, 0);
-  // Facing left across the frame and a little towards us.
-  const face = right.clone().multiplyScalar(-0.86).addScaledVector(ahead, -0.5);
+  // Side-on, facing left across the frame and a little towards us, so the mane is seen.
+  const face = right.clone().multiplyScalar(-0.95).addScaledVector(ahead, -0.3);
   beast.rotation.y = Math.atan2(face.x, face.z);
   plot.group.add(beast);
+  const pelt = beast.children[0] as THREE.Mesh;
+  growCoat(pelt, {
+    length: 0.13,
+    layers: k.lite ? 7 : 14,
+    // The mane: long on the neck, chest and shoulders, short on the back, none on the face and legs.
+    where:
+      "(0.16 + 0.95 * smoothstep(-0.12, 0.24, p.z) * smoothstep(0.42, 0.6, p.y)) * smoothstep(0.5, 0.66, p.y) * (1.0 - smoothstep(0.98, 1.08, p.y) * smoothstep(0.3, 0.42, p.z)) * (1.0 - smoothstep(0.44, 0.54, p.z)) * (1.0 - smoothstep(1.03, 1.09, p.y))",
+    comb: "vec2((p.z + p.x * 0.9) * 210.0, p.y * 12.0)",
+    hang: 0.85,
+    key: "tahr",
+  });
+  // Others of the herd, higher up: younger, so smaller.
+  for (const [d, s, size, turn] of [
+    [6.4, 3.3, 0.8, 0.5],
+    [9.6, 1.0, 0.72, 2.6],
+    [12.5, 5.6, 0.84, -0.6],
+  ]) {
+    const x = ahead.x * d + right.x * s;
+    const z = ahead.z * d + right.z * s;
+    const young = new THREE.Mesh(thinned(pelt.geometry, 0.3, 0.02), pelt.material);
+    young.position.set(x, plot.at(x, z) - 0.02, z);
+    young.scale.setScalar(size);
+    young.rotation.y = beast.rotation.y + turn;
+    young.castShadow = young.receiveShadow = true;
+    plot.group.add(young);
+  }
   return {
     group: plot.group,
     update(p, _dt, t) {
@@ -323,15 +357,24 @@ export function stupaNight(k: Kit, bearing: number): Scene {
     plot.group,
     [
       { from: spire, to: foot(62, 9), sag: 0.7, n: 26, size: 0.28 },
-      { from: spire, to: foot(-58, 11), sag: 0.8, n: 30, size: 0.28 },
+      { from: spire, to: foot(-34, 14), sag: 0.9, n: 30, size: 0.28 },
       { from: spire, to: foot(128, 10), sag: 0.7, n: 28, size: 0.28 },
     ],
     { seed: 6, wind: 0.34 },
   );
   flags.wind.copy(right).multiplyScalar(0.34).setY(0.03);
+  // On the open ground in front, at the edge of the lamplight: a snow leopard passing by.
+  const cat = buildLeopard(k.models.leopard, k.lite);
+  const cp = V(0, 0, 0).addScaledVector(ahead, -2.5).addScaledVector(right, -3.45);
+  cat.root.position.set(cp.x, plot.at(cp.x, cp.z) - 0.01, cp.z);
+  const to = right.clone().multiplyScalar(-0.93).addScaledVector(ahead, -0.36);
+  cat.root.rotation.y = Math.atan2(to.x, to.z);
+  plot.group.add(cat.root);
   return {
     group: plot.group,
-    update(_p, _dt, t) {
+    update(p, dt, t) {
+      // It has stopped to look; as the words come it turns its head to us.
+      cat.update(dt, smooth((p - 2.5) / 0.2));
       [...glow, side].forEach((l, i) => {
         l.intensity =
           4.5 * (0.86 + 0.09 * Math.sin(t * 7.3 + i * 2) + 0.06 * Math.sin(t * 17.1 + i * 5));
@@ -340,14 +383,21 @@ export function stupaNight(k: Kit, bearing: number): Scene {
   };
 }
 
-/** 3: bar-headed geese crossing in the first sun, Taboche behind them. */
+/** 3: bar-headed geese going north over the Gokyo lakes, Cholatse and Taboche behind them. */
 export function geesePass(k: Kit, bearing: number): Scene {
   const plot = buildPlot({
     land: k.land,
     R: 110,
     fine: 0.05,
     lite: k.lite,
-    shape: level(meadow({ tall: 1.8, plants: 0.42, tone: 0.42, snow: 0.35, land: k.land })),
+    // (The slope is left as it is: it falls away to the lake.)
+    shape: (x, z, r) => ({
+      ...meadow({ tall: 1, plants: 0.5, tone: 0.42, snow: 0.25, land: k.land })(x, z, r),
+      y:
+        k.land(x, z) +
+        (fbm(x * 0.2 + 3, z * 0.2, 3) - 0.45) * 0.9 * ss(1, 6, r) +
+        (fbm(x * 1.3, z * 1.3, 3) - 0.45) * 0.1,
+    }),
   });
   strewStones(plot, k.models.boulder, { n: 26, r: [6, 60], size: [0.5, 2.6], seed: 31 });
   strewStones(plot, k.models.stones, {
@@ -358,18 +408,18 @@ export function geesePass(k: Kit, bearing: number): Scene {
   });
   const { ahead, right } = compass(bearing);
   growGrass(plot, { n: k.lite ? 900 : 2400, r: [1, 26], tall: [0.07, 0.3], seed: 19, dye: STRAW });
-  const geese = buildGeese(plot.group, {
+  const geese = buildGeese(plot.group, k.models.goose, {
     centre: ahead
       .clone()
-      .multiplyScalar(25)
-      .add(V(0, 11.5, 0)),
-    heading: right.clone().addScaledVector(ahead, 0.22).setY(0.06).normalize(),
+      .multiplyScalar(10.5)
+      .add(V(0, 1.6, 0)),
+    heading: right.clone().multiplyScalar(-1).addScaledVector(ahead, 0.3).setY(0.05).normalize(),
     n: 19,
   });
   return { group: plot.group, update: (p, dt, t) => geese.update(p, dt, t) };
 }
 
-/** 4: prayer flags on the pass: one stirs, then the gust reaches all of them. */
+/** 4: a yak caravan and prayer flags: one stirs, then the gust reaches all of them. */
 export function flagPass(k: Kit, bearing: number): Scene {
   const { ahead, right } = compass(bearing);
   const plot = buildPlot({
@@ -424,7 +474,7 @@ export function flagPass(k: Kit, bearing: number): Scene {
     plot.group.add(wood);
     return { top: V(x, y + tall, z), stones };
   };
-  const a = post(0.4, 1.15, 2.6);
+  const a = post(0.9, 2.35, 2.6);
   const b = post(9.5, -4.6, 3.0);
   const c = post(7.5, 6.2, 3.1);
   const d = post(-3.2, -3.4, 2.7);
@@ -458,11 +508,21 @@ export function flagPass(k: Kit, bearing: number): Scene {
     { seed: 15, wind: 1, from: a.top },
   );
   flags.wind.copy(right).multiplyScalar(0.95).addScaledVector(ahead, 0.35).setY(0.08);
+  // The caravan comes over the pass from the right and goes by under the flags.
+  const way = right.clone().multiplyScalar(-1).addScaledVector(ahead, -0.12).normalize();
+  const herd = buildYaks(plot, k.models.yak, {
+    way,
+    from: ahead.clone().multiplyScalar(5.4).addScaledVector(right, 4.6),
+    n: k.lite ? 4 : 6,
+    gap: 3.5,
+    lite: k.lite,
+  });
   return {
     group: plot.group,
-    update(p) {
+    update(p, dt) {
       // One voice, then many.
       flags.gust(0.035 + 0.965 * smooth((p - 4.42) / 0.34));
+      herd.update(p, dt);
     },
   };
 }

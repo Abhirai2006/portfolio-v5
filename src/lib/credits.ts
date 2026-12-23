@@ -508,6 +508,27 @@ export const CREDIT_GROUPS: CreditGroup[] = [
         licence: "CC BY 4.0",
       },
       {
+        what: "Yak",
+        by: "toro ardido modelos 3d",
+        url: sk("yak-f04e827e94d048d2a72116faf0f67988"),
+        licence: "CC BY 4.0",
+        note: "Its long coat, walk and load were added here.",
+      },
+      {
+        what: "Goose with spread wings (as bar-headed geese)",
+        by: "DPMA",
+        url: sk("canada-goose-f229b7a1e58544158488a00c1bbca8fc"),
+        licence: "CC BY 4.0",
+        note: "A Canada goose, repainted and posed as a bar-headed goose; its flight was added here.",
+      },
+      {
+        what: "Big cat, idling (as the snow leopard)",
+        by: "MotionStreamStudios",
+        url: sk("white-tiger-rigged-animated-9dd099d283e54f99b7cbd40b531b1a29"),
+        licence: "CC BY 4.0",
+        note: "A white tiger, given a snow leopard's coat, tail and head here.",
+      },
+      {
         what: "Jumping spider",
         by: "Spider",
         url: sk("salticidae-jumping-spiders-9d4bb174b87c4abe8fd2c1f3a54ab8cf"),
@@ -585,7 +606,7 @@ export const MADE_IN_CODE = [
   "The dunes, the desert sky, the Milky Way, the water, the reeds and dune grass, and the sandstone arch and its ledges",
   "The clearwing butterflies, the hollow fig, the termites' nest, the canopy, the fireflies, the stream and the water of its fall",
   "The sea, its light and its surface, the reef's ground, the anemone, the coral's polyps, the sand cay, the glowing plankton and the corals' spawn",
-  "The Himalayan sky, the sea of cloud, the snow, the cornice and the towers of ice, the bar-headed geese, the grass, the tents, the prayer flags, the butter lamps and the climbers' lamps",
+  "The Himalayan sky, the sea of cloud, the snow, the cornice and the towers of ice, the grass, the tents, the prayer flags, the butter lamps and the climbers' lamps",
   "The frogs' calls, the hummingbird's wings, the singing dune's hum and the other sound effects",
 ];
 

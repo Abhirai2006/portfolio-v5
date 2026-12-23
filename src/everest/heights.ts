@@ -115,7 +115,7 @@ float hSmooth(highp sampler2D t, vec2 q, ivec2 s){ vec2 b = floor(q); vec4 x = c
 vec2 nearQ(vec2 p){ return vec2(p.x - ${f(NEAR.W)}, ${f(NEAR.N)} - p.y) / ${f(NEAR.res)}; }
 vec2 wideQ(vec2 p){ return vec2(p.x - ${f(WIDE.W)}, ${f(WIDE.N)} - p.y) / ${f(WIDE.res)}; }
 /** 1 inside the finely known region, 0 outside it. */
-float isNear(vec2 p){ vec2 q = nearQ(p) / vec2(${f(NEAR.w)}, ${f(NEAR.h)}); vec2 m = min(q, 1.0 - q); return smoothstep(0.004, 0.035, min(m.x, m.y)); }
+float isNear(vec2 p){ vec2 q = nearQ(p) / vec2(${f(NEAR.w)}, ${f(NEAR.h)}); vec2 m = min(q, 1.0 - q); return smoothstep(0.001, 0.011, min(m.x, m.y)); }
 /** Ribs and gullies finer than the survey, metres up or down (tools: everest_relief.py). */
 uniform sampler2D tRelief;
 float relief(vec2 p){ return (texture2D(tRelief, nearQ(p) / vec2(${f(NEAR.w)}, ${f(NEAR.h)})).r * 2.0 - 1.0) * 48.0; }

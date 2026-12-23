@@ -114,87 +114,6 @@ export function strewStones(
   }
 }
 
-/** Firs: pictures of three real saplings from two sides (Poly Haven), crossed, leaning with the wind. */
-export function plantFirs(
-  plot: Plot,
-  picture: THREE.Texture,
-  spots: { x: number; z: number; tall: number }[],
-  seed: number,
-) {
-  const r = rng(seed);
-  const uv: number[] = [];
-  const pos: number[] = [];
-  const idx: number[] = [];
-  for (let v = 0; v < 2; v++) {
-    const b = pos.length / 3;
-    const a = (v * Math.PI) / 2;
-    for (const [x, y] of [
-      [-0.5, 0],
-      [0.5, 0],
-      [-0.5, 1],
-      [0.5, 1],
-    ]) {
-      pos.push(Math.cos(a) * x, y, Math.sin(a) * x);
-      uv.push((x + 0.5) / 3, (y + 1 - v) / 2);
-    }
-    idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  // Lit as a round tree is, not as two boards.
-  g.setAttribute(
-    "normal",
-    new THREE.Float32BufferAttribute(
-      pos.map((p, i) => (i % 3 === 1 ? 0.55 : p * 1.6)),
-      3,
-    ),
-  );
-  const kind = new Float32Array(spots.length * 2);
-  const mat = new THREE.MeshStandardMaterial({
-    map: picture,
-    alphaTest: 0.42,
-    side: THREE.DoubleSide,
-    roughness: 0.95,
-  });
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uClock = air.uClock;
-    sh.vertexShader = sh.vertexShader
-      .replace(
-        "#include <common>",
-        "#include <common>\nattribute vec2 aKind; uniform float uClock;",
-      )
-      .replace("#include <uv_vertex>", "#include <uv_vertex>\nvMapUv.x += aKind.x / 3.0;")
-      .replace(
-        "#include <begin_vertex>",
-        "vec3 transformed = position; transformed.x += position.y * position.y * 0.02 * (sin(uClock * 0.9 + aKind.y) + 0.5 * sin(uClock * 2.3 + aKind.y * 3.0));",
-      );
-    // (Both faces of a board look the same way out.)
-    sh.fragmentShader = sh.fragmentShader.replace(
-      "#include <normal_fragment_begin>",
-      "vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;",
-    );
-  };
-  mat.customProgramCacheKey = () => "fir";
-  const mesh = new THREE.InstancedMesh(g, mat, spots.length);
-  spots.forEach((s, i) => {
-    kind.set([Math.floor(r() * 3), r() * 6.283], i * 2);
-    mesh.setMatrixAt(
-      i,
-      new THREE.Matrix4().compose(
-        V(s.x, plot.at(s.x, s.z) - 0.1, s.z),
-        new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), r() * 6.283),
-        V(s.tall, s.tall, s.tall),
-      ),
-    );
-  });
-  g.setAttribute("aKind", new THREE.InstancedBufferAttribute(kind, 2));
-  mesh.castShadow = mesh.receiveShadow = true;
-  mesh.frustumCulled = false;
-  plot.group.add(mesh);
-}
-
 /** The five colours, always in this order: sky, air, fire, water, earth. */
 const FLAG = [0x1f4fa8, 0xe9e6dc, 0xb3222a, 0x1f7a44, 0xe0ac22];
 
@@ -495,7 +414,7 @@ export function growGrass(
     const h = o.tall[0] + (o.tall[1] - o.tall[0]) * r() * r();
     list.push(
       new THREE.Matrix4().compose(
-        V(x, s.y - 0.01, z),
+        V(x, plot.at(x, z) - 0.01, z),
         new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), r() * 6.283),
         V(h * (0.9 + r() * 0.8), h, h * (0.9 + r() * 0.8)),
       ),

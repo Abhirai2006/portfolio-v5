@@ -26,7 +26,7 @@ const SCENES: Record<string, Scene> = {
       amazon("03 · The forest floor"),
       sahara("03 · Morning"),
       reef("03 · Open water"),
-      everest("03 · First sun"),
+      everest("03 · Over the lakes"),
     ],
   },
   "muse-students-voice": {
@@ -37,7 +37,7 @@ const SCENES: Record<string, Scene> = {
       amazon("04 · The chorus"),
       sahara("04 · Late morning"),
       reef("04 · A coral, up close"),
-      everest("04 · On the pass"),
+      everest("04 · On the trail"),
     ],
   },
   "ro-bio": {

@@ -62,10 +62,14 @@ describe("Mount Everest (V85)", () => {
     expect(progressAt(0, 800)).toBe(0);
     const h = PLACES.map((p) => sample(land, NEAR, p.e, p.n));
     expect(Math.max(...h)).toBe(h[10]);
-    // Every step goes up, but for one: the sunlit rock is beside Kala Patthar, a hill that stands higher
-    // than Base Camp (climbers do walk up it, and down again).
-    expect(h[5]).toBeGreaterThan(h[6]);
-    for (const k of [3, 4, 5, 7, 8]) expect(h[k]).toBeGreaterThan(h[k - 1]);
+    // The ice, the ridge and the col each stand above the last place; the valleys before go up and down.
+    for (const k of [7, 8]) expect(h[k]).toBeGreaterThan(h[k - 1]);
+    // No two places look the same way at the same mountains: each stands somewhere of its own.
+    for (let a = 1; a < PLACES.length; a++)
+      for (let b = 0; b < a; b++)
+        expect(Math.hypot(PLACES[a].e - PLACES[b].e, PLACES[a].n - PLACES[b].n)).toBeGreaterThan(
+          300,
+        );
   });
 
   test("one place gives way to the next only in the thick of the cloud", () => {
@@ -115,6 +119,10 @@ describe("Mount Everest (V85)", () => {
       "tahr.glb": "a99b96b33ce144ce83d5bafbbe6f1819",
       "stupa.glb": "558fac1fa00c43a49f131327ea7f0245",
       "spider.glb": "9d4bb174b87c4abe8fd2c1f3a54ab8cf",
+      "yak.glb": "f04e827e94d048d2a72116faf0f67988",
+      "goose.glb": "f229b7a1e58544158488a00c1bbca8fc",
+      "leopard.glb": "9dd099d283e54f99b7cbd40b531b1a29",
+      "bells.mp3": "Astounded/sounds/517468",
       "raven.glb": "ec9c0ac738fd4495af334ea2092e8d89",
       "ice_a.glb": "293eff95dafc409f8d203374e0ff45be",
       "ice_b.glb": "293eff95dafc409f8d203374e0ff45be",

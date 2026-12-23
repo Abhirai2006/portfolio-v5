@@ -283,12 +283,12 @@ export function baseCamp(k: UpperKit, bearing: number): Scene {
         tone: 0.6,
       };
     }),
-    tint: new THREE.Color(0.2, 0.185, 0.165),
+    tint: new THREE.Color(0.3, 0.295, 0.285),
   });
   strewStones(plot, k.models.stones, {
-    n: k.lite ? 160 : 380,
-    r: [1.9, 30],
-    size: [0.12, 0.8],
+    n: k.lite ? 320 : 760,
+    r: [1.7, 30],
+    size: [0.08, 0.7],
     seed: 61,
     snow: 0.5,
   });

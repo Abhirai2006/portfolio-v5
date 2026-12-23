@@ -4,6 +4,7 @@
  *
  *   wind    strong gusts on a mountain in the Swiss Alps (CC0, kyles). A breath at the forest's edge,
  *           hard on the ridge, nearly still at sunrise
+ *   bells   cattle bells on a Swiss mountain (CC0, Astounded), for the yaks
  *   flags   cloth beating in the wind (CC0, Felix Blume), where there are prayer flags
  *
  * In cloud everything is a little further away. Browsers only let sound start inside a click, tap or key
@@ -15,19 +16,21 @@ export const EVEREST_AUDIO = {
   music: "/audio/everest/hymn.mp3",
   wind: "/audio/everest/wind.mp3",
   flags: "/audio/everest/flags.mp3",
+  bells: "/audio/everest/bells.mp3",
 };
 
 const MASTER = 0.9;
 const MUSIC = 0.8;
 const WIND = 0.95;
 const FLAGS = 0.4;
+const BELLS = 0.34;
 
 /** How hard the wind blows at each place (0..1): opening, then chapters 01 to 09, then the summit. */
-const BLOW = [0.3, 0.32, 0.2, 0.42, 0.8, 0.45, 0.42, 0.4, 1, 0.7, 0.5];
+const BLOW = [0.3, 0.32, 0.2, 0.42, 0.7, 0.45, 0.42, 0.4, 1, 0.7, 0.5];
 /** How near the prayer flags are. */
 const CLOTH = [0, 0, 0.28, 0, 1, 0, 0.3, 0, 0, 0, 0.6];
 
-type Bed = "wind" | "flags";
+type Bed = "wind" | "flags" | "bells";
 type Buffers = Record<"music" | Bed, AudioBuffer>;
 
 export class EverestSound {
@@ -102,7 +105,7 @@ export class EverestSound {
           .catch(() => {});
       return g;
     };
-    this.beds = { wind: bed("wind"), flags: bed("flags") };
+    this.beds = { wind: bed("wind"), flags: bed("flags"), bells: bed("bells") };
     document.addEventListener("visibilitychange", this.onVisibility);
   }
 
@@ -130,7 +133,7 @@ export class EverestSound {
   }
 
   /** Every frame: which place we are at, how thick the cloud is, and how far the gust has come (04). */
-  update(_g: number, dt: number, info: { place: number; cloud: number; gust: number }) {
+  update(g: number, dt: number, info: { place: number; cloud: number; gust: number }) {
     if (this.muted || dt <= 0) return;
     const { place, cloud, gust } = info;
     this.set(
@@ -143,6 +146,9 @@ export class EverestSound {
       FLAGS * CLOTH[place] * (place === 4 ? 0.12 + 0.88 * gust : 1) * (1 - cloud),
       0.3,
     );
+    // The caravan is heard before it is near (04).
+    const near = place === 4 ? 0.25 + 0.75 * Math.min(1, Math.max(0, (g - 4.3) / 0.35)) : 0;
+    this.set(this.beds.bells.gain, BELLS * near * (1 - cloud), 0.5);
     this.set(this.musicLP.frequency, 18000 * Math.pow(4200 / 18000, cloud), 0.25);
   }
 

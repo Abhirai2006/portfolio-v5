@@ -28,9 +28,12 @@ vec3 tri(sampler2D t, vec3 p, vec3 w){ return texture2D(t, p.zy).rgb * w.x + tex
 vec3 triN(sampler2D t, vec3 p, vec3 w){ vec3 a = texture2D(t, p.zy).xyz * 2.0 - 1.0, b = texture2D(t, p.xz).xyz * 2.0 - 1.0, c = texture2D(t, p.xy).xyz * 2.0 - 1.0; return vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z; }
 float gHash(vec2 p){ p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float gNoise(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(gHash(i), gHash(i + vec2(1, 0)), f.x), mix(gHash(i + vec2(0, 1)), gHash(i + vec2(1, 1)), f.x), f.y); }
+float waterHere = 0.0;
 /** p: metres (small near us), d: how far off, tint: the rock's colour here. rough: how snow glitters. */
 vec3 skin(vec3 p, float d, vec3 g, vec3 tint, inout vec3 up, out float snow){
   vec3 w = pow(abs(up), vec3(4.0)); w /= w.x + w.y + w.z;
+  // (Water is written as snow and plants at once.)
+  float water = smoothstep(0.55, 0.8, min(g.r, g.g)); g.g *= 1.0 - smoothstep(0.1, 0.3, min(g.r, g.g)); g.r *= 1.0 - water;
   // Four sizes of the same scan: cracks, ledges, buttresses. Each fades out when it would only shimmer.
   float n0 = smoothstep(14.0, 4.0, d), n1 = smoothstep(420.0, 60.0, d), n2 = smoothstep(5200.0, 700.0, d), n3 = smoothstep(32000.0, 6000.0, d);
   vec3 r2 = tri(tRock, p / 46.0, w), r3 = tri(tRock, p.zyx / 310.0 + 0.37, w);
@@ -48,10 +51,13 @@ vec3 skin(vec3 p, float d, vec3 g, vec3 tint, inout vec3 up, out float snow){
   vec3 plant = mix(vec3(0.165, 0.132, 0.062), vec3(0.036, 0.05, 0.02), smoothstep(0.35, 0.8, g.g)) * (0.55 + 0.7 * patchy) * mix(1.0, clamp(l, 0.4, 1.5), 0.6); vec3 c = mix(rock, plant, leaf); dn *= 1.0 - 0.4 * leaf;
   // Snow lies where the satellite saw it; its edge follows the ledges and leaves the steepest rock bare.
   vec3 upd = normalize(up + dn * 0.55); snow = smoothstep(0.36, 0.62, g.r + (upd.y - up.y) * 0.9 + (gNoise(p.xz / 5.0) - 0.5) * 0.22 * n1 - smoothstep(0.45, 0.2, up.y) * 0.35 * step(g.r, 1.5));
-  float lake = snow * smoothstep(0.42, 0.25, g.b) * smoothstep(0.985, 0.998, up.y);
+  
   vec3 sn = triN(tSnowN, p / 3.1, w) * 0.35 * n1 + triN(tSnowN, p / 41.0, w) * 0.5 * n2 + triN(tSnowN, p.zyx / 260.0, w).zyx * 0.35;
-  vec3 white = mix(vec3(0.62, 0.72, 0.80), vec3(0.86, 0.885, 0.91), smoothstep(0.3, 0.75, g.b)); c = mix(c, white, snow); c = mix(c, vec3(0.05, 0.13, 0.15), lake * 0.8);
+  vec3 white = mix(vec3(0.62, 0.72, 0.80), vec3(0.86, 0.885, 0.91), smoothstep(0.3, 0.75, g.b)); c = mix(c, white, snow);
   up = normalize(up + mix(dn * 0.95, sn, snow));
+  // Glacier lakes: the finest rock flour hangs in them and throws back blue-green light.
+  if (water > 0.0) { float t = uClock; vec2 q = p.xz; float far = smoothstep(2500.0, 60.0, d); vec2 rip = vec2(gNoise(q / 2.3 + t * 0.35) - gNoise(q / 2.3 + 40.0 - t * 0.31), gNoise(q.yx / 2.9 + t * 0.29) - gNoise(q.yx / 2.9 + 17.0 - t * 0.33)) * 0.055 * far + (gNoise(q / 90.0 + t * 0.02) - 0.5) * 0.02;
+    c = mix(c, vec3(0.008, 0.105, 0.118) * (0.85 + 0.3 * gNoise(q / 140.0)), water); up = normalize(mix(up, vec3(rip.x, 1.0, rip.y), water)); snow *= 1.0 - water; waterHere = water; }
   return c;
 }`;
 
@@ -133,7 +139,7 @@ export class Range {
       sh.fragmentShader = sh.fragmentShader
         .replace(
           "#include <common>",
-          `#include <common>\nfloat snowHere; vec3 upHere;\n${SKIN_GLSL}`,
+          `#include <common>\nfloat snowHere; vec3 upHere; uniform vec3 uPool;\n${SKIN_GLSL}`,
         )
         .replace(
           "#include <color_fragment>",
@@ -144,8 +150,8 @@ export class Range {
   float cold = smoothstep(5300.0, 6100.0, alt + (gNoise(at / 700.0) - 0.5) * 700.0) * smoothstep(0.38, 0.7, upHere.y);
   // The wind strips the ribs and fills the gullies.
   g.r -= clamp(relief(at) / 30.0, -0.6, 0.9) * 0.34 * k;
-  // High up, snow and ice cling to faces that looked bare from space (it was taken in autumn).
-  g.r += smoothstep(5500.0, 6700.0, alt) * 0.24 * k;
+  // (The picture is from autumn: a little more lies there in the middle of May.)
+  g.r += smoothstep(5600.0, 7000.0, alt) * 0.05 * k;
   g = mix(vec3(cold, smoothstep(4300.0, 3600.0, alt), 0.35), g, k); tint = mix(vec3(0.20, 0.175, 0.15), tint * 0.62, k);
   diffuseColor.rgb = skin(vRel, d, g, tint, upHere, snowHere); }`,
         )
@@ -153,7 +159,16 @@ export class Range {
           "#include <normal_fragment_begin>",
           "vec3 normal = normalize((viewMatrix * vec4(upHere, 0.0)).xyz); vec3 nonPerturbedNormal = normal;",
         )
-        .replace("#include <normal_fragment_maps>", "");
+        .replace("#include <normal_fragment_maps>", "")
+        .replace(
+          "#include <roughnessmap_fragment>",
+          "float roughnessFactor = mix(1.0, 0.16, waterHere);",
+        )
+        // What stands behind the lake is seen in it: the far shore low down, then the sky.
+        .replace(
+          "#include <emissivemap_fragment>",
+          `if (waterHere > 0.0) { vec3 v = normalize(vRel - cameraPosition); vec3 r = reflect(v, upHere); float f = 0.02 + 0.98 * pow(1.0 - max(dot(-v, upHere), 0.0), 5.0); vec3 shore = uPool * vec3(0.34, 0.27, 0.2); totalEmissiveRadiance += waterHere * f * mix(shore, uPool, smoothstep(0.14, 0.34, r.y)); }`,
+        );
     };
     outside(mat);
     this.mesh = new THREE.InstancedMesh(g, mat, cap);

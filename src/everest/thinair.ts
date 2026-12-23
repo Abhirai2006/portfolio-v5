@@ -27,6 +27,8 @@ export const air = {
   uWhite: { value: 0 },
   uWhiteCol: { value: new THREE.Color(0.8, 0.85, 0.9) },
   uClock: { value: 0 },
+  /** The sky as a lake shows it. */
+  uPool: { value: new THREE.Color(0.5, 0.7, 1) },
 };
 export const airUniforms = () => air as unknown as Record<string, THREE.IUniform>;
 
