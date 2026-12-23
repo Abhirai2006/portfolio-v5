@@ -3,7 +3,8 @@ import { SITE } from "@/lib/site";
 import ogCover from "@/assets/og-cover.jpg.asset.json";
 import { SaharaStory } from "@/components/sahara/SaharaStory";
 import { SaharaExperience } from "@/components/sahara/SaharaExperience";
-import { Finale, Footer, WorldsButton } from "@/components/site/Chrome";
+import { Finale, Footer } from "@/components/site/Chrome";
+import { QuickBar } from "@/components/site/QuickBar";
 
 // The second world (V60): the same story as the Amazon, told across one day in the Sahara.
 const TITLE = "The Sahara · Abhishek Rai A, Aspiring ML Engineer · Abhishek's World";
@@ -41,7 +42,7 @@ function Sahara() {
       <a className="skip-link" href="#contact">
         Skip to contact
       </a>
-      <WorldsButton />
+      <QuickBar place="world" />
       <SaharaStory />
       <SaharaExperience />
       <Finale place="Under the Milky Way" />
