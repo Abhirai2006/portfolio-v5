@@ -19,7 +19,7 @@ export const AMAZON_HREF = "/amazon";
 export const SAHARA_HREF = "/sahara";
 /** The third world: one dive on the Great Barrier Reef (V83). */
 export const REEF_HREF = "/reef";
-/** The fourth world: one climb of Mount Everest (V85). */
+/** The fourth world: a journey through the Everest region (V85). */
 export const EVEREST_HREF = "/everest";
 
 export const WORLDS: World[] = [
