@@ -70,7 +70,7 @@ const ALL: ProjectEntry[] = [
     slug: "customer-churn-intelligence-system",
     kind: "ml",
     arc: "main",
-    hook: "Who's about to leave, why, and what it's worth: the real model runs right here on this page.",
+    hook: "Who's about to leave, why, and what it's worth.",
     title: "Customer Churn Intelligence System",
     tag: "Capstone · Bluemind Solutions AI/ML Internship",
     year: "2026",
