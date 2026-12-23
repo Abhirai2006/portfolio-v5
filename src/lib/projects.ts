@@ -83,9 +83,9 @@ const ALL: ProjectEntry[] = [
       isPublic: false,
     },
     metrics: [
-      { value: "0.849", label: "CV ROC-AUC" },
+      { value: "0.847", label: "ROC-AUC on held-out data" },
       { value: "82%", label: "churner recall" },
-      { value: "~$179k", label: "est. annual recovery" },
+      { value: "~$179k", label: "a year, if 35% can be kept" },
     ],
     caseStudy: {
       summary:
@@ -118,8 +118,8 @@ const ALL: ProjectEntry[] = [
         },
       ],
       outcome: [
-        "LightGBM reached 0.849 CV ROC-AUC and 82% recall on churners.",
-        "Estimated ~$179k in annual recoverable revenue from the business-oriented scoring setup.",
+        "LightGBM reached 0.847 ROC-AUC on the held-out test set (0.849 in cross-validation) and catches 82% of churners.",
+        "About $179k a year could be recovered at this customer base size, if 35% of the customers it flags can be kept. The 35% is an assumption, not a measurement.",
         "Completed as the capstone of a 4-week (~120 hour) Core AI & ML internship at Bluemind Solutions Pvt. Ltd.",
       ],
       stack: ["Python", "NumPy", "Pandas", "Scikit-learn", "XGBoost", "LightGBM", "Streamlit"],
