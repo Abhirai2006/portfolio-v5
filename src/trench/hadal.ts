@@ -169,7 +169,7 @@ function snailfish() {
 
 export function buildSnailfish(scene: THREE.Scene) {
   const place = new THREE.Group();
-  place.position.set(0, PASS.y, 0);
+  place.position.set(PASS.x, PASS.y, PASS.z);
   place.rotation.y = PASS.yaw;
   scene.add(place);
   const L = 0.27;
@@ -241,7 +241,7 @@ export function buildSnailfish(scene: THREE.Scene) {
     update(p: number, dt: number, t: number) {
       place.visible = p > 9.02 && p < 9.62;
       if (!place.visible) return;
-      const go = (p - 9.26) * 1.2 + (t % 1000) * 0.012;
+      const go = (p - 9.285) * 1.2 + (t % 1000) * 0.012;
       fish.forEach((f, i) => {
         const a = f.turn + 0.18 * Math.sin(t * 0.24 + i * 2);
         dir.set(Math.cos(a), 0.05 * Math.sin(t * 0.3 + i), Math.sin(a) * 0.5).normalize();
@@ -334,6 +334,8 @@ export function buildBuilders(
     fine: 0.004,
     lite,
     height: at,
+    seed: 5,
+    edge: (x) => 0.7 + 0.3 * Math.sin(x * 0.9 + 2) + 0.8 * (fbm(x * 0.7 + 8, 5, 3) - 0.45),
     mud: new THREE.Color(0.4, 0.31, 0.215),
   });
   const kinds = [folded(3, lite ? 26 : 46), folded(11, lite ? 20 : 30), folded(29, lite ? 20 : 30)];
@@ -392,7 +394,7 @@ export function buildBuilders(
   const dir = V(0, 0, 0);
   return {
     update(p: number, t: number) {
-      place.visible = p > 9.36 && p < 10.4;
+      place.visible = p > 9.36 && p < 10.58;
       if (!place.visible) return;
       for (let i = 0; i < N; i++) {
         const u = t * (0.16 + 0.03 * i) + i * 2.2;
