@@ -25,19 +25,36 @@ export function buildVent(
   const y0 = -5.2;
   const cx = 3.7;
   const cz = -13.5;
-  const at = (x: number, z: number) =>
+  const land = (x: number, z: number) =>
     y0 +
     (fbm(x * 0.16 + 7, z * 0.16, 4) - 0.45) * 4.2 +
     // Pillows of lava, buried to their shoulders.
     1.1 * Math.pow(Math.abs(fbm(x * 0.5 + 2, z * 0.5 + 9, 3) - 0.45) * 2.2, 0.8) +
     (noise(x * 3, z * 3) - 0.5) * 0.12 +
     2.2 * Math.exp(-(((x - cx) ** 2 + (z - cz) ** 2) / 26));
+  const edge = (x: number) =>
+    1.5 + 1.2 * Math.sin(x * 0.25 + 0.5) + 3 * (fbm(x * 0.2 + 5, 1, 3) - 0.45);
+  // (Mud has smoothed the ledge towards its edge.)
+  const at = (x: number, z: number) => {
+    const k = smooth((z - edge(x) + 4.5) / 3.5);
+    return (
+      land(x, z) * (1 - k) +
+      k *
+        (y0 -
+          0.2 +
+          (fbm(x * 0.14 + 7, z * 0.14, 2) - 0.45) * 1.6 +
+          (fbm(x * 0.9, z * 0.9, 3) - 0.45) * 0.18)
+    );
+  };
   buildFloor(place, skin, {
     R: 46,
     focus: [0.4, -8],
     fine: 0.05,
     lite,
     height: at,
+    edge,
+    seed: 2,
+    scale: 2.2,
     rock: (x, z) => 0.35 + 0.8 * fbm(x * 0.4 + 2, z * 0.4, 3),
     mud: new THREE.Color(0.17, 0.125, 0.085),
     stone: new THREE.Color(0.06, 0.056, 0.055),
@@ -273,8 +290,8 @@ export function buildVent(
   const w = V(0, 0, 0);
   return {
     update(p: number, dt: number, t: number) {
-      const on = smooth((p - 8.1) / 0.22) * (1 - smooth((p - 9.03) / 0.12));
-      place.visible = p > 7.9 && p < 9.2;
+      const on = smooth((p - 8.1) / 0.22) * (1 - smooth((p - 9.08) / 0.1));
+      place.visible = p > 7.9 && p < 9.3;
       uOn.value = on;
       lamps.forEach((l) => (l.intensity = place.visible ? 62 * on : 0));
       rear.intensity = place.visible ? 7 * on : 0;
