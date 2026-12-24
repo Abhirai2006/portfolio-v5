@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { rng, smooth } from "@/forest/physics";
-import { parts } from "@/reef/garden";
+import { parts } from "@/lib/parts";
 import { air } from "./thinair";
 
 export function buildGeese(
@@ -74,15 +74,17 @@ export function buildGeese(
   let stay = 0;
   let last = -1;
   return {
-    update(p: number, dt: number, t: number) {
+    /** `along`: how far the lens has gone with them; they keep it company. */
+    update(p: number, dt: number, t: number, along: THREE.Vector3) {
       if (Math.abs(p - last) > 1e-3) stay *= Math.exp(-dt * 2);
       else stay += dt;
       last = p;
-      // The scroll carries them past; when it rests they fly on, a little further.
-      const go = (p - 3.78) * 17 + 9 * (1 - Math.exp(-stay / 12));
+      // They gain on us a little as the words go by, and hang about their places in the wind.
+      const go = (p - 3.78) * 7 + 1.5 * (1 - Math.exp(-stay / 12));
       const away = smooth((p - 3.4) / 0.5);
       seats.forEach((s, i) => {
         at.copy(o.centre)
+          .add(along)
           .addScaledVector(o.heading, go + s.z * 1.05 + Math.sin(t * 0.5 + i) * 0.12)
           .addScaledVector(right, s.x);
         at.y += s.y + Math.sin(t * 0.7 + i * 1.3) * 0.12;
