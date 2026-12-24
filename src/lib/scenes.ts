@@ -4,8 +4,8 @@
  * Projects without a chapter open on a scene from the cosmos or a world's opening.
  */
 export type Seen = {
-  world: "The Amazon" | "The Sahara" | "The Reef" | "Everest";
-  href: "/amazon" | "/sahara" | "/reef" | "/everest";
+  world: "The Amazon" | "The Sahara" | "Mariana Trench" | "Everest";
+  href: "/amazon" | "/sahara" | "/mariana" | "/everest";
   chapter: string;
 };
 /** The page takes the colour of its scene's world. */
@@ -14,7 +14,7 @@ export type Scene = { still: string; alt: string; tone: Tone; seen: Seen[] };
 
 const amazon = (chapter: string): Seen => ({ world: "The Amazon", href: "/amazon", chapter });
 const everest = (chapter: string): Seen => ({ world: "Everest", href: "/everest", chapter });
-const reef = (chapter: string): Seen => ({ world: "The Reef", href: "/reef", chapter });
+const trench = (chapter: string): Seen => ({ world: "Mariana Trench", href: "/mariana", chapter });
 const sahara = (chapter: string): Seen => ({ world: "The Sahara", href: "/sahara", chapter });
 
 const SCENES: Record<string, Scene> = {
@@ -25,7 +25,7 @@ const SCENES: Record<string, Scene> = {
     seen: [
       amazon("03 · The forest floor"),
       sahara("03 · Morning"),
-      reef("03 · Open water"),
+      trench("03 · Five hundred metres"),
       everest("03 · Over the lakes"),
     ],
   },
@@ -36,7 +36,7 @@ const SCENES: Record<string, Scene> = {
     seen: [
       amazon("04 · The chorus"),
       sahara("04 · Late morning"),
-      reef("04 · A coral, up close"),
+      trench("04 · Seven hundred metres"),
       everest("04 · On the trail"),
     ],
   },
@@ -47,7 +47,7 @@ const SCENES: Record<string, Scene> = {
     seen: [
       amazon("05 · The flower"),
       sahara("05 · Noon"),
-      reef("05 · A burrow in the sand"),
+      trench("08 · Three thousand metres"),
       everest("05 · Warm rock"),
     ],
   },
@@ -58,7 +58,7 @@ const SCENES: Record<string, Scene> = {
     seen: [
       amazon("06 · The hollow"),
       sahara("06 · Afternoon"),
-      reef("06 · The anemone"),
+      trench("06 · A thousand metres"),
       everest("06 · Base camp"),
     ],
   },
@@ -69,7 +69,7 @@ const SCENES: Record<string, Scene> = {
     seen: [
       amazon("07 · The sunbeam"),
       sahara("07 · Late afternoon"),
-      reef("07 · Clear water"),
+      trench("05 · Nine hundred metres"),
       everest("07 · Inside the ice"),
     ],
   },
@@ -80,7 +80,7 @@ const SCENES: Record<string, Scene> = {
     seen: [
       amazon("08 · The nest"),
       sahara("08 · Sunset"),
-      reef("08 · What people leave"),
+      trench("09 · Ten thousand metres"),
       everest("08 · On the ridge"),
     ],
   },
@@ -91,7 +91,7 @@ const SCENES: Record<string, Scene> = {
     seen: [
       amazon("09 · Dusk"),
       sahara("09 · Dusk"),
-      reef("09 · Where the day ends"),
+      trench("07 · Two thousand metres"),
       everest("09 · Before dawn"),
     ],
   },
