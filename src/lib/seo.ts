@@ -18,7 +18,7 @@ export function llmsTxt(site: string): string {
     `- [Portfolio home](${site}/): "Abhishek's World", a journey from the Big Bang to Earth, where you choose a world, with his contact`,
     `- [The Amazon](${site}/amazon): his story as a walk down through a real rainforest, with every project, his skills and contact`,
     `- [The Sahara](${site}/sahara): the same story as one day's walk across the dunes, from dawn to the Milky Way`,
-    `- [The Great Barrier Reef](${site}/reef): the same story as one dive, from the sunny surface down into the dark, and up again to the night the corals spawn`,
+    `- [The Mariana Trench](${site}/mariana): the same story as one dive, from the surface of the Pacific to the bottom of the Challenger Deep, 10,935 m down`,
     `- [Mount Everest](${site}/everest): the same story as a journey through the Everest region, from the forests below to sunrise on the summit`,
     `- [Résumé](${site}/resume): education, internship, projects and skills`,
     "",
