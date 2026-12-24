@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { rng, smooth } from "@/forest/physics";
-import { parts } from "@/reef/garden";
+import { parts } from "@/lib/parts";
 import type { Plot } from "./plot";
 import { growCoat } from "./fur";
 import { air } from "./thinair";
