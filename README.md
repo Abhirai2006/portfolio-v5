@@ -21,10 +21,10 @@ It begins at the Big Bang, lands on Earth, and lets you pick a world to walk thr
 
 ## Looking for ML internships
 
-| | |
-|---|---|
-| **Studies** | B.E. in Artificial Intelligence and Machine Learning, Mysore University School of Engineering, 2024–2028. GPA 9.44 out of 10 |
-| **Internship** | Core AI & ML intern, Bluemind Solutions, August to September 2026 |
+|                  |                                                                                                                                                                                                                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Studies**      | B.E. in Artificial Intelligence and Machine Learning, Mysore University School of Engineering, 2024–2028. GPA 9.44 out of 10                                                                                                                                                                |
+| **Internship**   | Core AI & ML intern, Bluemind Solutions, August to September 2026                                                                                                                                                                                                                           |
 | **Main ML work** | [Customer Churn Intelligence System](https://github.com/Abhirai2006/telco-churn-intelligence-system): LightGBM, 0.847 ROC-AUC on held-out data, catches 72% of the customers who leave. [Try it](https://portfoli0.abhirai2006.workers.dev/projects/customer-churn-intelligence-system#try) |
 
 In a hurry? Every world on the site has an **In 30 seconds** button.
@@ -39,8 +39,8 @@ Scroll moves the camera. Each world tells the same story in nine chapters, with 
     <td width="50%"><a href="https://portfoli0.abhirai2006.workers.dev/sahara"><img src=".github/readme/sahara.webp" alt="Low sun over an oasis pool with date palms"></a><br><b>Sahara</b><br>One day in the dunes, from dawn to the stars.</td>
   </tr>
   <tr>
-    <td><a href="https://portfoli0.abhirai2006.workers.dev/reef"><img src=".github/readme/reef.webp" alt="A small fishing boat above a coral reef, seen half under water"></a><br><b>Great Barrier Reef</b><br>One dive, from the surface into the dark and back.</td>
-    <td><a href="https://portfoli0.abhirai2006.workers.dev/everest"><img src=".github/readme/everest.webp" alt="Geese flying over a turquoise lake below snowy peaks"></a><br><b>Mount Everest</b><br>Through the real Everest region to sunrise on the summit.</td>
+    <td><a href="https://portfoli0.abhirai2006.workers.dev/mariana"><img src=".github/readme/mariana.webp" alt="A small fishing boat flying a straw-hat flag, seen half under water"></a><br><b>Mariana Trench</b><br>One dive, from the surface to the deepest place in the sea.</td>
+    <td><a href="https://portfoli0.abhirai2006.workers.dev/everest"><img src=".github/readme/everest.webp" alt="Geese flying over a turquoise lake below snowy peaks"></a><br><b>Mount Everest</b><br>A flight through the real Everest region, to sunrise on the summit.</td>
   </tr>
 </table>
 
@@ -48,14 +48,14 @@ Scroll moves the camera. Each world tells the same story in nine chapters, with 
 <summary><b>More pictures</b></summary>
 <br>
 
-| | |
-|---|---|
-| ![A spiral galaxy](.github/readme/galaxy.webp) | ![Stones of the asteroid belt with the Sun and a comet behind](.github/readme/belt.webp) |
-| The opening: our galaxy | Flying through the asteroid belt |
-| ![An anglerfish lit by its own lamp above a dark sea floor](.github/readme/deep.webp) | ![Yaks carrying loads past prayer flags below a wall of snowy peaks](.github/readme/yaks.webp) |
-| The deep end of the reef | A yak caravan below Lhotse |
-| ![A short summary of Abhishek's studies, internship and work](.github/readme/summary.webp) | |
-| The 30-second summary | |
+|                                                                                            |                                                                                                |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| ![A spiral galaxy](.github/readme/galaxy.webp)                                             | ![Stones of the asteroid belt with the Sun and a comet behind](.github/readme/belt.webp)       |
+| The opening: our galaxy                                                                    | Flying through the asteroid belt                                                               |
+| ![An anglerfish lit by its own lamp in black water](.github/readme/deep.webp)              | ![Yaks carrying loads past prayer flags below a wall of snowy peaks](.github/readme/yaks.webp) |
+| Two thousand metres down in the trench                                                     | A yak caravan below Lhotse                                                                     |
+| ![A short summary of Abhishek's studies, internship and work](.github/readme/summary.webp) |                                                                                                |
+| The 30-second summary                                                                      |                                                                                                |
 
 </details>
 
@@ -66,7 +66,7 @@ flowchart LR
   A["Big Bang<br/>/"] --> B["Milky Way"] --> C["Solar system"] --> D{{"Choose a world"}}
   D --> E["Amazon<br/>/amazon"]
   D --> F["Sahara<br/>/sahara"]
-  D --> G["Reef<br/>/reef"]
+  D --> G["Mariana Trench<br/>/mariana"]
   D --> H["Everest<br/>/everest"]
   E & F & G & H --> I["Case studies<br/>/projects/..."]
   E & F & G & H --> J["Contact and résumé"]
@@ -76,10 +76,11 @@ flowchart LR
 
 - **It reads without 3D.** The whole story is server-rendered HTML. No JavaScript, no WebGL, or reduced motion turned on? You still get every word.
 - **It fits the device.** The site checks the graphics chip, screen and memory, then picks full 3D, a lighter version, or the still page. If frames come too slowly, it lowers its own resolution.
-- **Everest is real ground.** The mountains come from the Copernicus elevation survey, coloured with Sentinel-2 satellite pictures.
+- **Everest is real ground.** The mountains come from the Copernicus elevation survey, coloured with Sentinel-2 satellite pictures. You fly between the stops, and a test checks that no flight comes near a hillside.
+- **The dive goes all the way down.** Each animal is met at a depth where it has been found, and the vent chimney is modelled on a real one, 3,292 m deep, by the team that explored it.
 - **Nature is checked.** Captions only claim what a source supports, and tests guard the numbers in them.
 - **The camera behaves like a lens.** It has focus, depth of field and straight, level moves.
-- **The anime page is a shop you can walk into.** Sixty titles as boxes and figures in a small Tokyo figure shop. Pick one up to see how far I got.
+- **The anime page is a shop you can walk into.** Sixty titles as boxes and figures in a small Tokyo figure shop. Pick one up to see how far I got, then look through the manga wall.
 - **Real sound.** Music and field recordings follow the scroll. They stay off until you turn them on.
 
 ### What happens when a page opens
@@ -118,39 +119,39 @@ flowchart LR
 
 ## Projects
 
-| Project | What it is | Links |
-|---|---|---|
-| **Customer Churn Intelligence System** | Finds customers about to leave, and why | [Case study](https://portfoli0.abhirai2006.workers.dev/projects/customer-churn-intelligence-system) · [Code](https://github.com/Abhirai2006/telco-churn-intelligence-system) |
-| **MUSE Students Voice** | Anonymous complaints that become official once enough verified students back them | [Live](https://muse-studentsvoice.lovable.app/) · [Code](https://github.com/Abhirai2006/MUSE-Students-Voice) |
-| **Arthra** | Money tracking built for India | [Live](https://arthrafin-7qakibfj.manus.space/) · [Code](https://github.com/Abhirai2006/arthra) |
-| **Ro-Bio** | A robotics club website with a robot arm you can drive | [Live](https://ro-bio.hub-muse.workers.dev/) · [Code](https://github.com/Abhirai2006/Ro-Bio) |
-| **Earth & Ethos** | A paid website for an architecture studio | [Live](https://portfolio.earth-and-ethos.workers.dev/) · [Code](https://github.com/Abhirai2006/earth-and-ethos) |
+| Project                                | What it is                                                                        | Links                                                                                                                                                                        |
+| -------------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Customer Churn Intelligence System** | Finds customers about to leave, and why                                           | [Case study](https://portfoli0.abhirai2006.workers.dev/projects/customer-churn-intelligence-system) · [Code](https://github.com/Abhirai2006/telco-churn-intelligence-system) |
+| **MUSE Students Voice**                | Anonymous complaints that become official once enough verified students back them | [Live](https://muse-studentsvoice.lovable.app/) · [Code](https://github.com/Abhirai2006/MUSE-Students-Voice)                                                                 |
+| **Arthra**                             | Money tracking built for India                                                    | [Live](https://arthrafin-7qakibfj.manus.space/) · [Code](https://github.com/Abhirai2006/arthra)                                                                              |
+| **Ro-Bio**                             | A robotics club website with a robot arm you can drive                            | [Live](https://ro-bio.hub-muse.workers.dev/) · [Code](https://github.com/Abhirai2006/Ro-Bio)                                                                                 |
+| **Earth & Ethos**                      | A paid website for an architecture studio                                         | [Live](https://portfolio.earth-and-ethos.workers.dev/) · [Code](https://github.com/Abhirai2006/earth-and-ethos)                                                              |
 
 <details>
 <summary><b>Seven more</b></summary>
 <br>
 
-| Project | What it is | Links |
-|---|---|---|
-| O(patience) | Five sorting algorithms, raced, sounded and quizzed | [Live](https://sort-visually-abhirai2006.lovable.app/) · [Code](https://github.com/Abhirai2006/sorting-visualizer) |
-| Binary Search Visualizer | Watch O(log n) happen, one halving at a time | [Live](https://binarysearch-abhirai.netlify.app/) · [Code](https://github.com/Abhirai2006/Binary_Search) |
-| Ittige | Plastic waste into paving blocks | [Live](https://ittige.vercel.app/) · [Code](https://github.com/Abhirai2006/ittige) |
-| Git & GitHub Viva Prep | Flashcards, a quiz and real Git errors to debug | [Live](https://git-github-by-abhirai2006.netlify.app/) · [Code](https://github.com/Abhirai2006/git-and-GitHub) |
-| IV Sem Lab Programs | Lab programs in OS, C++, DAA and graph algorithms | [Code](https://github.com/Abhirai2006/IV-semester-lab-programs) |
-| C++ Console Mini-Suite | Three console programs for OOP and input validation | [Code](https://github.com/Abhirai2006/Console-mini-projects) |
-| Wonderland | A birthday gift you unwrap, made for a phone | [Live](https://liliput-birthday.lovable.app/) |
+| Project                  | What it is                                          | Links                                                                                                              |
+| ------------------------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| O(patience)              | Five sorting algorithms, raced, sounded and quizzed | [Live](https://sort-visually-abhirai2006.lovable.app/) · [Code](https://github.com/Abhirai2006/sorting-visualizer) |
+| Binary Search Visualizer | Watch O(log n) happen, one halving at a time        | [Live](https://binarysearch-abhirai.netlify.app/) · [Code](https://github.com/Abhirai2006/Binary_Search)           |
+| Ittige                   | Plastic waste into paving blocks                    | [Live](https://ittige.vercel.app/) · [Code](https://github.com/Abhirai2006/ittige)                                 |
+| Git & GitHub Viva Prep   | Flashcards, a quiz and real Git errors to debug     | [Live](https://git-github-by-abhirai2006.netlify.app/) · [Code](https://github.com/Abhirai2006/git-and-GitHub)     |
+| IV Sem Lab Programs      | Lab programs in OS, C++, DAA and graph algorithms   | [Code](https://github.com/Abhirai2006/IV-semester-lab-programs)                                                    |
+| C++ Console Mini-Suite   | Three console programs for OOP and input validation | [Code](https://github.com/Abhirai2006/Console-mini-projects)                                                       |
+| Wonderland               | A birthday gift you unwrap, made for a phone        | [Live](https://liliput-birthday.lovable.app/)                                                                      |
 
 </details>
 
 ## Built with
 
-| | |
-|---|---|
-| **App** | TanStack Start, React 19, TypeScript, Vite, Tailwind CSS |
-| **3D and motion** | three.js with custom shaders, GSAP ScrollTrigger, Lenis |
-| **Data** | Supabase for reviews and anime recommendations |
-| **Hosting** | Cloudflare Workers |
-| **Checks** | Bun tests, ESLint, a Playwright smoke test |
+|                   |                                                          |
+| ----------------- | -------------------------------------------------------- |
+| **App**           | TanStack Start, React 19, TypeScript, Vite, Tailwind CSS |
+| **3D and motion** | three.js with custom shaders, GSAP ScrollTrigger, Lenis  |
+| **Data**          | Supabase for reviews and anime recommendations           |
+| **Hosting**       | Cloudflare Workers                                       |
+| **Checks**        | Bun tests, ESLint, a Playwright smoke test               |
 
 ## Run it yourself
 
@@ -165,12 +166,12 @@ bun run dev
 
 Then open http://localhost:8080. The four worlds and the case studies need no keys. Reviews, anime recommendations and the AI anime picker do: copy `.env.example` to `.env` and fill in your own values.
 
-| Command | What it does |
-|---|---|
-| `bun run dev` | Starts the site on port 8080 |
-| `bun run test` | Runs the tests |
-| `bun run build` | Makes the production build |
-| `bun run lint` | Checks the code style |
+| Command         | What it does                                                                                             |
+| --------------- | -------------------------------------------------------------------------------------------------------- |
+| `bun run dev`   | Starts the site on port 8080                                                                             |
+| `bun run test`  | Runs the tests                                                                                           |
+| `bun run build` | Makes the production build                                                                               |
+| `bun run lint`  | Checks the code style                                                                                    |
 | `bun run smoke` | Opens pages at four widths, with and without JavaScript. Needs the site running and Playwright installed |
 
 **Handy while working:** add `?p=3.85` to a world's address to hold one moment, or `?tier=lite`, `?tier=high` or `?tier=static` to force a version.
@@ -183,7 +184,7 @@ src/
   cosmos/         the opening: Big Bang, galaxy, solar system, globe
   forest/         the Amazon, and the lens and effects every world shares
   sahara/         the Sahara
-  reef/           the Great Barrier Reef
+  trench/         the Mariana Trench
   everest/        Mount Everest
   components/     the page around each world, and its plain HTML story
   routes/         one file for each page
