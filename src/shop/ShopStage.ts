@@ -11,6 +11,8 @@ import { shelf } from "@/data/anime";
 import { SHELF, SHOP, STAND, TOTAL } from "./layout";
 import { ITEMS } from "./items";
 import { placeCamera } from "./journey";
+import { books } from "@/data/manga";
+import { coverSheet } from "./art";
 import { buildFigures, shopMaterial, type Shown } from "./figures";
 import { buildRoom } from "./room";
 import { buildClaw, buildLanterns, buildMerch, buildStand, scatter } from "./extras";
@@ -45,6 +47,8 @@ export class ShopStage {
     ((p: number, dt: number, t: number) => { focus: number; fNumber: number }) | null = null;
   private shown: Shown[] = [];
   private boxes: THREE.InstancedMesh | null = null;
+  private books: THREE.InstancedMesh | null = null;
+  private art: ReturnType<typeof coverSheet>[] = [];
   private boxAt: THREE.Vector3[] = [];
   private hot = -1;
   private held: {
@@ -115,12 +119,40 @@ export class ShopStage {
       ]);
       if (this.disposed) return;
       const scene = this.scene;
-      const room = buildRoom(scene, { signs, covers, count: shelf.length, lite });
+      covers.colorSpace = THREE.SRGBColorSpace;
+      covers.anisotropy = 8;
+      // The real covers go on over the drawn ones once the shop is standing.
+      const size = lite ? { w: 160, h: 240 } : { w: 256, h: 384 };
+      const boxArt = coverSheet({
+        ...size,
+        cols: 10,
+        rows: 6,
+        urls: shelf.map((a) => a.poster?.replace("/medium.", "/small.") ?? null),
+        under: covers.image as CanvasImageSource,
+        onMore: () => {},
+      });
+      const bookArt = coverSheet({
+        ...size,
+        cols: 10,
+        rows: 6,
+        urls: books.map((b) => b.cover),
+        onMore: () => {},
+      });
+      this.art = [boxArt, bookArt];
+      const room = buildRoom(scene, {
+        signs,
+        covers: boxArt.tex,
+        books: bookArt.tex,
+        bookCount: books.length,
+        count: shelf.length,
+        lite,
+      });
       this.boxes = room.boxes;
       this.boxAt = room.home;
+      this.books = room.front;
       buildStand(scene);
       buildLanterns(scene);
-      const merch = buildMerch(scene, { signs, covers, lite });
+      const merch = buildMerch(scene, { signs, covers, posters: boxArt.tex, lite });
       const claw = buildClaw(scene, signs);
       const road = buildRoad(scene, lite);
       const rain = buildRain(scene, lite);
@@ -239,6 +271,11 @@ export class ShopStage {
 
       // The shelves inside fill up while the visitor is still in the street.
       void (async () => {
+        // The covers come alongside: the boxes first, then the books. A slow line only means that the drawn
+        // ones stay a little longer.
+        const hung = (async () => {
+          for (const a of this.art) if (!this.disposed) await a.load();
+        })();
         for (let i = 0; i < rest.length && !this.disposed; i += 3) {
           const some = rest.slice(i, i + 3);
           const got = await Promise.all(some.map((it) => model(it.file).catch(() => null)));
@@ -292,6 +329,7 @@ export class ShopStage {
         this.stale = 3;
         // Have the materials of what just arrived ready before we walk in.
         await optics.warm(this.scene, this.camera);
+        await hung;
         stock();
       })();
 
@@ -329,7 +367,11 @@ export class ShopStage {
         const shelves = 7 * ss(p, 4.1, 4.7) * (1 - ss(p, 6.3, 6.9));
         if (inside) {
           aim(lampL, -1.15, 2.75, z, -2.85, 1.15, z, 0.95);
-          aim(lampR, 0.9, 3.1, -7.4, 3.0, 1.35, -8.05, 0.95);
+          {
+            // From the merch along the wall to the books.
+            const on = ss(p, 8.1, 8.85);
+            aim(lampR, 0.9, 3.1, -7.4 + 2.6 * on, 3.0, 1.35, -8.05 + 3.5 * on, 0.95);
+          }
         } else {
           aim(lampL, -mid - 0.35, 2.28, 0.28, -mid + 0.05, 0.6, -0.62, 0.86);
           aim(lampR, mid + 0.35, 2.28, 0.28, mid - 0.05, 0.6, -0.62, 0.86);
@@ -394,7 +436,7 @@ export class ShopStage {
           shot.focus = THREE.MathUtils.lerp(shot.focus, far, k);
           shot.fNumber = THREE.MathUtils.lerp(shot.fNumber, 4, k);
         }
-        const lit = [inside, z.toFixed(2), p > 2.08, p < 3.1].join();
+        const lit = [inside, z.toFixed(2), ss(p, 8.1, 8.85).toFixed(2), p > 2.08, p < 3.1].join();
         if (lit !== this.lit || this.hold > 0) this.stale = Math.max(this.stale, 1);
         this.lit = lit;
         if (this.stale > 0) {
@@ -448,6 +490,16 @@ export class ShopStage {
     }
     this.hot = best?.box ?? -1;
     return best?.pick ?? null;
+  }
+
+  /** The title of the book under the pointer (the books are only to be read, not picked up). */
+  book(x: number, y: number): string | null {
+    if (!this.books || this.p < 7.6) return null;
+    this.ray.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), this.camera);
+    const h = this.ray.intersectObject(this.books, false)[0];
+    if (h?.instanceId === undefined) return null;
+    const b = books[h.instanceId];
+    return `${b.title}, ${b.kind}`;
   }
 
   /** Pick a thing up, or (null) put it back. */
@@ -522,6 +574,7 @@ export class ShopStage {
   };
   dispose() {
     this.disposed = true;
+    for (const a of this.art) a.dispose();
     cancelAnimationFrame(this.raf);
     window.removeEventListener("resize", this.resize);
     this.optics.dispose();
