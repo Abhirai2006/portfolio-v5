@@ -476,13 +476,6 @@ export const CREDIT_GROUPS: CreditGroup[] = [
         note: "A Canada goose, repainted and posed as a bar-headed goose; its flight was added here.",
       },
       {
-        what: "Soaring eagle (as a golden eagle)",
-        by: "Pigcraft",
-        url: sk("bald-eagle-flying-bird-model-30434fd1272f464a8540750a78a5087f"),
-        licence: "CC BY 4.0",
-        note: "Repainted here.",
-      },
-      {
         what: "Big cat, idling (as the snow leopard)",
         by: "MotionStreamStudios",
         url: sk("white-tiger-rigged-animated-9dd099d283e54f99b7cbd40b531b1a29"),
