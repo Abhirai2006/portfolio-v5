@@ -10,7 +10,7 @@ export const Route = createFileRoute("/api/public/poster")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        if (isRateLimited(`poster:${clientIp(request)}`, 120, 60_000)) {
+        if (isRateLimited(`poster:${clientIp(request)}`, 300, 60_000)) {
           return new Response("Slow down", { status: 429 });
         }
         const raw = new URL(request.url).searchParams.get("url");
