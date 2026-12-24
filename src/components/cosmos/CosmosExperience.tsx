@@ -64,14 +64,18 @@ export function CosmosExperience() {
     setSound("on");
     try {
       localStorage.setItem(SOUND_KEY, "on");
-    } catch {}
+    } catch {
+      /* Not available here: carry on without it. */
+    }
   }, []);
   const stopSound = useCallback(() => {
     soundRef.current?.setMuted(true);
     setSound("off");
     try {
       localStorage.setItem(SOUND_KEY, "off");
-    } catch {}
+    } catch {
+      /* Not available here: carry on without it. */
+    }
   }, []);
 
   // Remembered from the last visit: wait for their first tap, click or key, then start.
@@ -79,7 +83,9 @@ export function CosmosExperience() {
     let remembered = false;
     try {
       remembered = localStorage.getItem(SOUND_KEY) === "on";
-    } catch {}
+    } catch {
+      /* Not available here: carry on without it. */
+    }
     if (!remembered) return;
     setSound("waiting");
     const go = (e: Event) => {
