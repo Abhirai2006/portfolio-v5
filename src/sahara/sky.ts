@@ -154,7 +154,7 @@ void main(){
 
 const FRAG = /* glsl */ `
 uniform vec3 uZenith, uHorizon, uGlow, uSunDir, uSunCol;
-uniform float uBright, uNight, uSunVis, uDust, uGlare; uniform vec3 uPole, uCore; uniform vec4 uVeil; uniform float uDrift; ${PUFFS_GLSL}
+uniform float uCirrus; uniform float uBright, uNight, uSunVis, uDust, uGlare; uniform vec3 uPole, uCore; uniform vec4 uVeil; uniform float uDrift; ${PUFFS_GLSL}
 varying vec3 vDir;
 float hash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x){
@@ -198,6 +198,25 @@ void main(){
     // Extinction: faint near the horizon.
     col += mw * uNight * smoothstep(0.0, 0.25, d.y);
   }
+  // High cloud of ice, combed into streaks by the wind. At sunrise and sunset it is lit from below: gold by
+  // the sun, then orange, rose, and violet on the far side (Everest, V101).
+  if (uCirrus > 0.0 && d.y > 0.004) {
+    vec2 q = d.xz / (d.y + 0.09); q = mat2(0.82, -0.57, 0.57, 0.82) * q + vec2(uDrift * 0.004, 0.0);
+    vec2 w = vec2(fbm(vec3(q * 0.55, 3.0)), fbm(vec3(q * 0.55 + 7.0, 5.0))) - 0.5;
+    vec2 s = q + w * 1.0;
+    float sheet = fbm(vec3(s.x * 0.42, s.y * 1.15, 1.0));
+    float hair = fbm(vec3(s.x * 1.1 + w.y * 1.0, s.y * 6.5, 11.0));
+    float fine = fbm(vec3(s.x * 3.2, s.y * 17.0, 21.0));
+    float a = smoothstep(0.46, 0.76, sheet * 0.66 + hair * 0.30 + fine * 0.12) * smoothstep(0.01, 0.10, d.y) * (1.0 - 0.45 * smoothstep(0.5, 0.95, d.y));
+    float near = pow(c, 5.0); float side = 0.5 + 0.5 * dot(d, uSunDir);
+    float set = smoothstep(-0.13, -0.03, uSunDir.y) * (1.0 - smoothstep(0.10, 0.32, uSunDir.y));
+    vec3 fire = mix(vec3(0.42, 0.20, 0.42), vec3(0.95, 0.27, 0.24), smoothstep(0.15, 0.7, side)); fire = mix(fire, vec3(1.5, 0.62, 0.20), smoothstep(0.62, 0.98, side)); fire += vec3(1.6, 0.9, 0.35) * near * 0.9;
+    vec3 day_ = uHorizon * 0.9 + vec3(0.5) * smoothstep(0.1, 0.4, uSunDir.y);
+    vec3 lit = mix(uHorizon * 0.55, day_, smoothstep(-0.1, 0.35, uSunDir.y)) ; lit = mix(lit, fire * (0.75 + 0.5 * hair), set);
+    col = mix(col, lit * mix(1.0, uBright, 0.6), a * uCirrus * mix(0.42, 0.88, set));
+  }
+  // Low over the edge of the world the sun burns gold and spreads.
+  if (uCirrus > 0.0) { float r2 = acos(clamp(dot(d, uSunDir), -1.0, 1.0)); col += vec3(1.0, 0.55, 0.18) * uSunVis * low * (exp(-r2 / 0.035) * 1.9 + exp(-r2 / 0.13) * 0.42); }
   if (uVeil.a > 0.0) col = mix(col, uVeil.rgb * puffs(d, uDrift), uVeil.a);
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -251,6 +270,7 @@ export function buildSky(
     galaxy = GALAXY,
     desert = true,
     glare = 1,
+    cirrus = 0,
   }: {
     lite: boolean;
     pixelRatio: number;
@@ -261,6 +281,8 @@ export function buildSky(
     desert?: boolean;
     /** How far the sun's light spreads round its disc: less in thin, clean air. */
     glare?: number;
+    /** High streaked cloud, 0..1. */
+    cirrus?: number;
   },
 ): Sky {
   const uniforms = {
@@ -277,6 +299,7 @@ export function buildSky(
     uPole: { value: new THREE.Vector3(...galaxy.pole).normalize() },
     uCore: { value: new THREE.Vector3(...galaxy.core).normalize() },
     uGlare: { value: glare },
+    uCirrus: { value: cirrus },
     /** Cloud closing in: its colour, and how much of the sky it hides. */
     uVeil: { value: new THREE.Vector4(0, 0, 0, 0) },
     uDrift: { value: 0 },
