@@ -179,9 +179,18 @@ export function buildDawn(scene: THREE.Scene, { fox, jerboa }: { fox: GLTF; jerb
     if (m.isMesh) {
       m.castShadow = true;
       m.receiveShadow = true;
-      const mat = m.material as THREE.MeshStandardMaterial;
-      mat.roughness = 0.9;
-      mat.metalness = 0;
+      // (The file's material takes no light and leaves no depth, so the sun missed it and the lens
+      // blurred it: a lit, solid one in its place.)
+      const was = m.material as THREE.MeshBasicMaterial;
+      if (!m.geometry.attributes.normal) m.geometry.computeVertexNormals();
+      m.material = new THREE.MeshStandardMaterial({
+        map: was.map,
+        color: was.color,
+        vertexColors: was.vertexColors,
+        side: was.side,
+        alphaTest: 0.4,
+        roughness: 0.9,
+      });
     }
   });
   // Nose to tail tip about 30 cm (body 10–12 cm, a long tufted tail).
