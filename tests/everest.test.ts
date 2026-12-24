@@ -2,17 +2,10 @@ import { describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import zlib from "node:zlib";
 import { NEAR, sample, unpack } from "@/everest/heights";
-import {
-  CHAPTERS,
-  cloudAt,
-  FINALE_AT,
-  placeAt,
-  progressAt,
-  sunAt,
-  SWITCH,
-  TOTAL,
-} from "@/everest/layout";
-import { hourAt, PLACES } from "@/everest/places";
+import { CHAPTERS, FINALE_AT, placeAt, progressAt, sunAt, FLIGHT, TOTAL } from "@/everest/layout";
+import * as THREE from "three";
+import { eagleAt } from "@/everest/eagle";
+import { flightAt, hourAt, Journey, PLACES } from "@/everest/places";
 import { WORLDS } from "@/cosmos/worlds";
 
 const PAGE = [
@@ -72,29 +65,72 @@ describe("Mount Everest (V85)", () => {
         );
   });
 
-  test("one place gives way to the next only in the thick of the cloud", () => {
+  test("one place gives way to the next only high in the air, and is read standing still", () => {
     let last = placeAt(0);
     for (let g = 0; g < TOTAL; g += 0.002) {
       const k = placeAt(g);
       if (k !== last) {
         expect(k).toBe(last + 1);
-        expect(cloudAt(g)).toBeGreaterThan(0.99);
+        expect(flightAt(k, g)).toBeGreaterThan(0.45);
+        expect(flightAt(k, g)).toBeLessThan(0.56);
       }
       last = k;
     }
     expect(last).toBe(10);
-    // And the caption is always read in clear air.
-    for (let k = 1; k <= 10; k++) expect(cloudAt(k + 0.5)).toBe(0);
+    for (let k = 1; k <= 10; k++) expect(flightAt(k, k + FLIGHT + 0.01)).toBe(1);
+  });
+
+  // The lens, and with it the eagle, keeps clear of every ridge; the geese have half a kilometre of air.
+  const ground = (e: number, n: number) => sample(land, NEAR, e, n);
+  test("no flight comes near the ground between its ends", () => {
+    for (const aspect of [1.6, 0.46]) {
+      const journey = new Journey(ground);
+      const bird = new THREE.Vector3();
+      const camera = new THREE.PerspectiveCamera(50, aspect, 0.1, 1e5);
+      for (let k = 0; k <= 10; k++)
+        for (let f = 0.15; f <= 0.85; f += 0.01) {
+          const g = k === 0 ? 0.07 + 0.8 * f : k + FLIGHT * f;
+          const shot = journey.place(camera, g);
+          const here = PLACES[shot.place];
+          const clear = (p: THREE.Vector3) =>
+            journey.base[shot.place] + p.y - ground(here.e + p.x, here.n - p.z);
+          // Low only where it takes off and lands.
+          expect(clear(camera.position)).toBeGreaterThan(f > 0.3 && f < 0.7 ? 45 : 8);
+          if (eagleAt(camera, k, f, 3, bird)) expect(clear(bird)).toBeGreaterThan(5);
+        }
+    }
+  });
+
+  test("the geese fly over the valley, not into a hillside", () => {
+    const p = PLACES[3];
+    const journey = new Journey(ground);
+    const at = new THREE.Vector3();
+    const b = (p.travel!.bearing * Math.PI) / 180;
+    const y = ground(p.e, p.n) + p.pose.eye[1];
+    for (let g = 3; g <= 4.4; g += 0.02) {
+      journey.along(3, g, at);
+      // The bird in front, the last ones of the wedge, and where they will be a kilometre from now.
+      for (const ahead of [-15, 0, 15, 250, 500, 1000]) {
+        const e = p.e + at.x + Math.sin(b) * ahead;
+        const n = p.n - at.z + Math.cos(b) * ahead;
+        expect(y - ground(e, n)).toBeGreaterThan(250);
+      }
+    }
+  });
+
+  test("the hours only run on, from place to place", () => {
+    for (let g = 0; g < TOTAL - 0.02; g += 0.02)
+      expect(hourAt(g + 0.02)).toBeGreaterThanOrEqual(hourAt(g));
   });
 
   test("the sun rises on the summit, and nowhere before its hour", () => {
-    const up = (g: number) => Math.asin(sunAt(hourAt(10, g))[1]) * (180 / Math.PI);
-    expect(up(FINALE_AT + SWITCH)).toBeLessThan(3);
-    expect(up(TOTAL)).toBeGreaterThan(up(FINALE_AT + SWITCH));
+    const up = (g: number) => Math.asin(sunAt(hourAt(g) % 24)[1]) * (180 / Math.PI);
+    expect(up(FINALE_AT + FLIGHT)).toBeLessThan(3);
+    expect(up(TOTAL)).toBeGreaterThan(up(FINALE_AT + FLIGHT));
     // Before dawn at the South Col it is still below the horizon.
-    expect(sunAt(hourAt(9, 9.5))[1]).toBeLessThan(0);
+    expect(sunAt(hourAt(9.5) % 24)[1]).toBeLessThan(0);
     // It comes up in the east-north-east in the middle of May.
-    const [e, , s] = sunAt(hourAt(10, 10.5));
+    const [e, , s] = sunAt(hourAt(10.5) % 24);
     expect(e).toBeGreaterThan(0);
     expect(s).toBeLessThan(0);
   });
@@ -121,6 +157,7 @@ describe("Mount Everest (V85)", () => {
       "spider.glb": "9d4bb174b87c4abe8fd2c1f3a54ab8cf",
       "yak.glb": "f04e827e94d048d2a72116faf0f67988",
       "goose.glb": "f229b7a1e58544158488a00c1bbca8fc",
+      "eagle.glb": "30434fd1272f464a8540750a78a5087f",
       "leopard.glb": "9dd099d283e54f99b7cbd40b531b1a29",
       "bells.mp3": "Astounded/sounds/517468",
       "raven.glb": "ec9c0ac738fd4495af334ea2092e8d89",
