@@ -211,8 +211,8 @@ export function TrenchExperience() {
       });
       const fin = mk()
         .set({}, {}, 1)
-        .fromTo(c(".ch-night .ch-tag"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.46)
-        .to(c(".ch-night .ch-tag"), { autoAlpha: 0, duration: 0.06 }, 0.8);
+        .fromTo(c(".ch-night .ch-tag"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06 }, 0.56)
+        .to(c(".ch-night .ch-tag"), { autoAlpha: 0, duration: 0.06 }, 0.88);
 
       const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
       // Key moments (V71, V98). Going under: the sea closes over the lens. The lanternfish that leaves (03):
@@ -228,7 +228,7 @@ export function TrenchExperience() {
         0.2,
       );
       const light = crossing(
-        7.18,
+        7.36,
         () => {
           moments()?.hush(0.5, 1.6);
           moments()?.play("shimmer", { gain: 0.6, delay: 0.2, rate: 0.7 });
@@ -236,7 +236,7 @@ export function TrenchExperience() {
         0.3,
       );
       const floor = crossing(
-        10.36,
+        10.48,
         () => {
           moments()?.play("swell", { gain: 0.45, rate: 0.7 });
           moments()?.hush(0.6, 2.4);
