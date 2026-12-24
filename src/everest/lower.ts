@@ -1,8 +1,9 @@
 /** The lower places of the climb (V85): the forest's edge, the stupa at night, the geese, the pass. */
 import * as THREE from "three";
+import { PLACES, type Journey } from "./places";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { rng, smooth } from "@/forest/physics";
-import { parts } from "@/reef/garden";
+import { parts } from "@/lib/parts";
 import { air } from "./thinair";
 import { buildPlot, fbm, noise, ss, type Plot, type Shape } from "./plot";
 import { flames, growGrass, hangFlags, strewStones } from "./props";
@@ -26,7 +27,7 @@ export type Kit = {
 };
 export type Scene = {
   group: THREE.Group;
-  update?: (p: number, dt: number, t: number) => void;
+  update?: (p: number, dt: number, t: number, journey: Journey) => void;
 };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** The level direction of a compass bearing, and the one to its right. */
@@ -55,6 +56,14 @@ const level = (s: Shape): Shape => {
     return { ...q, y: q.y - y0 * ss(1, 0, r / 40) };
   };
 };
+
+/** People cut a level place for what they build: flat round the middle, running into the slope further out. */
+const terrace =
+  (s: Shape, land: Kit["land"], flat: number): Shape =>
+  (x, z, r) => {
+    const q = s(x, z, r);
+    return { ...q, y: q.y - land(x, z) * 0.55 * ss(flat * 2.6, flat, r) };
+  };
 
 function firsAlong(
   plot: Plot,
@@ -240,7 +249,9 @@ export function stupaNight(k: Kit, bearing: number): Scene {
     R: 70,
     fine: 0.03,
     lite: k.lite,
-    shape: level(meadow({ tall: 0.9, plants: 0.5, tone: 0.34, snow: 0.7, land: k.land })),
+    shape: level(
+      terrace(meadow({ tall: 0.5, plants: 0.5, tone: 0.34, snow: 0.7, land: k.land }), k.land, 11),
+    ),
   });
   const turn = Math.atan2(-ahead.x, -ahead.z) + 0.38;
   const S = 1.4;
@@ -383,40 +394,29 @@ export function stupaNight(k: Kit, bearing: number): Scene {
   };
 }
 
-/** 3: bar-headed geese going north over the Gokyo lakes, Cholatse and Taboche behind them. */
-export function geesePass(k: Kit, bearing: number): Scene {
-  const plot = buildPlot({
-    land: k.land,
-    R: 110,
-    fine: 0.05,
-    lite: k.lite,
-    // (The slope is left as it is: it falls away to the lake.)
-    shape: (x, z, r) => ({
-      ...meadow({ tall: 1, plants: 0.5, tone: 0.42, snow: 0.25, land: k.land })(x, z, r),
-      y:
-        k.land(x, z) +
-        (fbm(x * 0.2 + 3, z * 0.2, 3) - 0.45) * 0.9 * ss(1, 6, r) +
-        (fbm(x * 1.3, z * 1.3, 3) - 0.45) * 0.1,
-    }),
-  });
-  strewStones(plot, k.models.boulder, { n: 26, r: [6, 60], size: [0.5, 2.6], seed: 31 });
-  strewStones(plot, k.models.stones, {
-    n: k.lite ? 60 : 140,
-    r: [2, 30],
-    size: [0.15, 0.9],
-    seed: 33,
-  });
-  const { ahead, right } = compass(bearing);
-  growGrass(plot, { n: k.lite ? 900 : 2400, r: [1, 26], tall: [0.07, 0.3], seed: 19, dye: STRAW });
-  const geese = buildGeese(plot.group, k.models.goose, {
-    centre: ahead
+/**
+ * 3: bar-headed geese going north over the Gokyo lakes, Cholatse and Taboche behind them. The lens flies in
+ * the flock, over the middle of the valley: no slope is near their way (tests/everest.test.ts measures it).
+ */
+export function geesePass(k: Kit): Scene {
+  const group = new THREE.Group();
+  const here = PLACES[3];
+  const eye = V(...here.pose.eye);
+  const { ahead } = compass(112);
+  const geese = buildGeese(group, k.models.goose, {
+    centre: eye
       .clone()
-      .multiplyScalar(10.5)
-      .add(V(0, 1.6, 0)),
-    heading: right.clone().multiplyScalar(-1).addScaledVector(ahead, 0.3).setY(0.05).normalize(),
+      .addScaledVector(ahead, 11)
+      .addScaledVector(compass(here.travel!.bearing).ahead, 1.4)
+      .add(V(0, 0.95, 0)),
+    heading: compass(here.travel!.bearing).ahead,
     n: 19,
   });
-  return { group: plot.group, update: (p, dt, t) => geese.update(p, dt, t) };
+  const along = V(0, 0, 0);
+  return {
+    group,
+    update: (p, dt, t, journey) => geese.update(p, dt, t, journey.along(3, p, along)),
+  };
 }
 
 /** 4: a yak caravan and prayer flags: one stirs, then the gust reaches all of them. */
