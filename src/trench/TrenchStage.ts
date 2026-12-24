@@ -191,8 +191,15 @@ export class TrenchStage {
         lamp.angle = 0.75 + 0.45 * wide;
         if (wide > 0) lamp.position.lerp(v.set(eye.x - 0.7, eye.y + 1.5, eye.z + 0.2), wide);
         lamp.distance = shot.reach;
-        lamp.intensity =
-          shot.lamp * 2.3 * Math.pow(Math.min(2.4, lamp.position.distanceTo(shot.target)), 2);
+        // (For the wall it is turned up, held out to one side, and carries as far as it must.)
+        lamp.position.lerp(
+          v.set(-1.6, 1.3, 0).applyQuaternion(this.camera.quaternion).add(eye),
+          shot.cliff,
+        );
+        const cast = lamp.position.distanceTo(shot.target);
+        const far = THREE.MathUtils.lerp(Math.min(2.4, cast), cast, shot.cliff);
+        lamp.angle += 0.12 * shot.cliff;
+        lamp.intensity = shot.lamp * (2.3 + 0.9 * shot.cliff) * far * far;
         lampLit.value.setRGB(1, 0.95, 0.88).multiplyScalar(shot.lamp * 1.5);
         snow.lamp(shot.lamp, shot.falling, depthAt(eye.y));
         boat.update(p, t, this.camera.aspect < 0.8);
