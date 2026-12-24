@@ -12,12 +12,13 @@ import { adaptiveResolution } from "@/lib/tier";
 import { FocusPull } from "@/lib/moments";
 import { simplifierReady } from "@/forest/economy";
 import { Ground } from "./heights";
-import { air, CLOUD_REACH, outdoors, Shade } from "./thinair";
+import { air, outdoors, Shade } from "./thinair";
 import { Range, skinUniforms } from "./range";
 import { buildSky } from "./sky";
 import { makeClouds } from "./clouds";
-import { hourAt, PLACES, placeCamera } from "./places";
-import { cloudAt, sunAt, TOTAL } from "./layout";
+import { buildEagle } from "./eagle";
+import { hourAt, Journey, MOON, PLACES } from "./places";
+import { sunAt, TOTAL } from "./layout";
 import { flagPass, forestEdge, geesePass, stupaNight, type Scene } from "./lower";
 import {
   baseCamp,
@@ -31,8 +32,8 @@ import {
 } from "./upper";
 
 export type Tier = "high" | "lite";
-/** Place, metres above the sea, cloud round the lens (0..1), and how far the gust has come (04). */
-export type FrameInfo = { place: number; altitude: number; cloud: number; gust: number };
+/** Place, metres above the sea, how much we are flying (0..1), and how far the gust has come (04). */
+export type FrameInfo = { place: number; altitude: number; flying: number; gust: number };
 export type StageOptions = {
   tier: Tier;
   onProgress?: (loaded: number) => void;
@@ -125,6 +126,7 @@ export class EverestStage {
         goose,
         yak,
         leopard,
+        eagleFile,
         ground,
         tRelief,
         tGround,
@@ -148,6 +150,7 @@ export class EverestStage {
         model("everest/goose"),
         model("everest/yak"),
         model("everest/leopard"),
+        model("everest/eagle"),
         Ground.load(),
         tex(lite ? "relief_2k" : "relief_4k", { once: true }),
         tex(lite ? "ground_2k" : "ground_4k", { once: true }),
@@ -181,7 +184,7 @@ export class EverestStage {
         forestEdge(kit(0), { bearing: 57, animal: false }),
         forestEdge(kit(1), { bearing: 136, animal: true }),
         stupaNight(kit(2), 138),
-        geesePass(kit(3), 108),
+        geesePass(kit(3)),
         flagPass(kit(4), 42),
         rock,
         baseCamp(kit(6), 112),
@@ -193,44 +196,59 @@ export class EverestStage {
       this.leap = () => rock.leap();
       for (const s of scenes) this.scene.add(s.group);
       const DUCK = [90, 90, 70, 110, 80, 40, 75, 70, 62, 80, 46];
+      const eagle = buildEagle(this.scene, eagleFile);
       outdoors(this.scene);
 
       const sunDir = new THREE.Vector3();
-      const info: FrameInfo = { place: 0, altitude: 0, cloud: 0, gust: 0 };
+      const info: FrameInfo = { place: 0, altitude: 0, flying: 0, gust: 0 };
+      const journey = new Journey((e, n) => ground.height(e, n));
+      const moonTo = new THREE.Vector3();
       let place = -1;
       this.update = (p, dt, t) => {
-        const shot = placeCamera(this.camera, p);
+        journey.tick(dt, p);
+        const shot = journey.place(this.camera, p);
         const here = PLACES[shot.place];
         if (shot.place !== place) {
           place = shot.place;
           air.uHere.value.set(here.e, ground.height(here.e, here.n) + (here.lift ?? 0), here.n);
-          range.settle(here.e, here.n);
-          range.uniforms.uDuck.value = DUCK[place];
-          scenes.forEach((s, i) => (s.group.visible = i === place));
+          scenes.forEach((s, i) => i !== place && (s.group.visible = false));
           this.clouds.layer.set(...here.sea);
           optics.cut();
         }
+        const eye = this.camera.position;
+        const [e0, n0] = [here.e + eye.x, here.n - eye.z];
+        // High up, the hand-made ground of a place is smaller than a pixel of the real one: it stays away.
+        const near = shot.flying === 0 || shot.altitude - ground.height(e0, n0) < 520;
+        scenes[place].group.visible = near;
+        range.uniforms.uDuck.value = near ? DUCK[place] : 0.01;
+        range.settle(
+          e0,
+          n0,
+          shot.flying > 0 ? Math.max(0, shot.altitude - ground.height(e0, n0)) : 0,
+        );
         air.uClock.value = t;
-        sunDir.set(...sunAt(hourAt(shot.place, p)));
+        sunDir.set(...sunAt(hourAt(p) % 24));
         sky.update(sunDir, t, this.camera.position);
         // Snow and bright rock all round throw light back into the shadows.
-        sky.hemi.intensity *= 1.45;
+        sky.hemi.intensity *= shot.place === 9 ? 2.3 : 1.45;
         air.uPool.value.copy(sky.hemi.color).multiplyScalar(0.62 * Math.min(1, sky.hemi.intensity));
         // Above Base Camp what lies below is snow: the light it throws up has the colour of the sky.
         if (here.snowy) sky.hemi.groundColor.lerp(sky.hemi.color, here.snowy);
-        if (here.moon) {
-          // The moon takes the sun's place: the same light, thrown back by grey rock, a little bluer to us.
-          const { az, el, power } = here.moon;
+        // By night the moon takes the sun's place: the same light, thrown back by grey rock, a little bluer to us.
+        // (Not on the last night: the climbers leave the South Col under the stars alone.)
+        const down = THREE.MathUtils.smoothstep(-sunDir.y, 0.14, 0.24);
+        if (down > 0 && p < 8.5) {
+          const { az, el } = MOON;
           const a = THREE.MathUtils.degToRad(az);
           const e = THREE.MathUtils.degToRad(el);
-          sunDir.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
+          moonTo.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
+          sunDir.copy(moonTo);
           sky.sun.visible = true;
           sky.sun.color.setRGB(0.6, 0.74, 1);
-          sky.sun.intensity = 0.42 * power;
+          sky.sun.intensity = 0.42 * down;
         }
         air.uSunTo.value.copy(sunDir);
         this.shade.update(renderer);
-        const eye = this.camera.position;
         const off = eye.distanceTo(shot.target);
         aimShadow(sky.sun, sunDir, shot.target, Math.min(60, Math.max(0.6, off * 1.4)), 200, lite);
         const lit = sky.sun.visible ? sky.sun.intensity : 0;
@@ -241,23 +259,12 @@ export class EverestStage {
         this.clouds.lit.copy(sky.sun.color).multiplyScalar(lit * 0.62);
         this.clouds.dim.copy(sky.haze).multiplyScalar(0.75);
         this.clouds.update(this.camera);
-        // Cloud closes in between two places; at the very start the mountain is still hidden.
-        const cloud = Math.max(
-          cloudAt(p),
-          p < 0.4 ? 0.75 * (1 - THREE.MathUtils.smoothstep(p, 0.05, 0.36)) : 0,
-        );
-        air.uWhite.value = (Math.pow(cloud, 2.2) * 9) / Math.max(0.5, Math.min(60, off));
-        air.uWhiteCol.value.copy(sky.haze).lerp(this.clouds.lit, 0.3).multiplyScalar(0.8);
-        sky.veil.set(
-          air.uWhiteCol.value.r,
-          air.uWhiteCol.value.g,
-          air.uWhiteCol.value.b,
-          1 - Math.exp(-air.uWhite.value * CLOUD_REACH),
-        );
         renderer.toneMappingExposure = sky.exposure;
         range.update(this.camera);
+        const leg = shot.leg;
+        eagle.update(this.camera, leg?.to ?? -1, leg?.f ?? 0, leg?.heading ?? sunDir, t);
         const scene = scenes[place];
-        scene.update?.(p, dt, t);
+        scene.update?.(p, dt, t, journey);
         if (scene.drift) {
           scene.drift.uLitBy.value.copy(sky.sun.color).multiplyScalar(lit * 0.3);
           scene.drift.uSkyBy.value.copy(sky.hemi.color).multiplyScalar(0.55);
@@ -267,8 +274,9 @@ export class EverestStage {
         }
         this.snapNext = false;
         info.place = shot.place;
-        info.altitude = ground.height(here.e, here.n);
-        info.cloud = cloud;
+        info.altitude =
+          shot.flying > 0 || here.travel ? shot.altitude : ground.height(here.e, here.n);
+        info.flying = shot.flying;
         info.gust = THREE.MathUtils.smoothstep(p, 4.42, 4.76);
         opts.onFrame?.(info, p);
         return { focus: Math.min(shot.focus, 1000), fNumber: shot.fNumber };
