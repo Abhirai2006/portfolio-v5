@@ -4,7 +4,6 @@ import zlib from "node:zlib";
 import { NEAR, sample, unpack } from "@/everest/heights";
 import { CHAPTERS, FINALE_AT, placeAt, progressAt, sunAt, FLIGHT, TOTAL } from "@/everest/layout";
 import * as THREE from "three";
-import { eagleAt } from "@/everest/eagle";
 import { flightAt, hourAt, Journey, PLACES } from "@/everest/places";
 import { WORLDS } from "@/cosmos/worlds";
 
@@ -80,12 +79,11 @@ describe("Mount Everest (V85)", () => {
     for (let k = 1; k <= 10; k++) expect(flightAt(k, k + FLIGHT + 0.01)).toBe(1);
   });
 
-  // The lens, and with it the eagle, keeps clear of every ridge; the geese have half a kilometre of air.
+  // The lens keeps clear of every ridge; the geese have half a kilometre of air.
   const ground = (e: number, n: number) => sample(land, NEAR, e, n);
   test("no flight comes near the ground between its ends", () => {
     for (const aspect of [1.6, 0.46]) {
       const journey = new Journey(ground);
-      const bird = new THREE.Vector3();
       const camera = new THREE.PerspectiveCamera(50, aspect, 0.1, 1e5);
       for (let k = 0; k <= 10; k++)
         for (let f = 0.15; f <= 0.85; f += 0.01) {
@@ -96,7 +94,6 @@ describe("Mount Everest (V85)", () => {
             journey.base[shot.place] + p.y - ground(here.e + p.x, here.n - p.z);
           // Low only where it takes off and lands.
           expect(clear(camera.position)).toBeGreaterThan(f > 0.3 && f < 0.7 ? 45 : 8);
-          if (eagleAt(camera, k, f, 3, bird)) expect(clear(bird)).toBeGreaterThan(5);
         }
     }
   });
@@ -157,7 +154,6 @@ describe("Mount Everest (V85)", () => {
       "spider.glb": "9d4bb174b87c4abe8fd2c1f3a54ab8cf",
       "yak.glb": "f04e827e94d048d2a72116faf0f67988",
       "goose.glb": "f229b7a1e58544158488a00c1bbca8fc",
-      "eagle.glb": "30434fd1272f464a8540750a78a5087f",
       "leopard.glb": "9dd099d283e54f99b7cbd40b531b1a29",
       "bells.mp3": "Astounded/sounds/517468",
       "raven.glb": "ec9c0ac738fd4495af334ea2092e8d89",
