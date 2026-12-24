@@ -7,7 +7,7 @@ export const CHAPTERS = 9;
 export const FINALE_AT = 1 + CHAPTERS;
 export const TOTAL = FINALE_AT + 1;
 /** How much scroll each step of g takes, in screens. (The last fall, over seven kilometres, takes longer.) */
-export const LENGTHS = [4, 2.9, 2.9, 2.9, 2.9, 2.9, 2.9, 2.9, 3.2, 4.6, 3.2];
+export const LENGTHS = [4, 2.9, 2.9, 2.9, 2.9, 2.9, 2.9, 3.6, 3.2, 5.6, 4];
 export const sectionVh = () => 100 + LENGTHS.reduce((a, b) => a + b, 0) * 100;
 
 export function progressAt(y: number, vh: number) {
@@ -19,8 +19,13 @@ export function progressAt(y: number, vh: number) {
   return TOTAL;
 }
 
-/** How much of a chapter is the fall to its place; for the last chapter, more. */
-export const fallOf = (k: number) => (k === 9 ? 0.56 : 0.42);
+/**
+ * Three places are ledges on the wall of the trench (V100): 06, 08 and 09. Nothing sinks through the sea
+ * floor, so to go on the lens backs off over the ledge's edge first and then goes down along the cliff.
+ */
+export const LEDGES = [6, 8, 9];
+/** How much of a chapter is the way to its place: longer from a ledge, and longest for the last chapter. */
+export const fallOf = (k: number) => (k === 9 ? 0.62 : LEDGES.includes(k - 1) ? 0.54 : 0.42);
 
 /**
  * Where the lens stands at the end of each step: metres below the surface in the scene, and in the sea. The
