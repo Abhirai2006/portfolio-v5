@@ -16,7 +16,6 @@ import { air, outdoors, Shade } from "./thinair";
 import { Range, skinUniforms } from "./range";
 import { buildSky } from "./sky";
 import { makeClouds } from "./clouds";
-import { buildEagle } from "./eagle";
 import { hourAt, Journey, MOON, PLACES } from "./places";
 import { sunAt, TOTAL } from "./layout";
 import { flagPass, forestEdge, geesePass, stupaNight, type Scene } from "./lower";
@@ -126,7 +125,6 @@ export class EverestStage {
         goose,
         yak,
         leopard,
-        eagleFile,
         ground,
         tRelief,
         tGround,
@@ -150,7 +148,6 @@ export class EverestStage {
         model("everest/goose"),
         model("everest/yak"),
         model("everest/leopard"),
-        model("everest/eagle"),
         Ground.load(),
         tex(lite ? "relief_2k" : "relief_4k", { once: true }),
         tex(lite ? "ground_2k" : "ground_4k", { once: true }),
@@ -196,7 +193,6 @@ export class EverestStage {
       this.leap = () => rock.leap();
       for (const s of scenes) this.scene.add(s.group);
       const DUCK = [90, 90, 70, 110, 80, 40, 75, 70, 62, 80, 46];
-      const eagle = buildEagle(this.scene, eagleFile);
       outdoors(this.scene);
 
       const sunDir = new THREE.Vector3();
@@ -261,8 +257,6 @@ export class EverestStage {
         this.clouds.update(this.camera);
         renderer.toneMappingExposure = sky.exposure;
         range.update(this.camera);
-        const leg = shot.leg;
-        eagle.update(this.camera, leg?.to ?? -1, leg?.f ?? 0, leg?.heading ?? sunDir, t);
         const scene = scenes[place];
         scene.update?.(p, dt, t, journey);
         if (scene.drift) {
