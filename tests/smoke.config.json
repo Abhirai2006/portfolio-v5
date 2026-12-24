@@ -20,7 +20,7 @@
         "Scott Buckley",
         "/credits",
         "/sahara",
-        "/reef",
+        "/mariana",
         "/everest"
       ]
     },
@@ -70,7 +70,7 @@
       ]
     },
     {
-      "path": "/reef",
+      "path": "/mariana",
       "a11yChecks": true,
       "forestCheck": true,
       "settleMs": 2500,
@@ -80,7 +80,7 @@
         "Where it starts",
         "Customer Churn Intelligence System",
         "Wonderland",
-        "The night the corals spawn",
+        "The deepest place in the sea",
         "/credits"
       ]
     },
