@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { rng } from "@/forest/physics";
-import { parts } from "@/reef/garden";
+import { parts } from "@/lib/parts";
 import { thinned } from "@/forest/economy";
 import type { Plot } from "./plot";
 import { air } from "./thinair";
