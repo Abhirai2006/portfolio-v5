@@ -4,7 +4,7 @@
  */
 import * as THREE from "three";
 import { SKIN_GLSL, skinUniforms } from "./range";
-import { fbm, noise } from "@/reef/ground";
+import { fbm, noise } from "@/lib/noise";
 
 export { fbm, noise };
 export type Soil = { y: number; snow: number; plants: number; tone: number };
