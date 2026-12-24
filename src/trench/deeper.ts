@@ -145,6 +145,8 @@ export function buildHouse(
     fine: 0.006,
     lite,
     height: at,
+    seed: 1,
+    edge: (x) => 0.75 + 0.35 * Math.sin(x * 0.8 + 1) + 0.9 * (fbm(x * 0.6 + 2, 3, 3) - 0.45),
     mud: new THREE.Color(0.46, 0.42, 0.34),
   });
   const rock = f.colony.scene;
@@ -228,7 +230,7 @@ export function buildHouse(
   place.add(inner);
   return {
     update(p: number, t: number) {
-      place.visible = p > 5.85 && p < 7.4;
+      place.visible = p > 5.85 && p < 7.58;
       const on = smooth((p - 6.2) / 0.3);
       uGlow.value = on;
       inner.intensity = place.visible ? 0.05 * on : 0;
@@ -321,9 +323,9 @@ export function buildPassers(
         return true;
       };
       if (past(viper, 3.02, 3.28, 0.1, 0.62, 0.56, 0.5, Math.PI / 2 + 0.4)) mixers[2].update(dt);
-      if (past(goblin, 6.98, 7.17, -0.4, 2.5, 1.95, 1.9, Math.PI / 2 - 0.35))
+      if (past(goblin, 7.2, 7.38, -0.4, 2.5, 1.95, 1.9, Math.PI / 2 - 0.35))
         mixers[0].update(dt * 0.8);
-      if (past(gulper, 7.13, 7.3, 0.14, 0.95, 0.85, -0.5, -Math.PI / 2 + 0.3))
+      if (past(gulper, 7.34, 7.48, 0.14, 0.95, 0.85, -0.5, -Math.PI / 2 + 0.3))
         mixers[1].update(dt * 0.7);
       past(dumbo, 8.06, 8.27, 0.1, 0.7, 0.7, 0.1, 0.5 + 0.2 * Math.sin(t * 0.2));
       dumbo.rotation.x = 0.16;
@@ -398,7 +400,7 @@ export function buildAngler(scene: THREE.Scene, file: GLTF, lite: boolean) {
   const tip = V(0, 0, 0);
   return {
     update(p: number, dt: number, t: number) {
-      const k = smooth((p - 7.08) / 0.16) * (1 - smooth((p - 8.02) / 0.14));
+      const k = smooth((p - 7.3) / 0.16) * (1 - smooth((p - 8.02) / 0.14));
       const seen = k > 0;
       place.visible = glow.visible = seen;
       on.value = k;
@@ -407,7 +409,7 @@ export function buildAngler(scene: THREE.Scene, file: GLTF, lite: boolean) {
       if (!seen) return;
       mixer.update(dt * 0.6);
       // Its light is seen first, small and alone, coming up out of the dark; then the face behind it.
-      const near = smooth((p - 7.2) / 0.3);
+      const near = smooth((p - 7.36) / 0.26);
       angler.position.set(
         0.32 + 0.02 * Math.sin(t * 0.3),
         -0.02 + 0.018 * Math.sin(t * 0.47),
