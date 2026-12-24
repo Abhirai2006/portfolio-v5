@@ -188,7 +188,13 @@ function shirt() {
 
 export function buildMerch(
   scene: THREE.Scene,
-  o: { signs: THREE.Texture; covers: THREE.Texture; lite: boolean },
+  o: {
+    signs: THREE.Texture;
+    /** The shop's own drawn covers, for its shirts, mugs and badges; and the real ones, for the posters. */
+    covers: THREE.Texture;
+    posters: THREE.Texture;
+    lite: boolean;
+  },
 ) {
   const wallX = SHOP.half;
   const z0 = -8.05; // the middle of the merch
@@ -205,6 +211,7 @@ export function buildMerch(
   scene.add(wall);
   const cloth = (c: number) => std(c, 0.95);
   const art = std(0xffffff, 0.7, { map: o.covers });
+  const real = std(0xffffff, 0.55, { map: o.posters });
 
   // Shirts on a rail.
   const g = shirt();
@@ -242,10 +249,10 @@ export function buildMerch(
     add(wall, new THREE.CylinderGeometry(0.004, 0.004, 0.07, 6), black, x, 2.25, 0.13);
   });
   // Posters above, in thin frames.
-  [5, 21, 34, 47, 58].forEach((c, i) => {
+  [0, 6, 53, 9, 4].forEach((c, i) => {
     const x = (i - 2) * 0.655;
     add(wall, new THREE.BoxGeometry(0.43, 0.6, 0.02), black, x, 2.72 + 0.02, 0.012);
-    add(wall, print(new THREE.PlaneGeometry(0.4, 0.57), c), art, x, 2.74, 0.024, false);
+    add(wall, print(new THREE.PlaneGeometry(0.4, 0.57), c), real, x, 2.74, 0.024, false);
   });
 
   // Two shelves: mugs, then the plush toys.
