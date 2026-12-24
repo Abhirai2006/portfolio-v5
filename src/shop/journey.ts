@@ -65,8 +65,8 @@ const POSES: (Pose & { narrow: Pose })[] = [
   },
   // The wall of boxes, then the merch.
   {
-    eye: [0, 1.38, -7.95],
-    look: [0, 1.18, -10.5],
+    eye: [0, 1.4, -7.55],
+    look: [0, 1.2, -10.5],
     fov: 46,
     f: 6.3,
     narrow: { eye: [0, 1.4, -6.4], look: [0, 0.85, -10.5], fov: 68, f: 6.3 },
@@ -77,6 +77,14 @@ const POSES: (Pose & { narrow: Pose })[] = [
     fov: 50,
     f: 6.3,
     narrow: { eye: [-0.5, 1.5, -8.05], look: [3.1, 1.05, -8.05], fov: 60, f: 6.3 },
+  },
+  // Along the same wall, to the manga and manhwa.
+  {
+    eye: [1.28, 1.4, -5.55],
+    look: [2.95, 1.31, -4.55],
+    fov: 54,
+    f: 6.3,
+    narrow: { eye: [0.7, 1.42, -5.2], look: [2.95, 1.02, -5.05], fov: 58, f: 6.3 },
   },
 ];
 
