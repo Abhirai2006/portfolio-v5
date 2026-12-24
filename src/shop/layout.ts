@@ -2,8 +2,8 @@
  * The figure shop (V95): where everything stands. Metres; the shop front is the plane z = 0 and the street
  * is on the positive side. Left and right are as seen from the street.
  */
-/** 0 street · 1 left window · 2 right window · 3 inside · 4 the big one · 5, 6 shelves · 7 the boxes · 8 merch */
-export const STOPS = 9;
+/** 0 street · 1 left window · 2 right window · 3 inside · 4 the big one · 5, 6 shelves · 7 the boxes · 8 merch · 9 manga */
+export const STOPS = 10;
 export const TOTAL = STOPS - 1;
 const VH_PER_STOP = 115;
 export const sectionVh = () => TOTAL * VH_PER_STOP + 100;
