@@ -7,7 +7,7 @@
  *   bells   cattle bells on a Swiss mountain (CC0, Astounded), for the yaks
  *   flags   cloth beating in the wind (CC0, Felix Blume), where there are prayer flags
  *
- * In cloud everything is a little further away. Browsers only let sound start inside a click, tap or key
+ * In flight the air rushes past and the places fall silent. Browsers only let sound start inside a click, tap or key
  * press (or after one on the same page).
  */
 import { MomentAudio } from "@/lib/moments";
@@ -132,24 +132,24 @@ export class EverestSound {
     p.setTargetAtTime(v, this.ctx.currentTime, tc);
   }
 
-  /** Every frame: which place we are at, how thick the cloud is, and how far the gust has come (04). */
-  update(g: number, dt: number, info: { place: number; cloud: number; gust: number }) {
+  /** Every frame: which place we are at, how much we are flying, and how far the gust has come (04). */
+  update(g: number, dt: number, info: { place: number; flying: number; gust: number }) {
     if (this.muted || dt <= 0) return;
-    const { place, cloud, gust } = info;
+    const { place, flying, gust } = info;
     this.set(
       this.beds.wind.gain,
-      WIND * (BLOW[place] * (place === 4 ? 0.45 + 0.55 * gust : 1) + 0.25 * cloud),
+      WIND * (BLOW[place] * (place === 4 ? 0.45 + 0.55 * gust : 1) + 0.5 * flying),
       0.5,
     );
     this.set(
       this.beds.flags.gain,
-      FLAGS * CLOTH[place] * (place === 4 ? 0.12 + 0.88 * gust : 1) * (1 - cloud),
+      FLAGS * CLOTH[place] * (place === 4 ? 0.12 + 0.88 * gust : 1) * (1 - flying),
       0.3,
     );
     // The caravan is heard before it is near (04).
     const near = place === 4 ? 0.25 + 0.75 * Math.min(1, Math.max(0, (g - 4.3) / 0.35)) : 0;
-    this.set(this.beds.bells.gain, BELLS * near * (1 - cloud), 0.5);
-    this.set(this.musicLP.frequency, 18000 * Math.pow(4200 / 18000, cloud), 0.25);
+    this.set(this.beds.bells.gain, BELLS * near * (1 - flying), 0.5);
+    this.set(this.musicLP.frequency, 18000 * Math.pow(9000 / 18000, flying), 0.25);
   }
 
   dispose() {
