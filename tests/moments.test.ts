@@ -14,7 +14,6 @@ describe("key moments (V71)", () => {
       "camel.mp3": "craigsmith",
       "shimmer.mp3": "Dasgoat",
       "plunge.mp3": "bruno.auzet",
-      "strike.mp3": "SpinOpel",
     };
     for (const f of fs.readdirSync("public/audio/moments")) {
       expect(Object.keys(authors)).toContain(f);
