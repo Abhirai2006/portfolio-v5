@@ -42,7 +42,14 @@ const STOPS: { title: string; line: string }[] = [
     title: `All ${shelf.length}`,
     line: `One box for each. ${series.length} series and ${films.length} films.`,
   },
-  { title: "Merch", line: "Nothing here is for sale. The prints were drawn for this site." },
+  {
+    title: "Merch",
+    line: "Nothing here is for sale. The shirts and mugs were drawn for this site.",
+  },
+  {
+    title: "Manga and manhwa",
+    line: "The same stories on paper, and some well-known manhwa. His favourite is The Beginning After the End.",
+  },
 ];
 
 export function AnimeShop({
@@ -101,7 +108,8 @@ export function AnimeShop({
         const g =
           Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight))) * STOPS.length;
         s.setProgress(g);
-        setStop(Math.round(g));
+        // Once the shop scrolls away its last words go with it, before they reach the header.
+        setStop(r.bottom < innerHeight * 0.9 ? -1 : Math.round(g));
       };
       if (pinned) {
         s.snap(Number(pinned));
@@ -152,10 +160,13 @@ export function AnimeShop({
     canvas.current!.style.cursor = hit ? "pointer" : "";
     const el = tip.current;
     if (!el) return;
-    el.dataset.on = hit ? "1" : "0";
-    if (hit) {
-      el.textContent = hit.name ?? get(hit.anime).title;
-      const r = canvas.current!.getBoundingClientRect();
+    const r = canvas.current!.getBoundingClientRect();
+    const book = hit
+      ? null
+      : stage.current?.book((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+    el.dataset.on = hit || book ? "1" : "0";
+    if (hit || book) {
+      el.textContent = book ?? hit!.name ?? get(hit!.anime).title;
       el.style.translate = `${Math.min(r.width - 240, e.clientX - r.left + 16)}px ${e.clientY - r.top + 18}px`;
     }
   };
