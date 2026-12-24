@@ -264,7 +264,9 @@ export class CosmicWords {
     this.building = true;
     try {
       await document.fonts.load(`italic 400 70px ${FONT}`);
-    } catch {}
+    } catch {
+      /* Not available here: carry on without it. */
+    }
     this.clear();
     const tanH = Math.tan(THREE.MathUtils.degToRad(FOV) / 2);
     // World width of the wrap at the reading distance, so the block fills its share of the screen.
