@@ -481,8 +481,9 @@ function ShelfPage() {
             </section>
           </div>
           <p className="an-foot">
-            Episode totals were checked against AniList on 23 December 2026. Posters come from Kitsu
-            and belong to their studios. The figures are fan-made, each one named on the{" "}
+            Episode totals were checked against AniList on 23 December 2026. The posters, and the
+            anime, manga and manhwa covers in the shop, come from Kitsu and belong to their studios,
+            authors and publishers. The figures are fan-made, each one named on the{" "}
             <a href="/credits">credits page</a>.
           </p>
         </div>
