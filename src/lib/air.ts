@@ -57,7 +57,7 @@ export function makeBeams(o: {
   lightGLSL: string;
   reach: number;
   steps: number;
-  /** Whatever the pattern reads (the reef's comes from its caustics). */
+  /** Whatever the pattern reads (the sea's comes from its caustics). */
   uniforms?: Record<string, THREE.IUniform>;
 }) {
   const u = { ...base(), ...o.uniforms, uStrength: { value: 0 } };
