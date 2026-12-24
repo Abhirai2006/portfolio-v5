@@ -133,9 +133,28 @@ export const SIGNS = {
   tall: [0, 768, 1024, 256],
 } satisfies Record<string, [number, number, number, number]>;
 
+/** Each box or book shows its own cell of the sheet on its front; its sides take the colour of the edge. */
+const coverCell: THREE.Material["onBeforeCompile"] = (sh) => {
+  sh.vertexShader = sh.vertexShader
+    .replace("#include <common>", "#include <common>\nattribute vec2 aCell;")
+    .replace(
+      "#include <uv_vertex>",
+      "#include <uv_vertex>\n{ vec2 u = normal.z > 0.5 ? uv * 0.985 + 0.0075 : vec2(0.03, 0.5 + 0.4 * (uv.y - 0.5)); vMapUv = aCell + u * vec2(0.1, 1.0 / 6.0); }",
+    );
+};
+
 export function buildRoom(
   scene: THREE.Scene,
-  o: { signs: THREE.Texture; covers: THREE.Texture; count: number; lite: boolean },
+  o: {
+    signs: THREE.Texture;
+    /** The sheet of the sixty box fronts, ten across. */
+    covers: THREE.Texture;
+    /** The sheet of the books' covers, ten across, and how many there are. */
+    books: THREE.Texture;
+    bookCount: number;
+    count: number;
+    lite: boolean;
+  },
 ) {
   const j = new Joiner();
   const W = SHOP.window;
@@ -294,6 +313,8 @@ export function buildRoom(
     const thick = o.lite ? 0.036 : 0.0165;
     let i = 0;
     for (let row = 0; row < 7 && i < n; row++) {
+      // (Three rows at the height of the eye show their covers instead.)
+      if (row >= 3 && row <= 5) continue;
       let z = -2.7;
       let run = 0;
       let c = cols[0];
@@ -323,6 +344,49 @@ export function buildRoom(
     scene.add(books);
   }
 
+  // Face out: manga and manhwa, leaning back on their rows.
+  // Seven to a bay, three bays to a row; what is left over is spread out on the lowest of the rows.
+  const FACE = 21;
+  const front = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.142, 0.208, 0.016),
+    std(0xd2d2d2, 0.55),
+    o.bookCount,
+  );
+  {
+    const cellOf = new Float32Array(o.bookCount * 2);
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.13, -Math.PI / 2, 0, "YXZ"));
+    for (let i = 0; i < o.bookCount; i++) {
+      cellOf.set([(i % 10) / 10, 1 - (Math.floor(i / 10) + 1) / 6], i * 2);
+      const row = Math.floor(i / FACE);
+      const bay = Math.ceil(Math.min(FACE, o.bookCount - row * FACE) / 3);
+      const k = i % FACE;
+      const z = -2.65 - 1.133 * Math.floor(k / bay) - 0.0125 - (1.108 / bay) * ((k % bay) + 0.5);
+      front.setMatrixAt(
+        i,
+        m.compose(
+          new THREE.Vector3(rackX - 0.09, 0.21 + (5 - row) * 0.29 + 0.104, z),
+          q,
+          new THREE.Vector3(1, 1, 1),
+        ),
+      );
+    }
+    front.geometry.setAttribute("aCell", new THREE.InstancedBufferAttribute(cellOf, 2));
+    const mat = front.material as THREE.MeshStandardMaterial;
+    mat.map = o.books;
+    mat.onBeforeCompile = coverCell;
+    mat.customProgramCacheKey = () => "shop-boxes";
+    front.castShadow = front.receiveShadow = true;
+    front.computeBoundingSphere();
+    scene.add(front);
+    // A strip of light over each of the three rows.
+    for (let row = 3; row <= 5; row++) {
+      const l = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.008, 3.34), strip);
+      l.position.set(rackX - 0.145, 0.2 + (row + 1) * 0.29 - 0.016, -4.35);
+      scene.add(l);
+    }
+  }
+
   // ── The sixty boxes ──────────────────────────────────────────────────────────────────────────────
   const COLS = 12;
   const boxes = new THREE.InstancedMesh(
@@ -336,17 +400,8 @@ export function buildRoom(
   boxes.geometry.setAttribute("aCell", new THREE.InstancedBufferAttribute(cell, 2));
   {
     const mat = boxes.material as THREE.MeshStandardMaterial;
-    o.covers.colorSpace = THREE.SRGBColorSpace;
-    o.covers.anisotropy = 8;
     mat.map = o.covers;
-    mat.onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader
-        .replace("#include <common>", "#include <common>\nattribute vec2 aCell;")
-        .replace(
-          "#include <uv_vertex>",
-          "#include <uv_vertex>\n{ vec2 u = normal.z > 0.5 ? uv * 0.985 + 0.0075 : vec2(0.03, 0.5 + 0.4 * (uv.y - 0.5)); vMapUv = aCell + u * vec2(0.1, 1.0 / 6.0); }",
-        );
-    };
+    mat.onBeforeCompile = coverCell;
     mat.customProgramCacheKey = () => "shop-boxes";
   }
   const home = Array.from({ length: o.count }, (_, i) => {
@@ -512,6 +567,7 @@ export function buildRoom(
 
   return {
     boxes,
+    front,
     home,
     tall,
     /** open: 0..1 */
