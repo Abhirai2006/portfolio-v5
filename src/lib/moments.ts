@@ -31,7 +31,6 @@ export const MOMENT_SOUNDS = {
   drop: "/audio/moments/drop.mp3",
   sand: "/audio/sahara/sand-flow.mp3",
   plunge: "/audio/moments/plunge.mp3",
-  strike: "/audio/moments/strike.mp3",
 } as const;
 export type MomentSound = keyof typeof MOMENT_SOUNDS;
 
