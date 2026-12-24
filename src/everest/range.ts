@@ -33,7 +33,7 @@ float waterHere = 0.0;
 vec3 skin(vec3 p, float d, vec3 g, vec3 tint, inout vec3 up, out float snow){
   vec3 w = pow(abs(up), vec3(4.0)); w /= w.x + w.y + w.z;
   // (Water is written as snow and plants at once.)
-  float water = smoothstep(0.55, 0.8, min(g.r, g.g)); g.g *= 1.0 - smoothstep(0.1, 0.3, min(g.r, g.g)); g.r *= 1.0 - water;
+  float both = min(g.r, g.g); float water = smoothstep(0.42, 0.6, both); g.g *= 1.0 - smoothstep(0.1, 0.3, both); g.r *= 1.0 - smoothstep(0.06, 0.26, both);
   // Four sizes of the same scan: cracks, ledges, buttresses. Each fades out when it would only shimmer.
   float n0 = smoothstep(14.0, 4.0, d), n1 = smoothstep(420.0, 60.0, d), n2 = smoothstep(5200.0, 700.0, d), n3 = smoothstep(32000.0, 6000.0, d);
   vec3 r2 = tri(tRock, p / 46.0, w), r3 = tri(tRock, p.zyx / 310.0 + 0.37, w);
@@ -50,7 +50,7 @@ vec3 skin(vec3 p, float d, vec3 g, vec3 tint, inout vec3 up, out float snow){
   float ledge = normalize(up + dn * 0.55).y - up.y; float leaf = smoothstep(0.2, 0.85, g.g + (patchy - 0.5) * 0.55 + ledge * 0.9 - smoothstep(0.75, 0.5, up.y) * 0.25);
   vec3 plant = mix(vec3(0.165, 0.132, 0.062), vec3(0.036, 0.05, 0.02), smoothstep(0.35, 0.8, g.g)) * (0.55 + 0.7 * patchy) * mix(1.0, clamp(l, 0.4, 1.5), 0.6); vec3 c = mix(rock, plant, leaf); dn *= 1.0 - 0.4 * leaf;
   // Snow lies where the satellite saw it; its edge follows the ledges and leaves the steepest rock bare.
-  vec3 upd = normalize(up + dn * 0.55); snow = smoothstep(0.36, 0.62, g.r + (upd.y - up.y) * 0.9 + (gNoise(p.xz / 5.0) - 0.5) * 0.22 * n1 - smoothstep(0.45, 0.2, up.y) * 0.35 * step(g.r, 1.5));
+  vec3 upd = normalize(up + dn * 0.55); snow = smoothstep(0.36, 0.62, g.r + (upd.y - up.y) * 0.9 + (gNoise(p.xz / 5.0) - 0.5) * 0.22 * n1 + (gNoise(p.xz / 19.0 + p.y / 23.0) - 0.5) * 0.34 * n2 + (gNoise(p.xz / 74.0 + p.y / 61.0) - 0.5) * 0.3 * n3 - smoothstep(0.45, 0.2, up.y) * 0.35 * step(g.r, 1.5));
   
   vec3 sn = triN(tSnowN, p / 3.1, w) * 0.35 * n1 + triN(tSnowN, p / 41.0, w) * 0.5 * n2 + triN(tSnowN, p.zyx / 260.0, w).zyx * 0.35;
   vec3 white = mix(vec3(0.62, 0.72, 0.80), vec3(0.86, 0.885, 0.91), smoothstep(0.3, 0.75, g.b)); c = mix(c, white, snow);
@@ -181,13 +181,18 @@ export class Range {
     scene.add(this.mesh);
   }
 
-  /** Choose the tiles for a place: near ones small. Done once for each place. */
-  settle(e: number, n: number) {
+  private known = new Map<string, [number, number]>();
+  private at = { e: 1e9, n: 1e9, high: 0 };
+  /** Choose the tiles for where the lens is: near ones small. In flight, again whenever it has gone far enough. */
+  settle(e: number, n: number, high = 0) {
+    const far = Math.hypot(e - this.at.e, n - this.at.n);
+    if (far < 40 + high * 0.25 && Math.abs(high - this.at.high) < 60 + high * 0.25) return;
+    this.at = { e, n, high };
     this.tiles = [];
     const split = (x: number, y: number, size: number) => {
       const cx = x + size / 2;
       const cy = y - size / 2;
-      const d = Math.max(0, Math.hypot(cx - e, cy - n) - size * 0.7);
+      const d = Math.hypot(Math.max(0, Math.hypot(cx - e, cy - n) - size * 0.7), high);
       const inside =
         cx > NEAR.W - 8000 && cx < NEAR.W + 48000 && cy < NEAR.N + 8000 && cy > NEAR.N - 38000;
       const least = inside ? 256 : 10240;
@@ -199,14 +204,19 @@ export class Range {
         split(x + h, y - h, h);
         return;
       }
-      let lo = 1e9;
-      let hi = -1e9;
-      for (let j = 0; j <= 4; j++)
-        for (let i = 0; i <= 4; i++) {
-          const h = this.height(x + (size * i) / 4, y - (size * j) / 4);
-          lo = Math.min(lo, h);
-          hi = Math.max(hi, h);
-        }
+      const key = `${x},${y},${size}`;
+      let span = this.known.get(key);
+      if (!span) {
+        span = [1e9, -1e9];
+        for (let j = 0; j <= 4; j++)
+          for (let i = 0; i <= 4; i++) {
+            const h = this.height(x + (size * i) / 4, y - (size * j) / 4);
+            span[0] = Math.min(span[0], h);
+            span[1] = Math.max(span[1], h);
+          }
+        this.known.set(key, span);
+      }
+      const [lo, hi] = span;
       this.tiles.push({ e: x, n: y, size, y0: lo - 500, y1: hi + 600 });
     };
     const S = 65536;
