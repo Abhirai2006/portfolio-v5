@@ -57,7 +57,9 @@ export function EverestExperience() {
     setSound("on");
     try {
       localStorage.setItem(SOUND_KEY, "on");
-    } catch {}
+    } catch {
+      /* Not available here: carry on without it. */
+    }
     if (soundRef.current) return soundRef.current.setMuted(false);
     const { EverestSound } = await import("@/everest/sound");
     soundRef.current ??= new EverestSound();
@@ -67,13 +69,17 @@ export function EverestExperience() {
     setSound("off");
     try {
       localStorage.setItem(SOUND_KEY, "off");
-    } catch {}
+    } catch {
+      /* Not available here: carry on without it. */
+    }
   }, []);
   useEffect(() => {
     let remembered = false;
     try {
       remembered = localStorage.getItem(SOUND_KEY) === "on";
-    } catch {}
+    } catch {
+      /* Not available here: carry on without it. */
+    }
     if (!remembered) return;
     const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } })
       .userActivation;
@@ -129,12 +135,12 @@ export function EverestExperience() {
         onFrame: (info, p) => {
           const now = performance.now();
           soundRef.current?.update(p, Math.min(0.1, (now - lastFrame) / 1000), info);
-          // The altimeter climbs to each place's true height while the cloud is round us.
+          // The altimeter shows the lens's own height in the air, and the ground's once we are down.
           const dt = Math.min(0.1, (now - lastFrame) / 1000);
           height =
             height < 0
               ? info.altitude
-              : height + (info.altitude - height) * (1 - Math.exp(-dt * 2.4));
+              : height + (info.altitude - height) * (1 - Math.exp(-dt * 9));
           if (Math.abs(info.altitude - height) < 1) height = info.altitude;
           const el = alti.current?.querySelector("b");
           const read = Math.round(height).toLocaleString("en-US");
@@ -157,7 +163,7 @@ export function EverestExperience() {
 
       const c = (sel: string) => section.current!.querySelectorAll(sel);
       const mk = () => gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
-      // The opening: the title gathers as the cloud opens.
+      // The opening: the title gathers as the summit falls away behind the ranges.
       const open = mk()
         .set({}, {}, 1)
         .to(c(".op-hint"), { autoAlpha: 0, y: -12, duration: 0.05 }, 0.04)
@@ -306,7 +312,7 @@ export function EverestExperience() {
         <div className="op-sticky">
           <canvas ref={canvas} className="op-canvas" />
           <div className={`op-loader ${phase === "on" ? "is-done" : ""}`}>
-            <span className="op-loader-word">In the cloud</span>
+            <span className="op-loader-word">Over the mountains</span>
             <span className="op-loader-bar">
               <i style={{ transform: `scaleX(${loaded.toFixed(3)})` }} />
             </span>
@@ -380,7 +386,7 @@ export function EverestExperience() {
             >
               Read the case study →
             </a>
-            <p className="ch-tag">Bar-headed geese above the Gokyo lakes</p>
+            <p className="ch-tag">Flying with bar-headed geese above the Gokyo lakes</p>
           </div>
 
           <div className="ch ch-04">
