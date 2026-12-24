@@ -53,7 +53,9 @@ export function SaharaExperience() {
     setSound("on");
     try {
       localStorage.setItem(SOUND_KEY, "on");
-    } catch {}
+    } catch {
+      /* Not available here: carry on without it. */
+    }
     if (soundRef.current) return soundRef.current.setMuted(false);
     const { SaharaSound } = await import("@/sahara/sound");
     soundRef.current ??= new SaharaSound();
@@ -63,13 +65,17 @@ export function SaharaExperience() {
     setSound("off");
     try {
       localStorage.setItem(SOUND_KEY, "off");
-    } catch {}
+    } catch {
+      /* Not available here: carry on without it. */
+    }
   }, []);
   useEffect(() => {
     let remembered = false;
     try {
       remembered = localStorage.getItem(SOUND_KEY) === "on";
-    } catch {}
+    } catch {
+      /* Not available here: carry on without it. */
+    }
     if (!remembered) return;
     const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } })
       .userActivation;
