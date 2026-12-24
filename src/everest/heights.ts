@@ -119,8 +119,11 @@ float isNear(vec2 p){ vec2 q = nearQ(p) / vec2(${f(NEAR.w)}, ${f(NEAR.h)}); vec2
 /** Ribs and gullies finer than the survey, metres up or down (tools: everest_relief.py). */
 uniform sampler2D tRelief;
 float relief(vec2 p){ return (texture2D(tRelief, nearQ(p) / vec2(${f(NEAR.w)}, ${f(NEAR.h)})).r * 2.0 - 1.0) * 48.0; }
-float landHeight(vec2 p){ float k = isNear(p); float a = k > 0.0 ? hSmooth(tNear, nearQ(p) - 0.5, ivec2(${NEAR.w}, ${NEAR.h})) : 0.0; float b = k < 1.0 ? hSmooth(tWide, wideQ(p) - 0.5, ivec2(${WIDE.w}, ${WIDE.h})) : 0.0; if (k > 0.0) a += relief(p); return mix(b, a, k); }
+float farRelief(vec2 p){ vec2 q = abs(fract(p / vec2(81920.0, 61440.0)) * 2.0 - 1.0); return (texture2D(tRelief, q).r * 2.0 - 1.0) + 0.5 * (texture2D(tRelief, abs(fract(p.yx / 23000.0 + 0.37) * 2.0 - 1.0)).r * 2.0 - 1.0); }
+float farTall(float h){ return 210.0 * smoothstep(4300.0, 6600.0, h) + 40.0; }
+float landHeight(vec2 p){ float k = isNear(p); float a = k > 0.0 ? hSmooth(tNear, nearQ(p) - 0.5, ivec2(${NEAR.w}, ${NEAR.h})) : 0.0; float b = k < 1.0 ? hSmooth(tWide, wideQ(p) - 0.5, ivec2(${WIDE.w}, ${WIDE.h})) : 0.0; if (k < 1.0) b += farRelief(p) * farTall(b); if (k > 0.0) a += relief(p); return mix(b, a, k); }
 vec2 unslope(vec2 c){ vec2 s = c * 2.0 - 1.0; return sign(s) * s * s * 4.0; }
 /** (d/dx, d/dz) of the falling ground, as the x and z of an unnormalised upward normal. */
 vec2 landSlope(vec2 p){ float k = isNear(p); vec2 r = vec2(0.0); if (k > 0.0) { const float E = 11.0; r = vec2(relief(p - vec2(E, 0.0)) - relief(p + vec2(E, 0.0)), relief(p + vec2(0.0, E)) - relief(p - vec2(0.0, E))) / (2.0 * E); }
-  return r * k + mix(unslope(texture2D(tWideN, wideQ(p) / vec2(${f(WIDE.w)}, ${f(WIDE.h)})).rg), unslope(texture2D(tNearN, nearQ(p) / vec2(${f(NEAR.w)}, ${f(NEAR.h)})).rg), k); }`;
+  vec2 far_ = vec2(0.0); if (k < 1.0) { const float F = 110.0; far_ = vec2(farRelief(p - vec2(F, 0.0)) - farRelief(p + vec2(F, 0.0)), farRelief(p + vec2(0.0, F)) - farRelief(p - vec2(0.0, F))) * (farTall(hTap(tWide, ivec2(wideQ(p)), ivec2(${WIDE.w}, ${WIDE.h}))) / (2.0 * F)); }
+  return r * k + mix(unslope(texture2D(tWideN, wideQ(p) / vec2(${f(WIDE.w)}, ${f(WIDE.h)})).rg) + far_, unslope(texture2D(tNearN, nearQ(p) / vec2(${f(NEAR.w)}, ${f(NEAR.h)})).rg), k); }`;
