@@ -4,6 +4,7 @@ import {
   CHAPTERS,
   depthAt,
   fallOf,
+  LEDGES,
   FINALE_AT,
   LENGTHS,
   MARKS,
@@ -13,7 +14,8 @@ import {
   sunHeightAt,
   TOTAL,
 } from "@/trench/layout";
-import { openingHeight, PASS, POSES } from "@/trench/dive";
+import * as THREE from "three";
+import { openingHeight, PASS, placeCamera, POSES, stand } from "@/trench/dive";
 import { TILE, waveHeight } from "@/trench/sea";
 import { WORLDS } from "@/cosmos/worlds";
 
@@ -58,6 +60,22 @@ describe("the Mariana Trench (V98)", () => {
     expect(openingHeight(0, 0)).toBeGreaterThan(0.5);
     expect(Math.abs(openingHeight(0.5, 0))).toBeLessThan(0.05);
     expect(openingHeight(1, 0)).toBeLessThan(-1);
+  });
+
+  test("nothing sinks through a sea floor: from a ledge the lens backs off first, then goes down", () => {
+    for (const aspect of [1.7, 0.46]) {
+      const camera = new THREE.PerspectiveCamera(50, aspect, 0.01, 100);
+      for (const k of LEDGES) {
+        const place = stand(k);
+        const p = new THREE.Vector3();
+        for (let f = 0; f <= 1; f += 0.01) {
+          placeCamera(camera, k + 1 + 0.999 * f * fallOf(k + 1), 0);
+          place.worldToLocal(p.copy(camera.position));
+          // Below the height it stood at, it must be well out over the edge (the edges lie within 1 to 5 m).
+          if (p.y < -0.25) expect(p.z).toBeGreaterThan(k === 8 ? 7 : 3);
+        }
+      }
+    }
   });
 
   test("each animal is met at a depth where it has been found", () => {
