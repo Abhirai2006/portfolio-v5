@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { rng, smooth } from "@/forest/physics";
-import { parts } from "@/reef/garden";
+import { parts } from "@/lib/parts";
 import { air, AIR_GLSL } from "./thinair";
 import { buildPlot, fbm, noise, soilMaterial, ss, type Shape } from "./plot";
 import { hangFlags, strewStones } from "./props";
@@ -633,6 +633,8 @@ function spindrift(
     wind: THREE.Vector3;
     life: number;
     size: number;
+    /** How thick the finest of it hangs in the air. */
+    haze?: number;
   },
 ) {
   const r = rng(303);
@@ -663,7 +665,7 @@ function spindrift(
         void main(){ float L = ${o.life.toFixed(1)}; float age = fract(uClock / L * (0.8 + 0.4 * aSeed.y) + aSeed.x); float t = age * L; float puff = 0.55 + 0.45 * sin(uClock * 0.9 + position.x * 0.15 + position.z * 0.21);
           vec3 p = position + uWind * t * (0.7 + 0.6 * aSeed.y) + vec3(sin(t * 3.0 + aSeed.z * 20.0), 0.7 * sin(t * 2.3 + aSeed.x * 30.0), cos(t * 2.7 + aSeed.y * 25.0)) * 0.16 * t; p.y += 0.5 * t * aSeed.z - 0.32 * t * t * 0.3;
           vRel = p; vec4 v = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * v; bool haze = aSeed.z > 0.72; float px = (haze ? 0.55 + 0.5 * age : ${o.size.toFixed(4)}) * uPx / max(-v.z, 0.1); gl_PointSize = clamp(px, 1.2, haze ? 160.0 : 6.0);
-          vA = smoothstep(0.0, 0.08, age) * pow(1.0 - age, 1.4) * puff * uBlow * (haze ? 0.075 : 0.7 * min(1.0, px / 1.2)) * smoothstep(0.4, 1.6, -v.z); }`,
+          vA = smoothstep(0.0, 0.08, age) * pow(1.0 - age, 1.4) * puff * uBlow * (haze ? ${(o.haze ?? 0.075).toFixed(3)} : 0.7 * min(1.0, px / 1.2)) * smoothstep(0.4, 1.6, -v.z); }`,
       fragmentShader: `varying float vA; varying vec3 vRel; uniform vec3 uLitBy, uSkyBy; ${AIR_GLSL}
         void main(){ float q = length(gl_PointCoord - 0.5) * 2.0; float a = vA * pow(max(0.0, 1.0 - q), 1.5); if (a < 0.003) discard; vec3 v = normalize(vRel - cameraPosition); float s = max(dot(v, uSunTo), 0.0);
           vec3 c = uLitBy * (0.42 + 1.4 * pow(s, 6.0)) * inSun(vRel) + uSkyBy * 0.8; gl_FragColor = vec4(throughAir(c, cameraPosition, vRel), a); }`,
@@ -714,23 +716,32 @@ export function cornice(k: UpperKit, bearing: number): Scene & { drift: Drift } 
         tone: 0.82,
       };
     },
-    focus: [0, 0],
+    focus: [ahead.x * 8, ahead.z * 8],
   });
   // The lip itself: a profile that runs out level, curls over and is hollow beneath.
-  const A = k.lite ? 150 : 280;
-  const Q = 26;
+  const A = k.lite ? 360 : 860;
+  const Q = k.lite ? 34 : 52;
   const pos: number[] = [];
   const soil: number[] = [];
   /** How open each point is to the sky: the hollow under the lip is not. */
   const open: number[] = [];
   const thin: number[] = [];
+  /** How far down the broken face each point is, metres: the storms lie there in layers. */
+  const layer: number[] = [];
+  /** The edge, for the ice that hangs from it. */
+  const rim: [number, number, number, number][] = [];
   const idx: number[] = [];
   for (let i = 0; i <= A; i++) {
-    const a = -9 + (i / A) * 62;
+    // (Closer together near the lens.)
+    const a = -9 + 62 * Math.pow(i / A, 1.45);
+    // Pieces have broken away here and there, and the edge between them is scalloped.
+    const gone = ss(0.5, 0.7, noise(a * 0.42 + 7.3, 2.2)) * ss(1, 4, a);
+    const scallop = Math.pow(Math.abs(Math.sin(a * 0.95 + 1.6 * fbm(a * 0.3, 9, 3))), 0.7) - 0.6;
     const big =
-      (0.8 + 0.7 * fbm(a * 0.16 + 3, 1, 3) + 0.25 * Math.sin(a * 0.5)) *
+      (0.8 + 0.7 * fbm(a * 0.16 + 3, 1, 3) + 0.25 * Math.sin(a * 0.5) + 0.2 * scallop) *
         ss(-9, -4, a) *
-        (1 - 0.5 * ss(35, 53, a)) +
+        (1 - 0.5 * ss(35, 53, a)) *
+        (1 - 0.52 * gone) +
       0.1;
     for (let j = 0; j <= Q; j++) {
       const t = j / Q;
@@ -761,10 +772,30 @@ export function cornice(k: UpperKit, bearing: number): Scene & { drift: Drift } 
           Math.min(1, big * 0.8) *
           (0.35 + 1.1 * ss(0.3, 0.7, fbm(a * 0.8 + 11, 2, 3))),
       );
-      const rough = (fbm(a * 1.1, s * 1.7 + j * 0.1, 3) - 0.45) * 0.14;
+      // On top the wind has cut the snow into ridges that point the way it blows (sastrugi).
+      const cut = 1 - Math.abs(2 * fbm(a * 1.9 + s * 0.5, s * 0.42 + 4, 4) - 0.9);
+      const fine = noise(a * 9 + s * 2, s * 2.4) - 0.5;
+      const top = ss(0, 0.12, t) * (1 - ss(0.4, 0.49, t));
+      const under = ss(0.53, 0.6, t);
+      const rough =
+        (fbm(a * 1.1, s * 1.7 + j * 0.1, 3) - 0.45) * 0.14 +
+        top * (0.2 * (cut * cut - 0.55) + 0.022 * fine);
+      const down = Math.max(0, -(y + 0.05 + 0.32 * big));
+      // The face under the edge: harder and softer storms, one on another, and clean breaks.
+      const strata = (noise(down * 11 + 1.4 * noise(a * 0.7, 3), 4.4 + a * 0.09) - 0.5) * 0.17;
+      const chips = (fbm(a * 2.3, down * 3.1, 5) - 0.45) * 0.42;
       const at =
-        s + wave(a) + 0.4 + (t > 0.4 && t < 0.62 ? (noise(a * 2.3, 5) - 0.5) * 0.22 * big : 0);
+        s +
+        wave(a) +
+        0.4 +
+        under * (strata + chips) +
+        ss(0.38, 0.47, t) *
+          (1 - ss(0.56, 0.66, t)) *
+          ((noise(a * 2.3, 5) - 0.5) * 0.24 + (noise(a * 7.1, 8) - 0.5) * 0.09) *
+          big;
       pos.push(ahead.x * a + right.x * at, crest(a) + y + rough, ahead.z * a + right.z * at);
+      if (j === Math.round(Q * 0.56)) rim.push([a, at, crest(a) + y + rough, big]);
+      layer.push(down);
       soil.push(2, 0, 0.85);
       open.push(t < 0.5 ? 1 : 1 - 0.85 * ss(0.5, 0.68, t) * Math.min(1, 0.35 + big * 0.6));
       if (i < A && j < Q) {
@@ -777,6 +808,7 @@ export function cornice(k: UpperKit, bearing: number): Scene & { drift: Drift } 
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("aSoil", new THREE.Float32BufferAttribute(soil, 3));
   g.setAttribute("aOpen", new THREE.Float32BufferAttribute(open, 1));
+  g.setAttribute("aLayer", new THREE.Float32BufferAttribute(layer, 1));
   g.setAttribute("aThin", new THREE.Float32BufferAttribute(thin, 1));
   g.setIndex(idx);
   g.computeVertexNormals();
@@ -787,23 +819,26 @@ export function cornice(k: UpperKit, bearing: number): Scene & { drift: Drift } 
     sh.vertexShader = sh.vertexShader
       .replace(
         "#include <common>",
-        "#include <common>\nattribute float aOpen; attribute float aThin; varying float vOpen; varying float vThin;",
+        "#include <common>\nattribute float aOpen, aThin, aLayer; varying float vOpen, vThin, vLayer;",
       )
       .replace(
         "#include <project_vertex>",
-        "vOpen = aOpen; vThin = aThin;\n#include <project_vertex>",
+        "vOpen = aOpen; vThin = aThin; vLayer = aLayer;\n#include <project_vertex>",
       );
     // What light gets in under the lip has come through snow, so it is blue.
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying float vOpen; varying float vThin;")
+      .replace(
+        "#include <common>",
+        "#include <common>\nvarying float vOpen, vThin, vLayer; float lay(float y){ float i = floor(y), f = fract(y); return mix(fract(sin(i * 91.7) * 437.5), fract(sin((i + 1.0) * 91.7) * 437.5), smoothstep(0.35, 0.65, f)); }",
+      )
       .replace(
         "#include <roughnessmap_fragment>",
-        "diffuseColor.rgb *= mix(vec3(0.20, 0.33, 0.52), vec3(1.0), vOpen);\n#include <roughnessmap_fragment>",
+        "diffuseColor.rgb *= mix(vec3(0.20, 0.33, 0.52), vec3(1.0), vOpen) * (1.0 - smoothstep(0.02, 0.12, vLayer) * 0.6 * lay(vLayer * 9.0 + 1.6 * sin(vLayer * 5.0)) * (0.45 + 0.55 * lay(vLayer * 31.0 + 4.0)) * smoothstep(0.25, 0.6, lay(vRel.x * 0.9 + vRel.z * 1.3 + 0.5 * vLayer)));\n#include <roughnessmap_fragment>",
       )
       // At its edge the lip is thin, and the low sun behind it shines through.
       .replace(
         "#include <emissivemap_fragment>",
-        "totalEmissiveRadiance += vec3(1.0, 0.70, 0.46) * vThin * 0.42;\n#include <emissivemap_fragment>",
+        "totalEmissiveRadiance += vec3(1.0, 0.70, 0.46) * vThin * 0.17;\n#include <emissivemap_fragment>",
       );
     skin.call(mat, sh, renderer);
   };
@@ -812,6 +847,45 @@ export function cornice(k: UpperKit, bearing: number): Scene & { drift: Drift } 
   lip.castShadow = lip.receiveShadow = true;
   lip.frustumCulled = false;
   plot.group.add(lip);
+  // Ice hangs from the edge where the sun has been at it.
+  {
+    const r = rng(812);
+    const n = k.lite ? 90 : 220;
+    const cone = new THREE.ConeGeometry(1, 1, 7, 6).translate(0, -0.5, 0).rotateX(Math.PI);
+    cone.translate(0, -1, 0);
+    const p = cone.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const w = 1 + 0.22 * Math.sin(p.getY(i) * 19);
+      p.setXYZ(i, p.getX(i) * w, p.getY(i), p.getZ(i) * w);
+    }
+    cone.computeVertexNormals();
+    const ice = new THREE.InstancedMesh(cone, iceMaterial(0.5), n);
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    for (let i = 0; i < n; i++) {
+      // In groups, near the lens first.
+      const group = Math.floor(i / 9);
+      const c = rng(900 + group);
+      const j = Math.min(
+        rim.length - 1,
+        Math.floor((0.14 + 0.6 * Math.pow(c(), 1.3) + 0.02 * (r() - 0.5)) * rim.length),
+      );
+      const [a, at, y, big] = rim[j];
+      const long = (0.1 + 0.55 * Math.pow(r(), 2.2)) * Math.min(1, big);
+      const wide = 0.012 + 0.035 * long;
+      q.setFromEuler(new THREE.Euler((r() - 0.5) * 0.06, r() * 6.28, (r() - 0.5) * 0.06));
+      ice.setMatrixAt(
+        i,
+        m.compose(
+          V(ahead.x * a + right.x * (at - 0.05), y + 0.05, ahead.z * a + right.z * (at - 0.05)),
+          q,
+          V(wide, long, wide),
+        ),
+      );
+    }
+    ice.castShadow = true;
+    plot.group.add(ice);
+  }
   strewStones(plot, k.models.boulder, {
     n: 16,
     r: [8, 40],
@@ -829,7 +903,8 @@ export function cornice(k: UpperKit, bearing: number): Scene & { drift: Drift } 
     },
     wind: right.clone().multiplyScalar(4.2).addScaledVector(ahead, 0.7).setY(0.5),
     life: 2.6,
-    size: 0.011,
+    size: 0.02,
+    haze: 0.12,
   });
   return { group: plot.group, drift };
 }
