@@ -54,7 +54,9 @@ export function ForestExperience() {
     setSound("on");
     try {
       localStorage.setItem(SOUND_KEY, "on");
-    } catch {}
+    } catch {
+      /* Not available here: carry on without it. */
+    }
     if (soundRef.current) return soundRef.current.setMuted(false);
     const { ForestSound } = await import("@/forest/sound");
     soundRef.current ??= new ForestSound();
@@ -64,13 +66,17 @@ export function ForestExperience() {
     setSound("off");
     try {
       localStorage.setItem(SOUND_KEY, "off");
-    } catch {}
+    } catch {
+      /* Not available here: carry on without it. */
+    }
   }, []);
   useEffect(() => {
     let remembered = false;
     try {
       remembered = localStorage.getItem(SOUND_KEY) === "on";
-    } catch {}
+    } catch {
+      /* Not available here: carry on without it. */
+    }
     if (!remembered) return;
     // Arriving from the cosmos (same page session): the visitor has already tapped, so start now.
     const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } })
