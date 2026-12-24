@@ -1,13 +1,13 @@
 /**
  * Scroll layout of the climb, shared by the page (no three.js here) and the stage (V85).
  * Global progress g: 0..1 is the opening, then +1 per chapter, then the finale (sunrise on the summit).
- * Between two places the climb goes through cloud: there the hour and the height change unseen.
+ * Between two places the lens flies, over the real ground, while the hours run on (V97).
  */
 export const CHAPTERS = 9;
 export const FINALE_AT = 1 + CHAPTERS;
 export const TOTAL = FINALE_AT + 1;
-export const OPENING_VH = 3.4;
-export const CHAPTER_VH = 2.4;
+export const OPENING_VH = 4;
+export const CHAPTER_VH = 2.9;
 export const sectionVh = () => 100 + (OPENING_VH + (TOTAL - 1) * CHAPTER_VH) * 100;
 
 export function progressAt(y: number, vh: number) {
@@ -28,21 +28,13 @@ export function sunAt(hour: number): [number, number, number] {
   return [east, up, south];
 }
 
-/** Where in a chapter (0..1) the climb is deepest in cloud, and the place changes. */
-export const SWITCH = 0.2;
+/** How much of a chapter (0..1) is the flight to its place. */
+export const FLIGHT = 0.4;
+/** Half-way through it, high up, the scene of the place we left gives way to that of the next. */
+export const SWITCH = FLIGHT / 2;
 /** Which place is shown at progress g: 0 (opening) .. 10 (summit). */
 export const placeAt = (g: number) => {
   const c = Math.min(TOTAL - 1e-6, Math.max(0, g));
   if (c < 1 + SWITCH) return 0;
   return Math.min(10, Math.floor(c - SWITCH));
 };
-/** How thick the cloud round the lens is, 0..1. */
-export function cloudAt(g: number) {
-  if (g < 1 || g >= TOTAL) return 0;
-  const u = g - Math.floor(g);
-  const s = (a: number, b: number) => {
-    const t = Math.min(1, Math.max(0, (u - a) / (b - a)));
-    return t * t * (3 - 2 * t);
-  };
-  return s(0.05, SWITCH - 0.02) * (1 - s(SWITCH + 0.02, 0.38));
-}
