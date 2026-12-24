@@ -421,8 +421,8 @@
 /* Chapter 05: shown while time runs slowed down, like a high-speed camera's readout. */
 .slow-tag {
   position: absolute;
-  right: 32px;
-  bottom: 30px;
+  right: 92px;
+  bottom: 38px;
   z-index: 2;
   display: flex;
   align-items: center;
@@ -512,7 +512,10 @@
   }
 }
 .home-sahara .ch-kicker {
-  color: #f1c98d;
+  color: #ffe6bf;
+  text-shadow:
+    0 0 10px rgb(48 22 0 / 0.95),
+    0 1px 3px rgb(40 18 0 / 0.9);
 }
 .home-sahara .ch-link {
   color: #fff0d6;
@@ -526,38 +529,38 @@
   background: #f1c98d;
 }
 
-/* The reef (V83): water-blue under everything, the kicker in sunlit aqua. */
-.home-reef {
+/* The trench (V98): deep water under everything, the kicker in sunlit aqua. */
+.home-trench {
   background: #03131f;
 }
-.home-reef .ch-kicker {
+.home-trench .ch-kicker {
   color: #c4f7f2;
   text-shadow:
     0 0 10px rgb(0 28 44 / 0.95),
     0 1px 3px rgb(0 20 36 / 0.9);
 }
-.home-reef .ch {
+.home-trench .ch {
   text-shadow:
     0 1px 14px rgb(0 20 36 / 0.75),
     0 0 40px rgb(0 0 0 / 0.35);
 }
 /* Pale sand and coral lie behind some captions: a soft shade of deep water under the words. */
-.home-reef .ch-link {
+.home-trench .ch-link {
   color: #d3fbe9;
 }
 @media (min-width: 601px) {
   /* (It hangs on the title, so it comes and goes with the words.) */
-  .home-reef .ch-kicker,
-  .home-reef .ch-line,
-  .home-reef .ch-link,
-  .home-reef .ch-tag {
+  .home-trench .ch-kicker,
+  .home-trench .ch-line,
+  .home-trench .ch-link,
+  .home-trench .ch-tag {
     position: relative;
     z-index: 1;
   }
-  .home-reef .ch-title {
+  .home-trench .ch-title {
     position: relative;
   }
-  .home-reef .ch-title::before {
+  .home-trench .ch-title::before {
     content: "";
     position: absolute;
     z-index: -1;
@@ -574,7 +577,7 @@
     pointer-events: none;
   }
 }
-.home-reef .op-loader-bar i {
+.home-trench .op-loader-bar i {
   background: #8fe3e0;
 }
 
@@ -627,9 +630,21 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-/* (The reef's depth gauge: the same, but its numbers are short.) */
+/* (The trench's depth gauge, with a line under it for the marks on the way down.) */
+.alti-depth {
+  text-align: right;
+}
 .alti-depth b {
-  min-width: 1.9em;
+  min-width: 2.2em;
+}
+.alti-note {
+  display: block;
+  margin-top: 3px;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.alti-note[data-on="1"] {
+  opacity: 0.85;
 }
 @media (min-width: 601px) {
   .home-everest .ch-kicker,
