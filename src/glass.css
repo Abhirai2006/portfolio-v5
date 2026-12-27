@@ -1,3 +1,13 @@
+@property --near {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --lit {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
 /* Glass buttons (V103), one recipe for every button on the site: clear and blurred, a bright upper edge, a
    soft light that follows the pointer (glassLight in src/lib/glass.ts sets --gx and --gy), a shine that
    passes once on hover, and a small press. The blue-green and warm tints come from what lies behind. */
@@ -27,12 +37,17 @@ html .filters button {
 ) {
   --edge: rgb(255 255 255 / 0.3);
   --glass: rgb(12 18 22 / 0.44);
-  --glow: rgb(255 255 255 / 0.3);
+  --glow: 0.3;
   isolation: isolate;
   overflow: hidden;
   border: 1px solid var(--edge) !important;
   border-radius: 999px !important;
   background:
+    radial-gradient(
+      90px circle at var(--gx, 50%) var(--gy, 0%),
+      rgb(255 255 255 / calc(var(--glow) * var(--lit))),
+      rgb(255 255 255 / 0) 72%
+    ),
     linear-gradient(
       165deg,
       rgb(255 255 255 / 0.2),
@@ -49,6 +64,8 @@ html .filters button {
   text-decoration: none !important;
   -webkit-tap-highlight-color: transparent;
   transition:
+    --near 0.3s ease,
+    --lit 0.35s ease,
     translate 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     scale 0.2s ease,
     border-color 0.3s ease,
@@ -63,7 +80,7 @@ html .worlds-btn {
   color: #fffdf5;
   text-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
 }
-/* The light under the pointer, and the shine. Both lie behind the words. */
+/* The edge (V106): a thin rim that brightens on the side nearest the pointer, even before it arrives. */
 :is(
   .qb,
   .worlds-btn,
@@ -77,7 +94,26 @@ html .worlds-btn {
   .cz-sound-pill,
   .cz-sound-toggle,
   .forest-sound
-)::before,
+)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: radial-gradient(
+    84px circle at var(--gx, 50%) var(--gy, 0%),
+    rgb(255 255 255 / 1),
+    rgb(255 252 235 / 0.55) 45%,
+    rgb(255 255 255 / 0) 100%
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: var(--near);
+  pointer-events: none;
+}
+/* The shine. It lies behind the words. */
 :is(
   .qb,
   .worlds-btn,
@@ -95,41 +131,6 @@ html .worlds-btn {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-}
-:is(
-  .qb,
-  .worlds-btn,
-  .btn-ink,
-  .ch-link,
-  .brief a.brief-main,
-  .brief .brief-x,
-  .filters button,
-  .shop-skip,
-  .shop-sound,
-  .cz-sound-pill,
-  .cz-sound-toggle,
-  .forest-sound
-)::before {
-  background: radial-gradient(
-    90px circle at var(--gx, 50%) var(--gy, 0%),
-    var(--glow),
-    rgb(255 255 255 / 0) 72%
-  );
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-:is(
-  .qb,
-  .worlds-btn,
-  .btn-ink,
-  .ch-link,
-  .brief a.brief-main,
-  .brief .brief-x,
-  .filters button,
-  .shop-skip,
-  .shop-sound,
-  .cz-sound-pill
-)::after {
   background: linear-gradient(
     105deg,
     rgb(255 255 255 / 0) 38%,
@@ -143,7 +144,7 @@ html .worlds-btn {
 html body :is(.btn-ink.primary, .finale .btn-ink.primary, .brief a.brief-main) {
   --edge: rgb(240 255 170 / 0.75);
   --glass: rgb(207 232 84 / 0.94);
-  --glow: rgb(255 255 255 / 0.6);
+  --glow: 0.6;
   color: #141c08 !important;
 }
 /* In a list of choices the chosen one is lit. */
@@ -196,28 +197,13 @@ html body .forest-sound[data-state="on"] {
     .cz-sound-toggle,
     .forest-sound
   ):hover {
-    --edge: rgb(255 255 255 / 0.62);
+    --edge: rgb(255 255 255 / 0.5);
+    --lit: 1;
     translate: 0 -2px;
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.6),
       inset 0 -1px 0 rgb(255 255 255 / 0.14),
       0 10px 26px rgb(0 0 0 / 0.32);
-  }
-  :is(
-      .qb,
-      .worlds-btn,
-      .btn-ink,
-      .ch-link,
-      .brief a.brief-main,
-      .brief .brief-x,
-      .filters button,
-      .shop-skip,
-      .shop-sound,
-      .cz-sound-pill,
-      .cz-sound-toggle,
-      .forest-sound
-    ):hover::before {
-    opacity: 1;
   }
   :is(
       .qb,
