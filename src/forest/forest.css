@@ -3,11 +3,9 @@
 @import "@fontsource/parisienne/400.css";
 
 :root {
-  --leaf-950: #06120c;
-  --leaf-900: #0b2516;
-  --leaf-700: #1f5a35;
-  --moss: #9fd8a9;
-  --mist: #eef3e6;
+  --deep: #050b14;
+  --sky: #9ad4ff;
+  --mist: #eaf1fa;
   --dart-blue: #2f7cff;
   --sun: #ffe2a8;
   --script-a: "Great Vibes", "Parisienne", cursive;
@@ -15,7 +13,7 @@
 }
 
 .home-forest {
-  background: var(--leaf-950);
+  background: var(--deep);
   color: var(--mist);
 }
 
@@ -37,7 +35,7 @@
   font-size: 13px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--moss);
+  color: var(--sky);
   margin: 0 0 12px;
 }
 .fs-title {
@@ -77,7 +75,7 @@
   font-size: 19px;
 }
 .forest-static a {
-  color: var(--moss);
+  color: var(--sky);
 }
 
 /* With the forest running, the article stays for crawlers and screen readers but isn't drawn. */
@@ -105,7 +103,7 @@
   height: 100vh;
   height: 100svh;
   overflow: hidden;
-  background: var(--leaf-950);
+  background: var(--deep);
 }
 .op-canvas {
   position: absolute;
@@ -122,7 +120,7 @@
   place-content: center;
   justify-items: center;
   gap: 18px;
-  background: var(--leaf-950);
+  background: var(--deep);
   transition:
     opacity 1.2s ease 0.2s,
     visibility 0s linear 1.4s;
@@ -146,7 +144,7 @@
 .op-loader-bar i {
   display: block;
   height: 100%;
-  background: var(--moss);
+  background: var(--sky);
   transform-origin: left;
   transition: transform 0.3s ease;
 }
@@ -249,7 +247,7 @@
   line-height: 1;
   color: #fffdf5;
   text-shadow:
-    0 2px 30px rgb(0 20 8 / 0.55),
+    0 2px 30px rgb(0 8 20 / 0.55),
     0 0 80px rgb(0 0 0 / 0.35);
 }
 .op-title span {
@@ -299,7 +297,7 @@
   padding: 10px 14px;
   border-radius: 6px;
   background: var(--mist);
-  color: var(--leaf-950);
+  color: var(--deep);
   font: 500 14px/1 var(--ui);
   text-decoration: none;
 }
@@ -323,7 +321,7 @@
   pointer-events: none;
   color: #fffdf5;
   text-shadow:
-    0 1px 14px rgb(0 18 8 / 0.75),
+    0 1px 14px rgb(0 8 20 / 0.75),
     0 0 40px rgb(0 0 0 / 0.35);
 }
 .ch > * {
@@ -334,7 +332,7 @@
   font: 500 12px/1 var(--ui);
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: var(--moss);
+  color: var(--sky);
 }
 .ch-title {
   margin: 0 0 18px;
@@ -391,7 +389,7 @@
   font: 500 13px/1 var(--ui);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--moss);
+  color: var(--sky);
   text-decoration: none;
   border-bottom: 1px solid currentColor;
   padding-bottom: 4px;
@@ -481,10 +479,10 @@
 .home-forest .footer-base {
   background: #05080b;
   color: var(--mist);
-  border-top: 1px solid rgb(238 243 230 / 0.08);
+  border-top: 1px solid rgb(234 241 250 / 0.08);
 }
 .home-forest .footer-links a:hover {
-  color: var(--moss);
+  color: var(--sky);
 }
 .home-forest .honesty a {
   color: inherit;
@@ -534,7 +532,7 @@
   background: #03131f;
 }
 .home-trench .ch-kicker {
-  color: #c4f7f2;
+  color: #c2e8ff;
   text-shadow:
     0 0 10px rgb(0 28 44 / 0.95),
     0 1px 3px rgb(0 20 36 / 0.9);
@@ -546,7 +544,7 @@
 }
 /* Pale sand and coral lie behind some captions: a soft shade of deep water under the words. */
 .home-trench .ch-link {
-  color: #d3fbe9;
+  color: #d8efff;
 }
 @media (min-width: 601px) {
   /* (It hangs on the title, so it comes and goes with the words.) */
