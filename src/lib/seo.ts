@@ -21,6 +21,7 @@ export function llmsTxt(site: string): string {
     `- [The Mariana Trench](${site}/mariana): the same story as one dive, from the surface of the Pacific to the bottom of the Challenger Deep, 10,935 m down`,
     `- [Mount Everest](${site}/everest): the same story as a journey through the Everest region, from the forests below to sunrise on the summit`,
     `- [Résumé](${site}/resume): education, internship, projects and skills`,
+    `- [Field journal](${site}/journal): the four worlds and the projects told in them, as a book`,
     "",
     "## Main projects",
     "",
