@@ -7,10 +7,22 @@ import { mailto } from "@/lib/contact";
 import { PageNav, Footer } from "@/components/site/Chrome";
 import { SITE } from "@/lib/site";
 import { TryModel } from "@/components/churn/TryModel";
+import { SectionRail, type RailItem } from "@/components/case/SectionRail";
 
 // A case study (V65): it opens on a still from the project's own scene in the worlds, then reads
 // like a field journal entry: what the problem was, what had to hold, what was built, the decisions,
 // what came of it. Every fact comes from src/lib/projects.ts.
+
+// The headings the paper plane flies between (V105); the churn study starts with its model.
+const SECTIONS: RailItem[] = [
+  { id: "problem", label: "The problem" },
+  { id: "constraints", label: "What had to hold" },
+  { id: "built", label: "What I built" },
+  { id: "decisions", label: "Decisions" },
+  { id: "outcome", label: "What came of it" },
+  { id: "stack", label: "Built with" },
+];
+const WITH_MODEL: RailItem[] = [{ id: "try", label: "Try the model" }, ...SECTIONS];
 
 const KIND_LABEL: Record<ProjectEntry["kind"], string> = {
   ml: "Machine learning",
@@ -136,6 +148,9 @@ function CaseStudyPage() {
           </header>
 
           <div className="case-body">
+            <SectionRail
+              items={p.slug === "customer-churn-intelligence-system" ? WITH_MODEL : SECTIONS}
+            />
             <div className="case-links" aria-label="Project links">
               {p.slug === "customer-churn-intelligence-system" && (
                 <a className="btn-ink primary" href="#try">
@@ -199,15 +214,15 @@ function CaseStudyPage() {
             <Screens title={p.title} shots={p.images ?? []} />
 
             <div className="prose">
-              <h2>The problem</h2>
+              <h2 id="problem">The problem</h2>
               <p>{cs.problem}</p>
-              <h2>What had to hold</h2>
+              <h2 id="constraints">What had to hold</h2>
               <ul>
                 {cs.constraints.map((t) => (
                   <li key={t}>{t}</li>
                 ))}
               </ul>
-              <h2>What I built</h2>
+              <h2 id="built">What I built</h2>
               <ul>
                 {cs.built.map((t) => (
                   <li key={t}>{t}</li>
@@ -221,7 +236,7 @@ function CaseStudyPage() {
                   </figcaption>
                 </figure>
               )}
-              <h2>Decisions</h2>
+              <h2 id="decisions">Decisions</h2>
               <ul className="case-decisions">
                 {cs.tradeoffs.map((t) => (
                   <li key={t.choice}>
@@ -230,13 +245,13 @@ function CaseStudyPage() {
                   </li>
                 ))}
               </ul>
-              <h2>What came of it</h2>
+              <h2 id="outcome">What came of it</h2>
               <ul>
                 {cs.outcome.map((t) => (
                   <li key={t}>{t}</li>
                 ))}
               </ul>
-              <h2>Built with</h2>
+              <h2 id="stack">Built with</h2>
               <ul className="chips">
                 {cs.stack.map((t) => (
                   <li key={t}>{t}</li>
