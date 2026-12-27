@@ -1,12 +1,12 @@
 /* The field journal (V108): a cloth-bound book on a dark desk under one lamp. */
 .jr-page {
-  --paper-hi: oklch(0.945 0.012 95);
-  --paper-lo: oklch(0.905 0.018 92);
-  --ink: oklch(0.27 0.025 160);
-  --ink-dim: oklch(0.43 0.02 160);
+  --paper-hi: oklch(0.955 0.006 240);
+  --paper-lo: oklch(0.91 0.012 245);
+  --ink: oklch(0.26 0.04 255);
+  --ink-dim: oklch(0.43 0.035 255);
   overflow: clip;
   background:
-    radial-gradient(70% 62% at 50% 34%, oklch(0.31 0.035 165), transparent 100%), var(--night);
+    radial-gradient(70% 62% at 50% 34%, oklch(0.29 0.06 250), transparent 100%), var(--night);
 }
 .jr {
   max-width: 1360px;
@@ -59,8 +59,8 @@
   border-radius: 3px;
   background: repeating-linear-gradient(
     90deg,
-    oklch(0.83 0.02 92) 0 1px,
-    oklch(0.7 0.02 92) 1px 2px
+    oklch(0.84 0.012 245) 0 1px,
+    oklch(0.7 0.02 250) 1px 2px
   );
   box-shadow: 0 26px 50px rgb(0 0 0 / 0.55);
 }
@@ -78,10 +78,10 @@
   opacity: calc(var(--lift, 0) * 0.62);
 }
 .jr-right .jr-shade {
-  background: linear-gradient(90deg, rgb(10 14 10 / 0.75), rgb(10 14 10 / 0.1) 70%, transparent);
+  background: linear-gradient(90deg, rgb(8 12 22 / 0.75), rgb(8 12 22 / 0.1) 70%, transparent);
 }
 .jr-left .jr-shade {
-  background: linear-gradient(270deg, rgb(10 14 10 / 0.75), rgb(10 14 10 / 0.1) 70%, transparent);
+  background: linear-gradient(270deg, rgb(8 12 22 / 0.75), rgb(8 12 22 / 0.1) 70%, transparent);
 }
 
 /* The turning leaf. */
@@ -118,8 +118,8 @@
   inset: 0;
   background: linear-gradient(
     90deg,
-    rgb(13 19 14 / var(--dim-a, 0)),
-    rgb(13 19 14 / var(--dim-b, 0))
+    rgb(10 16 28 / var(--dim-a, 0)),
+    rgb(10 16 28 / var(--dim-b, 0))
   );
 }
 .leaf-back::after {
@@ -150,8 +150,8 @@
   opacity: 0;
   pointer-events: none;
   box-shadow:
-    0 0 0 5px oklch(0.62 0.07 85),
-    0 0 0 6.5px oklch(0.36 0.05 80),
+    0 0 0 5px oklch(0.7 0.04 245),
+    0 0 0 6.5px oklch(0.38 0.04 250),
     0 18px 34px rgb(0 0 0 / 0.5);
   transition: opacity 0.25s ease;
 }
@@ -208,7 +208,7 @@
   color: var(--text-dim);
   font: 400 15px var(--serif);
   text-decoration: underline;
-  text-decoration-color: var(--firefly);
+  text-decoration-color: var(--accent);
   text-underline-offset: 4px;
   cursor: pointer;
 }
@@ -270,14 +270,14 @@
 /* The dip into the spine. */
 .jr-book[data-wide="true"] .jr-right > .jp::after,
 .jr-book[data-wide="true"] .leaf-face:not(.leaf-back) .jp::after {
-  background: linear-gradient(90deg, rgb(20 24 16 / 0.42), rgb(20 24 16 / 0.1) 5%, transparent 15%);
+  background: linear-gradient(90deg, rgb(14 20 34 / 0.42), rgb(14 20 34 / 0.1) 5%, transparent 15%);
 }
 .jr-book[data-wide="true"] .jr-left > .jp::after,
 .jr-book[data-wide="true"] .leaf-back .jp::after {
   background: linear-gradient(
     270deg,
-    rgb(20 24 16 / 0.42),
-    rgb(20 24 16 / 0.1) 5%,
+    rgb(14 20 34 / 0.42),
+    rgb(14 20 34 / 0.1) 5%,
     transparent 15%
   );
 }
@@ -303,7 +303,7 @@
 .jp a {
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: oklch(0.62 0.13 128);
+  text-decoration-color: oklch(0.58 0.15 245);
   text-decoration-thickness: 0.4cqw;
   text-underline-offset: 1cqw;
 }
@@ -376,8 +376,8 @@
       rgb(255 255 255 / 0.07) 6%,
       transparent 9%
     ),
-    radial-gradient(110% 80% at 45% 22%, oklch(0.36 0.05 165), oklch(0.22 0.04 165));
-  color: oklch(0.93 0.03 95);
+    radial-gradient(110% 80% at 45% 22%, oklch(0.36 0.09 252), oklch(0.2 0.06 255));
+  color: oklch(0.95 0.015 240);
   text-align: center;
 }
 .page-back .jp-cloth {
@@ -386,7 +386,6 @@
 .jp-crest {
   width: 62cqw;
   height: auto;
-  mask: radial-gradient(closest-side, #000 86%, transparent 100%);
 }
 .jp .jp-cover-title {
   margin-top: 7cqw;
@@ -394,7 +393,7 @@
 }
 .jp .jp-cover-by {
   font-size: 4.6cqw;
-  color: oklch(0.86 0.03 110);
+  color: oklch(0.84 0.05 240);
 }
 .jp-owner {
   height: 100%;
@@ -435,7 +434,7 @@
 }
 .jp-contents a:hover span {
   text-decoration: underline;
-  text-decoration-color: oklch(0.62 0.13 128);
+  text-decoration-color: oklch(0.58 0.15 245);
   text-underline-offset: 1cqw;
 }
 .jp .jp-small {
@@ -489,14 +488,14 @@
 .jp-facts {
   margin-top: 5cqw;
   margin-bottom: 0;
-  border-top: 1px solid oklch(0.27 0.025 160 / 0.35);
+  border-top: 1px solid oklch(0.26 0.04 255 / 0.35);
 }
 .jp-facts div {
   display: flex;
   justify-content: space-between;
   gap: 4cqw;
   padding: 1.5cqw 0;
-  border-bottom: 1px solid oklch(0.27 0.025 160 / 0.18);
+  border-bottom: 1px solid oklch(0.26 0.04 255 / 0.18);
   font: 400 3.9cqw/1.35 var(--serif);
 }
 .jp-facts dt {
@@ -510,7 +509,7 @@
   display: grid;
   gap: 0.3cqw;
   padding: 1.7cqw 0;
-  border-top: 1px solid oklch(0.27 0.025 160 / 0.2);
+  border-top: 1px solid oklch(0.26 0.04 255 / 0.2);
   font: 400 4.4cqw/1.25 var(--serif);
 }
 .jp-more span {
