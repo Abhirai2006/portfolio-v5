@@ -19,9 +19,9 @@ const STEPS: { view: SwarmView; name: string }[] = [
   { view: "score", name: "By risk score" },
   { view: "truth", name: "Who really left" },
 ];
-const LEFT = "#d3ea62";
-const STAYED = "#7fa6e6";
-const PLAIN = "#d9d2c4";
+const LEFT = "#5cb8ff";
+const STAYED = "#4a63c8";
+const PLAIN = "#c9d4e4";
 const MOVE = 1500;
 const n = (v: number) => v.toLocaleString("en-US");
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -146,7 +146,7 @@ export function Swarm({ rows, line, onPick }: Props) {
             else ctx.fill();
           };
           pen(PLAIN, (hollow ? 0.62 : 0.85) * (1 - lit));
-          pen(left ? LEFT : STAYED, (left ? 1 : hollow ? 0.78 : 0.9) * lit);
+          pen(left ? LEFT : STAYED, (left ? 1 : hollow ? 0.9 : 1) * lit);
         }
       ctx.globalAlpha = 1;
       if (mark.current !== null) {
