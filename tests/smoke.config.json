@@ -101,6 +101,17 @@
       ]
     },
     {
+      "path": "/journal",
+      "settleMs": 1200,
+      "mustContain": [
+        "Field journal",
+        "Abhishek Rai A",
+        "The Mariana Trench",
+        "Mount Everest",
+        "Write to me"
+      ]
+    },
+    {
       "path": "/resume",
       "mustContain": [
         "Abhishek Rai A",
