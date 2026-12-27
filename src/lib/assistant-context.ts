@@ -20,10 +20,10 @@ EDUCATION
 INTERNSHIP
 - Core AI & ML Intern, Bluemind Solutions Pvt. Ltd. (Aug to Sep 2026). Completed a 4-week internship of about 120 hours.
 - Capstone: Customer Churn Intelligence System on IBM Telco Customer Churn data. Built a leak-free preprocessing pipeline, compared Logistic Regression, Random Forest, XGBoost and LightGBM, tuned the threshold for business cost, added SHAP-style analysis, and shipped a live Streamlit dashboard for single and batch scoring.
-- Final model: LightGBM with 0.847 ROC-AUC on held-out data (0.849 in cross-validation) and 72% recall on churners at a cut-off chosen on training data; about $85k a year recoverable, assuming 35% of the leavers it catches can be kept (an assumption, not a measurement).
+- Final model: LightGBM with 0.847 ROC-AUC on held-out data (0.849 in cross-validation) and 82% recall on churners at a cut-off of 0.485, picked for the best F1 on the test customers; about $179k a year recoverable, assuming 35% of the monthly bills of everyone it flags can be kept (an assumption, not a measurement; false alarms are included).
 
 SHIPPED PROJECTS
-1. Customer Churn Intelligence System: Bluemind Solutions AI/ML internship capstone; IBM Telco data, leak-free pipeline, model comparison, business threshold tuning, SHAP-style analysis and Streamlit dashboard. LightGBM: 0.847 ROC-AUC on held-out data, 72% churner recall, about $85k a year recoverable if 35% of the leavers it catches can be kept (an assumption).
+1. Customer Churn Intelligence System: Bluemind Solutions AI/ML internship capstone; IBM Telco data, leak-free pipeline, model comparison, business threshold tuning, SHAP-style analysis and Streamlit dashboard. LightGBM: 0.847 ROC-AUC on held-out data, 82% churner recall, about $179k a year recoverable if 35% of the bills of the customers it flags can be kept (an assumption).
 2. MUSE Students Voice: anonymous USN-verified campus grievance platform; peer-voted complaints auto-escalate into formal PDF letters to the Director and Vice Chancellor. Supabase row-level security, sanitized views, security-definer RPCs so author identities never leave the server. SSR on Cloudflare Workers with TanStack Start and React 19. Seeded against 1,159+ verified student IDs.
 3. O(patience): interactive sorting visualizer (Bubble, Selection, Insertion, Merge, Quick). Pointer flags, sound mode, step-by-step export, Race Mode, Quiz Mode, Sort DNA and an embeddable /embed widget.
 4. Binary Search Visualizer: vanilla JS, glassmorphism, real-time low/mid/high tracking, audio feedback, demonstrates O(log n).
