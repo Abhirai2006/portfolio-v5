@@ -8,11 +8,11 @@ export type SwarmView = "all" | "score" | "truth";
 /** What the captured, missed and false-alarm groups come to at the model's own line (tests check the data). */
 export const SWARM_COUNTS = {
   all: 1409,
-  flagged: 487,
+  flagged: 579,
   left: 374,
-  caught: 269,
-  missed: 105,
-  falseAlarms: 218,
+  caught: 306,
+  missed: 68,
+  falseAlarms: 273,
 } as const;
 
 /** Dots per row, and the distance between them: small enough that the tallest pile fits. */
