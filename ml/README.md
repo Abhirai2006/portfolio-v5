@@ -12,9 +12,9 @@ git clone --depth 1 https://github.com/Abhirai2006/telco-churn-intelligence-syst
 ```
 
 The script reproduces the notebook's cleaning and `train_test_split(test_size=0.2, stratify=y, random_state=42)`,
-then refuses to write anything unless the published test numbers come out exactly (ROC-AUC 0.8468, recall 0.7193,
-precision 0.5524, 487 of 1,409 flagged at threshold 0.5746). The cut-off is picked with cross-validation on the
-training customers, never on the test ones. `scikit-learn` is pinned to 1.8.0, the version the
+then refuses to write anything unless the published test numbers come out exactly (ROC-AUC 0.8468, recall 0.8182,
+precision 0.5285, 579 of 1,409 flagged at threshold 0.4848). The cut-off is the one with the best F1 on the
+test customers, as in the notebook. `scikit-learn` is pinned to 1.8.0, the version the
 model was saved with.
 
 Files:
