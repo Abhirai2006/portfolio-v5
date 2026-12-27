@@ -10,7 +10,7 @@
 }
 /* Glass buttons (V103), one recipe for every button on the site: clear and blurred, a bright upper edge, a
    soft light that follows the pointer (glassLight in src/lib/glass.ts sets --gx and --gy), a shine that
-   passes once on hover, and a small press. The blue-green and warm tints come from what lies behind. */
+   passes once on hover, and a small press. The tints come from what lies behind. */
 html .qb,
 html .quickbar .worlds-btn,
 html .btn-ink,
@@ -104,7 +104,7 @@ html .worlds-btn {
   background: radial-gradient(
     84px circle at var(--gx, 50%) var(--gy, 0%),
     rgb(255 255 255 / 1),
-    rgb(255 252 235 / 0.55) 45%,
+    rgb(225 242 255 / 0.55) 45%,
     rgb(255 255 255 / 0) 100%
   );
   mask:
@@ -140,24 +140,24 @@ html .worlds-btn {
   translate: -110% 0;
 }
 
-/* The main one of a group is green glass: lit through, with dark words. */
+/* The main one of a group is blue glass: lit through, with dark words. */
 html body :is(.btn-ink.primary, .finale .btn-ink.primary, .brief a.brief-main) {
-  --edge: rgb(240 255 170 / 0.75);
-  --glass: rgb(207 232 84 / 0.94);
+  --edge: rgb(190 228 255 / 0.8);
+  --glass: rgb(52 163 255 / 0.92);
   --glow: 0.6;
-  color: #141c08 !important;
+  color: #04101f !important;
 }
 /* In a list of choices the chosen one is lit. */
 html body .filters button[aria-pressed="true"] {
-  --glass: rgb(240 242 236 / 0.9);
-  color: #0a0f14;
+  --glass: rgb(170 218 255 / 0.92);
+  color: #04101f;
 }
 html .filters button {
   padding: 7px 14px;
 }
 html .brief .brief-x {
   padding: 9px 18px;
-  color: #eef3e6;
+  color: #eaf1fa;
 }
 html .filters select {
   border-radius: 999px;
