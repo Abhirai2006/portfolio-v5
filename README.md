@@ -25,7 +25,7 @@ It begins at the Big Bang, lands on Earth, and lets you pick a world to walk thr
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Studies**      | B.E. in Artificial Intelligence and Machine Learning, Mysore University School of Engineering, 2024–2028. GPA 9.44 out of 10                                                                                                                                                                |
 | **Internship**   | Core AI & ML intern, Bluemind Solutions, August to September 2026                                                                                                                                                                                                                           |
-| **Main ML work** | [Customer Churn Intelligence System](https://github.com/Abhirai2006/telco-churn-intelligence-system): LightGBM, 0.847 ROC-AUC on held-out data, catches 72% of the customers who leave. [Try it](https://portfoli0.abhirai2006.workers.dev/projects/customer-churn-intelligence-system#try) |
+| **Main ML work** | [Customer Churn Intelligence System](https://github.com/Abhirai2006/telco-churn-intelligence-system): LightGBM, 0.847 ROC-AUC on held-out data, catches 82% of the customers who leave. [Try it](https://portfoli0.abhirai2006.workers.dev/projects/customer-churn-intelligence-system#try) |
 
 In a hurry? Every world on the site has an **In 30 seconds** button.
 
