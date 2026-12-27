@@ -10,24 +10,23 @@ const rows = testRows(testSet as never).map((r) => ({
   p: r.p,
   monthly: r.x.MonthlyCharges,
 }));
-const THRESHOLD = 0.5745893097880257;
+const THRESHOLD = 0.48477971204830717;
 
-test("at the published threshold: 487 flagged, recall 0.7193, precision 0.5524", () => {
+test("at the published threshold: 579 flagged, recall 0.8182, precision 0.5285", () => {
   const m = metricsAt(rows, THRESHOLD);
-  expect(m.flagged).toBe(487);
-  expect(m.tp + m.fp).toBe(487);
+  expect(m.flagged).toBe(579);
+  expect(m.tp + m.fp).toBe(579);
   expect(m.tp + m.fp + m.fn + m.tn).toBe(1409);
-  expect(m.recall.toFixed(4)).toBe("0.7193");
-  expect(m.precision.toFixed(4)).toBe("0.5524");
-  expect(m.alertsPer100).toBeCloseTo((487 / 1409) * 100, 6);
+  expect(m.recall.toFixed(4)).toBe("0.8182");
+  expect(m.precision.toFixed(4)).toBe("0.5285");
+  expect(m.alertsPer100).toBeCloseTo((579 / 1409) * 100, 6);
 });
 
-test("money counts only flagged customers who really were leaving", () => {
+test("money counts everyone flagged, as the capstone notebook does", () => {
   const m = metricsAt(rows, THRESHOLD);
-  const expected = rows
-    .filter((r) => r.p >= THRESHOLD && r.y === 1)
-    .reduce((s, r) => s + r.monthly, 0);
+  const expected = rows.filter((r) => r.p >= THRESHOLD).reduce((s, r) => s + r.monthly, 0);
   expect(m.monthlyAtRisk).toBeCloseTo(expected, 6);
+  expect(Math.round(m.monthlyAtRisk)).toBe(42724);
   expect(m.recoverableMonthly).toBeCloseTo(expected * 0.35, 6);
 });
 
