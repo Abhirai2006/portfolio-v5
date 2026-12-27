@@ -15,6 +15,7 @@ import { Route as AnimeRouteImport } from './routes/anime'
 import { Route as CosmosRouteImport } from './routes/cosmos'
 import { Route as CreditsRouteImport } from './routes/credits'
 import { Route as EverestRouteImport } from './routes/everest'
+import { Route as JournalRouteImport } from './routes/journal'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as MarianaRouteImport } from './routes/mariana'
 import { Route as ReefRouteImport } from './routes/reef'
@@ -55,6 +56,11 @@ const CreditsRoute = CreditsRouteImport.update({
 const EverestRoute = EverestRouteImport.update({
   id: '/everest',
   path: '/everest',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JournalRoute = JournalRouteImport.update({
+  id: '/journal',
+  path: '/journal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
@@ -120,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/cosmos': typeof CosmosRoute
   '/credits': typeof CreditsRoute
   '/everest': typeof EverestRoute
+  '/journal': typeof JournalRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mariana': typeof MarianaRoute
   '/reef': typeof ReefRoute
@@ -139,6 +146,7 @@ export interface FileRoutesByTo {
   '/cosmos': typeof CosmosRoute
   '/credits': typeof CreditsRoute
   '/everest': typeof EverestRoute
+  '/journal': typeof JournalRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mariana': typeof MarianaRoute
   '/reef': typeof ReefRoute
@@ -159,6 +167,7 @@ export interface FileRoutesById {
   '/cosmos': typeof CosmosRoute
   '/credits': typeof CreditsRoute
   '/everest': typeof EverestRoute
+  '/journal': typeof JournalRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mariana': typeof MarianaRoute
   '/reef': typeof ReefRoute
@@ -180,6 +189,7 @@ export interface FileRouteTypes {
     | '/cosmos'
     | '/credits'
     | '/everest'
+    | '/journal'
     | '/llms.txt'
     | '/mariana'
     | '/reef'
@@ -199,6 +209,7 @@ export interface FileRouteTypes {
     | '/cosmos'
     | '/credits'
     | '/everest'
+    | '/journal'
     | '/llms.txt'
     | '/mariana'
     | '/reef'
@@ -218,6 +229,7 @@ export interface FileRouteTypes {
     | '/cosmos'
     | '/credits'
     | '/everest'
+    | '/journal'
     | '/llms.txt'
     | '/mariana'
     | '/reef'
@@ -238,6 +250,7 @@ export interface RootRouteChildren {
   CosmosRoute: typeof CosmosRoute
   CreditsRoute: typeof CreditsRoute
   EverestRoute: typeof EverestRoute
+  JournalRoute: typeof JournalRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   MarianaRoute: typeof MarianaRoute
   ReefRoute: typeof ReefRoute
@@ -293,6 +306,13 @@ declare module '@tanstack/react-router' {
       path: '/everest'
       fullPath: '/everest'
       preLoaderRoute: typeof EverestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/journal': {
+      id: '/journal'
+      path: '/journal'
+      fullPath: '/journal'
+      preLoaderRoute: typeof JournalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/llms.txt': {
@@ -382,6 +402,7 @@ const rootRouteChildren: RootRouteChildren = {
   CosmosRoute: CosmosRoute,
   CreditsRoute: CreditsRoute,
   EverestRoute: EverestRoute,
+  JournalRoute: JournalRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   MarianaRoute: MarianaRoute,
   ReefRoute: ReefRoute,
