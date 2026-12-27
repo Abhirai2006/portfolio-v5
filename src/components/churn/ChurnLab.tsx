@@ -2,13 +2,14 @@
  * The capstone's model, running in the visitor's own browser (V93). The trees come from the Python model
  * (ml/export_churn.py) and are checked against it in tests/churn-model.test.ts. Nothing is sent anywhere.
  */
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import modelJson from "@/data/churn/model.json";
 import testSet from "@/data/churn/test-set.json";
 import { testRows } from "@/lib/churn/data";
 import { change, describe, firstCustomer, label, likeThese, months } from "@/lib/churn/lab";
 import { metricsAt } from "@/lib/churn/metrics";
 import { explain, predictProba } from "@/lib/churn/model";
+import { Swarm } from "./Swarm";
 import type { Column, Customer, ModelJson, TestSetJson } from "@/lib/churn/types";
 
 const MODEL = modelJson as unknown as ModelJson;
@@ -68,10 +69,20 @@ export default function ChurnLab() {
   const team = useMemo(() => metricsAt(SCORED, line), [line]);
 
   const set = (col: Column, v: string | number) => setC((was) => change(was, col, v));
-  const another = () => {
-    const next = (at + 1 + Math.floor(Math.random() * (ROWS.length - 1))) % ROWS.length;
+  const show = (next: number) => {
     setAt(next);
     setC(ROWS[next].x);
+  };
+  const another = () =>
+    show((at + 1 + Math.floor(Math.random() * (ROWS.length - 1))) % ROWS.length);
+  const one = useRef<HTMLHeadingElement>(null);
+  // A dot from the swarm: put that customer in the form and go there.
+  const open = (next: number) => {
+    show(next);
+    one.current?.focus({ preventScroll: true });
+    one.current?.scrollIntoView({
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
   };
   const pick = (col: Column) => {
     const options = optionsFor(col, c);
@@ -96,6 +107,11 @@ export default function ChurnLab() {
 
   return (
     <div className="lab">
+      <Swarm rows={ROWS} line={LINE} onPick={open} />
+      <h3 id="one-customer" ref={one} tabIndex={-1}>
+        Now try one customer
+      </h3>
+      <p>Change their details and watch the score move.</p>
       <div className="lab-two">
         <form className="lab-form" onSubmit={(e) => e.preventDefault()}>
           <div className="lab-field">
