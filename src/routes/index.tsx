@@ -5,6 +5,7 @@ import { SITE } from "@/lib/site";
 import portrait from "@/assets/abhishek-portrait.jpg.asset.json";
 import ogCover from "@/assets/og-cover.jpg.asset.json";
 import { CosmosExperience } from "@/components/cosmos/CosmosExperience";
+import { StillWorlds } from "@/components/still/StillWorlds";
 import { SlimFooter } from "@/components/site/Chrome";
 
 // The opening (V34): from the Big Bang to Earth, where you choose a world. The forest is at /amazon.
@@ -50,6 +51,7 @@ function Home() {
       </a>
       <QuickBar place="home" />
       <CosmosExperience />
+      <StillWorlds />
       <SlimFooter />
     </main>
   );
