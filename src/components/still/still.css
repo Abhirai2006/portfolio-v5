@@ -1,0 +1,229 @@
+/* The light version (V102): each chapter is one full screen, a photograph of the world with the words where
+   the 3D version has them: on the left of a wide screen, over the lower half of a tall one. */
+.forest-static.still {
+  max-width: none;
+  padding: 0;
+}
+.still-shot {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+}
+.still-shot img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.still-shot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    rgb(3 7 10 / 0.72),
+    rgb(3 7 10 / 0.44) 36%,
+    rgb(3 7 10 / 0) 64%
+  );
+}
+.still-words {
+  max-width: 500px;
+  margin-left: clamp(16px, 7vw, 120px);
+  padding: 96px 0;
+  color: #fffdf5;
+  text-shadow:
+    0 1px 12px rgb(0 0 0 / 0.7),
+    0 0 2px rgb(0 0 0 / 0.5);
+}
+.still-words p {
+  margin: 0 0 10px;
+  font: 400 clamp(16px, 1.5vw, 20px) / 1.5 var(--ui);
+}
+.still-words b {
+  font-weight: 600;
+}
+.still-words .ch-kicker {
+  margin: 0 0 8px;
+  font: 500 12px/1.4 var(--ui);
+  color: #f4eedd;
+}
+.still-words h2 {
+  margin: 0 0 18px;
+  font: 400 clamp(48px, 6vw, 88px) / 1.05 var(--script-a);
+}
+@media (min-aspect-ratio: 4/5) {
+  /* One line each, so the picture stays clear. */
+  .still-words h2,
+  .still-open .fs-title {
+    white-space: nowrap;
+  }
+  .still-open .fs-title {
+    font-size: clamp(48px, 7vw, 112px);
+  }
+  .still-open .still-words {
+    padding-bottom: 32px;
+  }
+}
+.forest-static .still-words a {
+  color: #fffdf5;
+}
+.still-words .still-tag {
+  margin: 22px 0 0;
+  font-size: 14px;
+  color: rgb(255 255 255 / 0.82);
+}
+/* The title sits low, over the picture, as it does in the 3D opening. */
+.still-open {
+  align-items: end;
+  text-align: center;
+}
+.still-open::before {
+  background: linear-gradient(
+    0deg,
+    rgb(3 7 10 / 0.86),
+    rgb(3 7 10 / 0.42) 45%,
+    rgb(3 7 10 / 0) 78%
+  );
+}
+.still-open .still-words {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 96px 20px 48px;
+}
+.still-end {
+  align-items: end;
+}
+.light-note {
+  font: 400 15px/1.55 var(--ui);
+}
+.still-words .light-note {
+  max-width: 560px;
+  margin: 22px auto 0;
+  font-size: 15px;
+  color: rgb(255 255 255 / 0.88);
+}
+@media (max-aspect-ratio: 4/5) {
+  .still-shot {
+    align-items: end;
+  }
+  .still-shot::before {
+    background: linear-gradient(
+      0deg,
+      rgb(3 7 10 / 0.84),
+      rgb(3 7 10 / 0.6) 44%,
+      rgb(3 7 10 / 0) 68%
+    );
+  }
+  .still-words {
+    margin: 0;
+    padding: 46svh 18px 44px;
+  }
+  .still-words h2 {
+    font-size: clamp(46px, 13vw, 84px);
+  }
+  .still-open .still-words {
+    padding-bottom: 32px;
+  }
+}
+
+@media (min-aspect-ratio: 4/5) and (max-height: 520px) {
+  /* A phone held sideways: the words reach further across. */
+  .still-shot:not(.still-open)::before {
+    background: linear-gradient(
+      90deg,
+      rgb(3 7 10 / 0.76),
+      rgb(3 7 10 / 0.6) 56%,
+      rgb(3 7 10 / 0) 88%
+    );
+  }
+}
+/* The last picture has few words: let it shine. */
+.still-shot.still-end::before {
+  background: linear-gradient(0deg, rgb(3 7 10 / 0.72), rgb(3 7 10 / 0) 34%);
+}
+
+/* While the 3D runs the pictures are not fetched at all. */
+.forest-on .forest-static picture,
+.forest-on .forest-static img {
+  display: none;
+}
+
+/* ---- the home page */
+html:not(.cosmos-on) .cosmos:not([data-on="1"]) .cz-sub {
+  color: #f4f1ea;
+  text-shadow:
+    0 0 10px #000,
+    0 0 3px #000;
+}
+html:not(.cosmos-on) .cosmos:not([data-on="1"]) .cz-sticky {
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.66), rgb(0 0 0 / 0.6) 40%, rgb(0 0 0 / 0) 58%),
+    #000 url("/media/still/galaxy-tall.webp") center / cover;
+}
+@media (min-aspect-ratio: 4/5) {
+  html:not(.cosmos-on) .cosmos:not([data-on="1"]) .cz-sticky {
+    background-image:
+      linear-gradient(180deg, rgb(0 0 0 / 0.66), rgb(0 0 0 / 0.6) 40%, rgb(0 0 0 / 0) 58%),
+      url("/media/still/galaxy-wide.webp");
+  }
+}
+.cosmos[data-on="1"] ~ .still-worlds,
+.cosmos-on .still-worlds {
+  display: none;
+}
+.still-worlds {
+  padding: 40px clamp(16px, 5vw, 80px) 72px;
+  background: #000;
+  color: #f4f1ea;
+}
+.still-worlds .light-note {
+  max-width: 640px;
+  margin: 0 auto 32px;
+  text-align: center;
+}
+.still-worlds .light-note a {
+  color: inherit;
+}
+.still-worlds ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.still-worlds li a {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+.still-worlds li img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.still-worlds li span {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 56px 20px 16px;
+  font: 400 clamp(26px, 3vw, 36px) / 1.1 var(--script-b);
+  color: #fffdf5;
+  background: linear-gradient(0deg, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0));
+}
+.still-worlds li a:focus-visible {
+  outline: 2px solid #fffdf5;
+  outline-offset: 3px;
+}
+.light-note a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
