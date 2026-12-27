@@ -1,5 +1,6 @@
 /** "Try the model" on the churn case study: the words are server-rendered, the model loads as it nears. */
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { SWARM_COUNTS } from "@/lib/churn/swarm";
 
 const ChurnLab = lazy(() => import("./ChurnLab"));
 
@@ -32,11 +33,15 @@ export function TryModel() {
     <section id="try" ref={box} className="try" aria-labelledby="try-h">
       <h2 id="try-h">Try the model</h2>
       <p>
-        This is the capstone&apos;s own LightGBM model, running in your browser. Change a
-        customer&apos;s details and watch the score move. Nothing you do here is sent anywhere.
+        This is the capstone&apos;s own LightGBM model, running in your browser. Nothing you do here
+        is sent anywhere.
       </p>
       <noscript>
-        <p>The model needs JavaScript to run. The results below don&apos;t.</p>
+        <p>
+          The model needs JavaScript to run. On the {SWARM_COUNTS.all.toLocaleString("en-US")} test
+          customers it caught {SWARM_COUNTS.caught} of the {SWARM_COUNTS.left} who left, and raised{" "}
+          {SWARM_COUNTS.falseAlarms} false alarms.
+        </p>
       </noscript>
       <div className="try-room">
         {near && (
