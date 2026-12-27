@@ -38,7 +38,7 @@
 .rail::after {
   bottom: auto;
   height: max(0px, calc(var(--y, 16px) - 26px));
-  background: var(--firefly);
+  background: var(--accent);
 }
 .rail ol {
   list-style: none;
@@ -83,7 +83,7 @@
 .rail-bar i {
   position: absolute;
   inset: 0;
-  background: var(--firefly);
+  background: var(--accent);
   transform: scaleX(var(--go, 0));
   transform-origin: left;
 }
