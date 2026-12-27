@@ -131,6 +131,7 @@ export function Footer() {
         <nav className="footer-links" aria-label="Footer">
           <Link to="/">Home</Link>
           <Link to="/resume">Résumé</Link>
+          <Link to="/journal">Field journal</Link>
           <Link to="/anime">Anime shelf</Link>
           <Link to="/reviews">Reviews</Link>
           <Link to="/credits">Credits</Link>
@@ -166,6 +167,7 @@ export function PageNav() {
       <nav aria-label="Main">
         <Link to="/amazon">Story</Link>
         <Link to="/resume">Résumé</Link>
+        <Link to="/journal">Journal</Link>
         <Link to="/anime">Anime</Link>
         <Link to="/reviews">Reviews</Link>
         <a href="/#contact">Contact</a>
@@ -184,6 +186,7 @@ export function SlimFooter() {
       <Crest size={112} className="slim-crest" />
       <nav className="slim-links" aria-label="Footer">
         <Link to="/resume">Résumé</Link>
+        <Link to="/journal">Field journal</Link>
         <Link to="/anime">Anime shelf</Link>
         <Link to="/reviews">Reviews</Link>
         <Link to="/credits">Credits</Link>
