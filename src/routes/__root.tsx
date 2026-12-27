@@ -8,9 +8,11 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import "../glass.css";
+import { glassLight } from "@/lib/glass";
 import ogCover from "@/assets/og-cover.jpg.asset.json";
 import { SITE } from "@/lib/site";
 
@@ -139,6 +141,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(glassLight, []);
 
   return (
     <QueryClientProvider client={queryClient}>
