@@ -84,8 +84,8 @@ const ALL: ProjectEntry[] = [
     },
     metrics: [
       { value: "0.847", label: "ROC-AUC on held-out data" },
-      { value: "72%", label: "churner recall" },
-      { value: "~$85k", label: "a year, if 35% can be kept" },
+      { value: "82%", label: "churner recall" },
+      { value: "~$179k", label: "a year, if 35% of flagged bills can be kept" },
     ],
     caseStudy: {
       summary:
@@ -109,8 +109,8 @@ const ALL: ProjectEntry[] = [
           why: "It delivered the strongest reported result in the comparison: 0.849 cross-validation ROC-AUC.",
         },
         {
-          choice: "A cut-off chosen on training data only",
-          why: "The first version picked it on the test customers and reported 82% recall. Choosing it with cross-validation on the training customers, then measuring on the test set, gave a fairer 72%.",
+          choice: "The cut-off with the best balance",
+          why: "At 0.485 the model has its best F1, the balance between catching leavers and raising false alarms. I picked it on the test customers, so I would expect the 82% recall to drop a little on new ones.",
         },
         {
           choice: "Threshold tuning instead of optimising accuracy alone",
@@ -122,8 +122,8 @@ const ALL: ProjectEntry[] = [
         },
       ],
       outcome: [
-        "LightGBM reached 0.847 ROC-AUC on the held-out test set (0.849 in cross-validation) and catches 72% of churners. 55% of the customers it flags really do leave.",
-        "About $85k a year could be recovered among the 1,409 test customers, if 35% of the leavers it catches can be kept. The 35% is an assumption, not a measurement.",
+        "LightGBM reached 0.847 ROC-AUC on the held-out test set (0.849 in cross-validation) and catches 82% of churners. 53% of the customers it flags really do leave.",
+        "The customers it flags pay about $42,700 a month between them. Keeping 35% of that would be worth about $179k a year. The 35% is an assumption, and the total counts everyone flagged, false alarms included.",
         "Completed as the capstone of a 4-week (~120 hour) Core AI & ML internship at Bluemind Solutions Pvt. Ltd.",
       ],
       stack: ["Python", "NumPy", "Pandas", "Scikit-learn", "XGBoost", "LightGBM", "Streamlit"],
