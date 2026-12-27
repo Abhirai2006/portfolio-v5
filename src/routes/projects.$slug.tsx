@@ -132,7 +132,7 @@ function CaseStudyPage() {
   const prev = PROJECTS[i - 1];
   const next = PROJECTS[i + 1];
   return (
-    <div className={`page case scene-${scene?.tone ?? "amazon"}`}>
+    <div className="page case">
       <PageNav />
       <main>
         <article>
