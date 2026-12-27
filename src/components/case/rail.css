@@ -1,0 +1,113 @@
+/* The paper plane beside a case study (V105). */
+.case-body [id] {
+  scroll-margin-top: calc(var(--nav-h, 60px) + 28px);
+}
+.rail,
+.rail-bar {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.45s ease,
+    visibility 0s linear 0.45s;
+}
+.rail[data-show="true"],
+.rail-bar[data-show="true"] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.45s ease;
+}
+.rail {
+  position: fixed;
+  left: calc(50% - 490px - 196px);
+  top: 50%;
+  z-index: 6;
+  width: 176px;
+  translate: 0 -50%;
+}
+/* The line, bright as far as the plane has flown. */
+.rail::before,
+.rail::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 16px;
+  bottom: 16px;
+  width: 1px;
+  background: var(--rule-strong);
+}
+.rail::after {
+  bottom: auto;
+  height: max(0px, calc(var(--y, 16px) - 26px));
+  background: var(--firefly);
+}
+.rail ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rail a {
+  display: block;
+  padding: 8px 0 8px 36px;
+  font: 400 12.5px/1.35 var(--mono);
+  color: var(--text-dim) !important;
+  text-decoration: none !important;
+  opacity: 0.72;
+  transition: opacity 0.3s ease;
+}
+.rail a:hover,
+.rail a[aria-current] {
+  color: var(--text) !important;
+  opacity: 1;
+}
+.rail-plane {
+  position: absolute;
+  left: -1px;
+  top: -13px;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  transform: translate(var(--x, 0), var(--y, 16px)) rotate(var(--turn, 0deg));
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.5));
+  pointer-events: none;
+}
+.rail-bar {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 58px;
+  z-index: 11;
+  height: 1px;
+  pointer-events: none;
+}
+.rail-bar i {
+  position: absolute;
+  inset: 0;
+  background: var(--firefly);
+  transform: scaleX(var(--go, 0));
+  transform-origin: left;
+}
+.rail-bar span {
+  position: absolute;
+  top: -11px;
+  left: calc(4px + var(--go, 0) * (100% - 32px));
+  width: 24px;
+  height: 24px;
+  transform: rotate(var(--turn, 0deg));
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.6));
+}
+@media (max-width: 1399px) {
+  .rail {
+    display: none;
+  }
+  .rail-bar {
+    display: block;
+  }
+}
+@media print {
+  .rail,
+  .rail-bar {
+    display: none;
+  }
+}
