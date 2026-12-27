@@ -75,7 +75,7 @@ flowchart LR
 ## What makes it interesting
 
 - **It reads without 3D.** The whole story is server-rendered HTML. No JavaScript, no WebGL, or reduced motion turned on? You still get every word.
-- **It fits the device.** The site checks the graphics chip, screen and memory, then picks full 3D, a lighter version, or the still page. If frames come too slowly, it lowers its own resolution.
+- **It fits the device.** The site checks the graphics chip, screen and memory, then picks full 3D, a lighter version, or a light page that tells the same story in pictures from the worlds, under half a megabyte each. If frames come too slowly, it lowers its own resolution.
 - **Everest is real ground.** The mountains come from the Copernicus elevation survey, coloured with Sentinel-2 satellite pictures. You fly between the stops, and a test checks that no flight comes near a hillside.
 - **The dive goes all the way down.** Each animal is met at a depth where it has been found, and the vent chimney is modelled on a real one, 3,292 m deep, by the team that explored it.
 - **Nature is checked.** Captions only claim what a source supports, and tests guard the numbers in them.
@@ -188,6 +188,7 @@ src/
   everest/        Mount Everest
   components/     the page around each world, and its plain HTML story
   routes/         one file for each page
+  components/still/  the light version, made of pictures
   lib/            facts, projects, credits, sound moments, device check
   lib/churn/      the churn model in TypeScript
 ml/               exports the model from Python
