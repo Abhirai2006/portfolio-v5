@@ -80,6 +80,7 @@ flowchart LR
 - **The dive goes all the way down.** Each animal is met at a depth where it has been found, and the vent chimney is modelled on a real one, 3,292 m deep, by the team that explored it.
 - **Nature is checked.** Captions only claim what a source supports, and tests guard the numbers in them.
 - **The camera behaves like a lens.** It has focus, depth of field and straight, level moves.
+- **A field journal you can page through.** The [journal](https://portfoli0.abhirai2006.workers.dev/journal) is a book of the four worlds and the main projects. Drag a page and it bends and turns. There is a magnifying glass for the pictures.
 - **The anime page is a shop you can walk into.** Sixty titles as boxes and figures in a small Tokyo figure shop. Pick one up to see how far I got, then look through the manga wall.
 - **Real sound.** Music and field recordings follow the scroll. They stay off until you turn them on.
 
@@ -115,7 +116,7 @@ flowchart LR
   E --> F
 ```
 
-[**Try the model**](https://portfoli0.abhirai2006.workers.dev/projects/customer-churn-intelligence-system#try): change a customer's details, see the risk score and the reasons, and move the line where the model starts to flag people. It runs in your browser. How the export works is in [`ml/README.md`](ml/README.md).
+[**Try the model**](https://portfoli0.abhirai2006.workers.dev/projects/customer-churn-intelligence-system#try): watch all 1,409 test customers line up by risk and see who really left, then change one customer's details, see the score and the reasons, and move the line where the model starts to flag people. It runs in your browser. How the export works is in [`ml/README.md`](ml/README.md).
 
 ## Projects
 
