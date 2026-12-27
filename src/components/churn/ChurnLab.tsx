@@ -250,7 +250,7 @@ export default function ChurnLab() {
         {team.flagged > 0 &&
           `, and ${Math.round(team.precision * 100)}% of the calls well spent`}.{" "}
         {line === LINE ? (
-          "This is the model's own line. It was chosen using only the training customers."
+          "This is the capstone's own line, picked for the best balance on these test customers."
         ) : (
           <button type="button" className="lab-reset" onClick={() => setLine(LINE)}>
             Back to the model&apos;s line, {score(LINE)}
