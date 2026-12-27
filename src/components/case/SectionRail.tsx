@@ -10,9 +10,9 @@ export type RailItem = { id: string; label: string };
 function Plane() {
   return (
     <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
-      <path d="M25 13 2 3l4.6 9L25 13Z" fill="#fffdf5" />
-      <path d="M25 13 2 23l4.6-9L25 13Z" fill="#cfd3c4" />
-      <path d="M25 13 6.6 12v2L25 13Z" fill="#7d8474" />
+      <path d="M25 13 2 3l4.6 9L25 13Z" fill="#f7fbff" />
+      <path d="M25 13 2 23l4.6-9L25 13Z" fill="#b9cbe2" />
+      <path d="M25 13 6.6 12v2L25 13Z" fill="#6b7f9c" />
     </svg>
   );
 }
