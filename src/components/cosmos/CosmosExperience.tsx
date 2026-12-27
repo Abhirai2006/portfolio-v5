@@ -14,6 +14,7 @@ import type { CosmosStage } from "@/cosmos/CosmosStage";
 import { CosmosSound } from "@/cosmos/sound";
 import { PERSON } from "@/lib/facts";
 import { SKIP_TO_WORLDS } from "@/components/site/QuickBar";
+import { NameDust } from "@/cosmos/nameDust";
 import { BANG_VH, COSMIC_NOTES, GALAXY_VH, SOLAR_VH } from "@/cosmos/timeline";
 import { SpeakerIcon } from "@/components/site/Chrome";
 import { WORLDS, type World } from "@/cosmos/worlds";
@@ -39,6 +40,8 @@ function journey(s: number) {
 export function CosmosExperience() {
   const section = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const dustCanvas = useRef<HTMLCanvasElement>(null);
   const [on, setOn] = useState(false);
   // "off": silent; "on": playing; "waiting": they chose sound last time, it starts at the first tap/key.
   const [sound, setSound] = useState<"off" | "on" | "waiting">("off");
@@ -159,6 +162,9 @@ export function CosmosExperience() {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       step(0);
       if (!alive) return stage.dispose();
+      // The name gathers out of stardust as the loader clears (V107), and is blown away by the blast.
+      const dust = NameDust.for(title.current, dustCanvas.current, tier);
+      if (pinned === undefined && location.hash !== "#worlds") dust?.gather();
       // Commit the section's full height now: the scroll trigger below measures it straight away.
       flushSync(() => setOn(true));
       // The planet and Earth maps were fetched only near the end of the galaxy; fetch them now,
@@ -172,12 +178,11 @@ export function CosmosExperience() {
         gsap.ticker.add(tick);
         gsap.ticker.lagSmoothing(0);
       }
-      // The title fades as the blast begins (V28); the hint leaves on the first scroll.
+      // The hint leaves on the first scroll; the line under the name as the blast begins (V28).
       const q = (s: string) => section.current!.querySelectorAll(s);
       const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       tl.set({}, {}, 1)
         .to(q(".cz-hint, .cz-sound-pill"), { autoAlpha: 0, y: -10, duration: 0.02 }, 0.004)
-        .to(q(".cz-title"), { autoAlpha: 0, y: -24, filter: "blur(8px)", duration: 0.04 }, 0.03)
         .to(q(".cz-sub"), { autoAlpha: 0, y: -12, duration: 0.03 }, 0.028);
       // The notes are drawn in space by the stage (V40, words.ts); the list below stays as text.
       // Key moment (V71): the Big Bang. Wide-screen bars, the sound hushes, a deep boom, then a swell.
@@ -195,6 +200,7 @@ export function CosmosExperience() {
       const drive = (j: number) => {
         stage.setProgress(j);
         tl.progress(Math.min(1, j));
+        dust?.blow(j);
         bang(j);
       };
       (window as unknown as { __cosmosDrive: unknown }).__cosmosDrive = drive;
@@ -233,6 +239,7 @@ export function CosmosExperience() {
         removeEventListener(SKIP_TO_WORLDS, arrive);
         trigger.kill();
         tl.kill();
+        dust?.dispose();
         if (lenis) {
           gsap.ticker.remove(tick);
           lenis.destroy();
@@ -294,7 +301,7 @@ export function CosmosExperience() {
           </span>
         </div>
         <div className="cz-titlewrap">
-          <h1 className="cz-title">
+          <h1 className="cz-title" ref={title}>
             <span className="script-a">Abhishek's</span> <span className="script-b">World</span>
           </h1>
           <p className="cz-sub">
@@ -302,6 +309,7 @@ export function CosmosExperience() {
             {PERSON.seeking}
           </p>
         </div>
+        <canvas ref={dustCanvas} className="cz-dust" aria-hidden="true" />
         <ol className="cz-notes" aria-label="What happens as you scroll">
           {COSMIC_NOTES.map((n) => (
             <li key={n.when} className="cz-note">
