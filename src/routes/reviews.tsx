@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { mailto } from "@/lib/contact";
 import { PageNav, Footer } from "@/components/site/Chrome";
 import { supabase } from "@/integrations/supabase/client";
 import { track } from "@/lib/analytics";
@@ -43,19 +44,22 @@ function ReviewsPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  // The wall could not be reached: say so, and don't take a review that would be lost.
+  const [down, setDown] = useState(false);
   const [rating, setRating] = useState(5);
 
   const loadReviews = useCallback(async () => {
     setLoading(true);
-    const { data, error: fetchError } = await supabase
-      .from("reviews")
-      .select("id, display_name, role, rating, message, created_at")
-      .order("created_at", { ascending: false });
-
-    if (fetchError) {
-      setError("The review wall is taking a moment to load. Please refresh and try again.");
-    } else {
+    try {
+      const { data, error: fetchError } = await supabase
+        .from("reviews")
+        .select("id, display_name, role, rating, message, created_at")
+        .order("created_at", { ascending: false });
+      if (fetchError) throw fetchError;
       setReviews((data ?? []) as Review[]);
+      setDown(false);
+    } catch {
+      setDown(true);
     }
     setLoading(false);
   }, []);
@@ -79,15 +83,16 @@ function ReviewsPage() {
       return;
     }
 
-    const { error: insertError } = await supabase.from("reviews").insert({
-      display_name: displayName || null,
-      role: role || null,
-      rating,
-      message,
-      published: true,
-    });
-
-    if (insertError) {
+    try {
+      const { error: insertError } = await supabase.from("reviews").insert({
+        display_name: displayName || null,
+        role: role || null,
+        rating,
+        message,
+        published: true,
+      });
+      if (insertError) throw insertError;
+    } catch {
       setError("That review could not be published yet. Please try again.");
       setSubmitting(false);
       return;
@@ -158,11 +163,11 @@ function ReviewsPage() {
                 />
               </div>
               {error && (
-                <p role="alert" style={{ color: "#b00020" }}>
+                <p role="alert" style={{ color: "#ffa3a3" }}>
                   {error}
                 </p>
               )}
-              <button type="submit" className="btn-ink primary" disabled={submitting}>
+              <button type="submit" className="btn-ink primary" disabled={submitting || down}>
                 {submitting ? "Publishing…" : "Publish review"}
               </button>
             </form>
@@ -171,6 +176,11 @@ function ReviewsPage() {
             <h2 id="wall-title">The review wall</h2>
             {loading ? (
               <p>Loading reviews…</p>
+            ) : down ? (
+              <p>
+                The wall can't be reached right now, so reviews can't be read or published. You can
+                still <a href={mailto("hello")}>send me an email</a>.
+              </p>
             ) : reviews.length === 0 ? (
               <p>No reviews yet. Be the first, Abhishek would love to hear from you.</p>
             ) : (
