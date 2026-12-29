@@ -23,8 +23,14 @@ export function track(name: EventName, label: string) {
     if (seen.has(key)) return;
     seen.add(key);
   }
-  void supabase
-    .from("site_events")
+  // Counting visits must never break the page, not even when the database isn't set up.
+  let events;
+  try {
+    events = supabase.from("site_events");
+  } catch {
+    return;
+  }
+  void events
     .insert({
       name,
       label,
